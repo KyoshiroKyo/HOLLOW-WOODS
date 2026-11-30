@@ -170,6 +170,10 @@ export class WorldBuilder {
     return this.zones.get(id);
   }
 
+  public hasRenderedZone(id: ZoneId): boolean {
+    return this.renderedZones.has(id);
+  }
+
   public getActiveZone(): ZoneData {
     return this.zones.get(this.activeZoneId) || (zonesData.zones[0] as ZoneData);
   }

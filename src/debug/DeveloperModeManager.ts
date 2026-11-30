@@ -8,6 +8,9 @@ import type { GameScene } from '../scenes/GameScene';
 import { SafeSpawnResolver } from '../systems/SafeSpawnResolver';
 import { ContentRegistry } from '../registry/ContentRegistry';
 import { MireWardenBoss } from '../entities/MireWardenBoss';
+import { ShadowBehemothBoss } from '../entities/ShadowMonsters';
+import { containsWorldPoint, inspectHabitatCoordinates } from '../world/HabitatCoordinateDiagnostics';
+import { WorldGatingSystem } from '../world/WorldGatingSystem';
 import zonesData from '../data/zones.json';
 import itemsData from '../data/items.json';
 
@@ -319,6 +322,31 @@ export class DeveloperModeManager {
           animation.includes('_run_') !== Boolean(e.stats?.isSprinting)) issues.push('gait_mismatch');
       if (runtimeKey && !registry.getByRuntimeKey(runtimeKey)) issues.push('runtime_key_not_registered');
 
+      const origin = e instanceof ShadowBehemothBoss ? wildlife.getShadowBehemothOrigin(e) : undefined;
+      const builder = scene.worldBuilder as GameScene['worldBuilder'];
+      const declared = origin ? builder.getZone(origin.zone as ZoneId) : undefined;
+      const detected = origin ? builder.getZone(zone) : undefined;
+      const actual = { x: e.x, y: e.y };
+      let habitatCoordinates;
+      if (origin) {
+        const group = builder.colliderGroup;
+        // Use enabled static collider bodies, with the enemy's own Arcade footprint.
+        const loadedSolidColliders = group && detected && containsWorldPoint(detected.bounds, actual) &&
+          builder.hasRenderedZone(detected.id) ? group.getChildren().flatMap(child => {
+            const solid = child.body as Phaser.Physics.Arcade.StaticBody | null;
+            return solid?.enable && !solid.checkCollision.none ? [solid] : [];
+          }) : undefined;
+        habitatCoordinates = inspectHabitatCoordinates({
+          declaredZone: origin.zone, authored: origin.authored, actual,
+          declared: declared && { ...declared, pending: WorldGatingSystem.isZonePending(declared.id) },
+          detected: detected && { ...detected, pending: WorldGatingSystem.isZonePending(detected.id) },
+          footprint: body?.enable ? body : undefined,
+          worldBounds: scene.physics.world.bounds,
+          loadedSolidColliders,
+        });
+        issues.push(...habitatCoordinates.issues);
+      }
+
       return {
         id, name: mireWarden ? 'Kẻ Nuốt Tiếng Chuông' :
           (key === 'mon_skull_wolf' ? registry.getByRuntimeKey(key)?.nameVi : undefined) ||
@@ -328,6 +356,7 @@ export class DeveloperModeManager {
         maxHp: mireWarden?.maxBossHp ?? e.maxHp ?? e.stats?.maxHealth ?? null,
         state: mireWarden?.currentState ?? e.wolfState ?? e.knightState ?? e.bossState ?? e.horseState ?? e.state ?? null,
         collider: body?.enable ? { x: body.x, y: body.y, width: body.width, height: body.height } : null,
+        ...(habitatCoordinates && { habitatCoordinates }),
         issues
       };
     }));

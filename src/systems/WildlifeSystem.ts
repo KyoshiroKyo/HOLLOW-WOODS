@@ -41,6 +41,10 @@ export class WildlifeSystem {
   private lastScoutSpawnTime: number = 0;
   private lastAmbushHitTime: number = 0;
   private currentZoneId: string = '';
+  private readonly shadowBehemothOrigins = new WeakMap<ShadowBehemothBoss, {
+    zone: string;
+    authored: { x: number; y: number };
+  }>();
   private readonly onScoutWhistleHandler: (data: { x: number; y: number; playerX: number; playerY: number }) => void;
   private readonly onPlayerAmbushHitHandler: () => void;
   private readonly onShadowCrowAlarmHandler: (data: { x: number; y: number; isNight?: boolean; soundRadius?: number }) => void;
@@ -435,6 +439,7 @@ export class WildlifeSystem {
       const bossSpot = WildlifeSystem.SHADOW_BEHEMOTH_HABITATS[this.currentZoneId];
       if (bossSpot) {
         this.shadowBehemoth = new ShadowBehemothBoss(this.scene, bossSpot.x, bossSpot.y);
+        this.shadowBehemothOrigins.set(this.shadowBehemoth, { zone: this.currentZoneId, authored: bossSpot });
       }
     }
 
@@ -702,6 +707,10 @@ export class WildlifeSystem {
 
   public getShadowEyes(): ShadowEyesEntity[] {
     return this.shadowEyes.filter(e => e.active && !e.isDissolving);
+  }
+
+  public getShadowBehemothOrigin(entity: ShadowBehemothBoss) {
+    return entity === this.getShadowBehemoth() ? this.shadowBehemothOrigins.get(entity) : undefined;
   }
 
   public getShadowBehemoth(): ShadowBehemothBoss | null {
