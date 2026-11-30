@@ -853,20 +853,21 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
     if (this.input.keyboard) {
       const numKeyNames = ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT'];
       for (let i = 0; i < 8; i++) {
-        this.input.keyboard.on(`keydown-${numKeyNames[i]}`, () => {
-          if (this.isAnyModalOpen) return;
-          this.useOrSelectSlot(i);
+        this.input.keyboard.on(`keydown-${numKeyNames[i]}`, (event: KeyboardEvent) => {
+          if (this.isAnyModalOpen || event.repeat) return;
+          // The physical shortcuts for poultice and oil already consume one item
+          // through GameScene, which also plays the use-item animation.
+          if (i < 2) this.selectQuickSlot(i);
+          else this.useOrSelectSlot(i);
         });
       }
-      this.input.keyboard.on('keydown-Q', () => {
-        if (this.isAnyModalOpen) return;
+      this.input.keyboard.on('keydown-Q', (event: KeyboardEvent) => {
+        if (this.isAnyModalOpen || event.repeat) return;
         this.selectQuickSlot(3);
-        this.events.emit('ui_throw_lure');
       });
-      this.input.keyboard.on('keydown-F', () => {
-        if (this.isAnyModalOpen) return;
+      this.input.keyboard.on('keydown-F', (event: KeyboardEvent) => {
+        if (this.isAnyModalOpen || event.repeat) return;
         this.selectQuickSlot(4);
-        this.events.emit('ui_toggle_lantern');
       });
 
       const hasBlockingOverlayModal = (): boolean => Boolean(

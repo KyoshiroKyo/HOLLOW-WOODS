@@ -96,7 +96,10 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
   private readonly boundPreventDefaultBubble = (e: KeyboardEvent) => this.handleBubblePreventDefault(e);
   private readonly boundCompositionStart = (e: CompositionEvent) => this.handleDOMCompositionStart(e);
   private readonly boundCompositionEnd = (e: CompositionEvent) => this.handleDOMCompositionEnd(e);
-  private readonly boundWindowBlur = () => this.resetAllInputState();
+  private readonly boundWindowBlur = () => {
+    this.isComposingInTextInput = false;
+    this.resetAllInputState();
+  };
   private readonly boundWindowFocus = () => {
     this.lastWindowFocusTime = Date.now();
     this.syncTextInputFocusState();
@@ -104,10 +107,16 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
   };
   private readonly boundVisibilityChange = () => {
     if (typeof document !== 'undefined' && document.hidden) {
-      this.resetAllInputState();
+      this.boundWindowBlur();
     }
   };
   private readonly boundFocusChange = () => this.syncTextInputFocusState();
+  private readonly boundFocusOut = (event: FocusEvent) => {
+    if (BlackKnightPlayer.isEditableElement(event.target)) {
+      this.isComposingInTextInput = false;
+    }
+    this.syncTextInputFocusState(event.relatedTarget);
+  };
   private readonly boundPointerDown = (pointer: Phaser.Input.Pointer) => {
     if (pointer.leftButtonDown()) {
       // C4-132-01: Bỏ qua click chuột khi vừa lấy lại focus trong 350ms đầu
@@ -665,7 +674,7 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     this.scene.game.canvas.addEventListener('pointercancel', this.boundWindowBlur);
     window.addEventListener('focus', this.boundWindowFocus);
     window.addEventListener('focusin', this.boundFocusChange, { capture: true });
-    window.addEventListener('focusout', this.boundFocusChange, { capture: true });
+    window.addEventListener('focusout', this.boundFocusOut, { capture: true });
     if (typeof document !== 'undefined') {
       document.addEventListener('visibilitychange', this.boundVisibilityChange);
     }
@@ -690,7 +699,7 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
       this.scene?.game?.canvas?.removeEventListener('pointercancel', this.boundWindowBlur);
       window.removeEventListener('focus', this.boundWindowFocus);
       window.removeEventListener('focusin', this.boundFocusChange, { capture: true });
-      window.removeEventListener('focusout', this.boundFocusChange, { capture: true });
+      window.removeEventListener('focusout', this.boundFocusOut, { capture: true });
       if (typeof document !== 'undefined') {
         document.removeEventListener('visibilitychange', this.boundVisibilityChange);
       }
@@ -906,10 +915,22 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     const code = BlackKnightPlayer.resolvePhysicalCode(event);
     const hasHardwareCode = BlackKnightPlayer.hasHardwarePhysicalCode(event, code);
 
+    if (gameScene.isTransitioning) {
+      event.stopImmediatePropagation();
+      return;
+    }
+
     if (isUIBusy) {
       if (code && this.isMovementOrSprintCode(code)) {
         this.releasePhysicalCode(code);
       }
+      return;
+    }
+
+    // A repeat can maintain a current movement hold, but cannot recreate one
+    // cleared by blur, a modal or a zone transition. Keep Phaser in sync.
+    if (event.repeat && code && (!this.isMovementOrSprintCode(code) || !this.activePhysicalCodes.has(code))) {
+      event.stopImmediatePropagation();
       return;
     }
 
@@ -939,8 +960,8 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
       return;
     }
 
-    // Các hành động 1 lần (One-shot) — Chống lặp khi giữ phím (event.repeat)
-    if (event.repeat || this.physicalKeyHeldForOneShot.has(code)) {
+    // Các hành động 1 lần (One-shot) — Chống lặp khi giữ phím
+    if (this.physicalKeyHeldForOneShot.has(code)) {
       return;
     }
 
@@ -1003,6 +1024,10 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     }
 
     const code = BlackKnightPlayer.resolvePhysicalCode(event);
+    if ((this.scene as { isTransitioning?: boolean }).isTransitioning) {
+      if (code) this.releasePhysicalCode(code);
+      return;
+    }
     const hasHardwareCode = BlackKnightPlayer.hasHardwarePhysicalCode(event, code);
     const isImePacket = BlackKnightPlayer.isImeMovementPacket(event);
     const isSyntheticPacket = isImePacket && !hasHardwareCode;

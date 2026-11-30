@@ -1182,6 +1182,7 @@ export class GameScene extends Phaser.Scene {
   private isGameplayInputLocked(): boolean {
     return Boolean(
       (this.player && this.player.isDead()) ||
+      this.isTransitioning ||
       this.isGameOverPending ||
       (this.gameOverModal && this.gameOverModal.isOpen) ||
       (this.pauseModal && this.pauseModal.isOpen) ||
