@@ -707,6 +707,9 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
     };
     const onInventoryChanged = () => this.updateQuickSlotCounts();
     const onEquipmentChanged = () => this.updateBottomBarEquipment();
+    const onLoreUnlocked = () => {
+      if (this.journalModal?.isOpen) this.journalModal.refresh();
+    };
     const onMemoryAwakened = () => {
       this.redrawStats();
       if (this.journalModal?.isOpen) this.journalModal.refresh();
@@ -722,6 +725,7 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
     this.playerState.on('quest_updated', onQuestChanged);
     this.playerState.on('inventory_changed', onInventoryChanged);
     this.playerState.on('equipment_changed', onEquipmentChanged);
+    this.playerState.on('lore_unlocked', onLoreUnlocked);
     this.playerState.on('memory_awakening_changed', onMemoryAwakened);
     this.playerState.on('identity_revealed', onIdentityRevealed);
 
@@ -731,6 +735,7 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
       this.playerState.off('quest_updated', onQuestChanged);
       this.playerState.off('inventory_changed', onInventoryChanged);
       this.playerState.off('equipment_changed', onEquipmentChanged);
+      this.playerState.off('lore_unlocked', onLoreUnlocked);
       this.playerState.off('memory_awakening_changed', onMemoryAwakened);
       this.playerState.off('identity_revealed', onIdentityRevealed);
       // C4-13-09: Dọn dẹp triệt để tweens, timer events và keyboard listeners khi tắt/chuyển scene

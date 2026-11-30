@@ -73,7 +73,7 @@ export class DialogueSystem {
   private isShowingChoices: boolean = false;
   private isShowingResponseLine: boolean = false;
   private pendingChoice: DialogueChoice | null = null;
-  private keyboardBindings: Array<{ event: string; fn: () => void }> = [];
+  private keyboardBindings: Array<{ event: string; fn: (event: KeyboardEvent) => void }> = [];
 
   public isActive: boolean = false;
   public onDialogueStart?: () => void;
@@ -98,10 +98,15 @@ export class DialogueSystem {
     }
 
     // Lắng nghe phím bấm kèm danh sách hủy đăng ký sạch khi scene shutdown
-    if (scene.input && scene.input.keyboard) {
-      const bindKey = (event: string, fn: () => void) => {
+    const keyboard = scene.input?.keyboard;
+    if (keyboard) {
+      const bindKey = (event: string, action: () => void, allowRepeat = false) => {
+        const fn = (key: KeyboardEvent) => {
+          if (!allowRepeat && key.repeat) return;
+          action();
+        };
         this.keyboardBindings.push({ event, fn });
-        scene.input.keyboard!.on(event, fn);
+        keyboard.on(event, fn);
       };
 
       bindKey('keydown-SPACE', () => {
@@ -125,10 +130,10 @@ export class DialogueSystem {
       bindKey('keydown-NUMPAD_FIVE', () => this.handleNumberKey(4));
 
       // Điều hướng lựa chọn bằng mũi tên / W-S
-      bindKey('keydown-UP', () => this.moveChoiceHighlight(-1));
-      bindKey('keydown-W', () => this.moveChoiceHighlight(-1));
-      bindKey('keydown-DOWN', () => this.moveChoiceHighlight(1));
-      bindKey('keydown-S', () => this.moveChoiceHighlight(1));
+      bindKey('keydown-UP', () => this.moveChoiceHighlight(-1), true);
+      bindKey('keydown-W', () => this.moveChoiceHighlight(-1), true);
+      bindKey('keydown-DOWN', () => this.moveChoiceHighlight(1), true);
+      bindKey('keydown-S', () => this.moveChoiceHighlight(1), true);
     }
 
     scene.events.once('shutdown', () => this.destroy());
