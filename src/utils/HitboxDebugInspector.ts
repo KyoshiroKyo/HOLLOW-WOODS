@@ -14,6 +14,7 @@
 
 import * as Phaser from 'phaser';
 import { BlackKnightPlayer } from '../entities/BlackKnightPlayer';
+import { MireWardenBoss } from '../entities/MireWardenBoss';
 import { ZoneId } from '../types';
 import type { GameScene } from '../scenes/GameScene';
 import { CampSanctuarySystem } from '../systems/CampSanctuarySystem';
@@ -90,6 +91,7 @@ interface PickedFootprint {
   visual: Phaser.Geom.Rectangle | null;
   body: Phaser.Geom.Rectangle | null;
   label: string;
+  point?: Phaser.Math.Vector2;
 }
 
 export class HitboxDebugInspector {
@@ -103,6 +105,7 @@ export class HitboxDebugInspector {
   private pickerLabel: Phaser.GameObjects.Text;
   private picked: PickedFootprint | null = null;
   private pickIndex = 0;
+  private pickCount = 0;
   private lastAttack: { x: number; y: number; radius: number; until: number } | null = null;
   private readonly attackHandler = (hit: { x: number; y: number; radius: number }): void => {
     if (this.isEnabled) this.lastAttack = { x: hit.x, y: hit.y, radius: hit.radius, until: this.scene.time.now + 550 };
@@ -119,12 +122,13 @@ export class HitboxDebugInspector {
     const visual = entity.visible === false ? null : entity.getBounds?.() ?? null;
     const body = this.bodyRect(entity);
     const b = entity.body;
-    const anims = entity.anims ?? entity.npcSprite?.anims;
-    const id = entity.spec?.id || entity.getData?.('id') || entity.name || entity.type;
-    const key = entity.texture?.key ?? entity.npcSprite?.texture?.key ?? '—';
-    const hp = entity.stats?.health ?? entity.currentHP;
+    const mireWarden = entity instanceof MireWardenBoss ? entity : null;
+    const anims = mireWarden?.bossSprite.anims ?? entity.anims ?? entity.npcSprite?.anims;
+    const id = mireWarden ? 'mon_mire_warden' : entity.spec?.id || entity.getData?.('id') || entity.name || entity.type;
+    const key = mireWarden?.bossSprite.texture?.key ?? entity.texture?.key ?? entity.npcSprite?.texture?.key ?? '—';
+    const hp = mireWarden ? `${mireWarden.bossHp}/${mireWarden.maxBossHp}` : entity.stats?.health ?? entity.currentHP;
     const camera = this.scene.cameras.main;
-    const name = entity.spec?.name || entity.name || entity.type;
+    const name = mireWarden ? 'Kẻ Nuốt Tiếng Chuông' : entity.spec?.name || entity.name || entity.type;
     const debugWorld = `${Math.round(point.x)}, ${Math.round(point.y)}`;
     const label = [
       `${name} · ${id} · ${key}`,
@@ -135,7 +139,12 @@ export class HitboxDebugInspector {
       `HP ${hp ?? '—'} · AI ${entity.ai?.currentState ?? entity.ai?.state ?? '—'} · ${anims?.currentAnim?.key ?? '—'} #${anims?.currentFrame?.index ?? '—'}`,
       `Zoom ${camera.zoom.toFixed(2)}× · ${(this.scene as GameScene).getCurrentZoneId()}`
     ].join('\n');
-    return { entity, visual, body, label };
+    return { entity, visual, body, label, point };
+  }
+
+  private isCurrentMireWarden(boss: MireWardenBoss): boolean {
+    return boss === (this.scene as GameScene).mireWardenBoss && boss.active && boss.scene === this.scene &&
+      boss.currentState !== 'DORMANT' && boss.currentState !== 'DEFEATED';
   }
 
   private clearPick(): void {
@@ -156,10 +165,12 @@ export class HitboxDebugInspector {
     for (const child of this.scene.children.list.slice().reverse() as InspectedEntity[]) {
       if (!child.active || child.visible !== true || child.alpha === 0 || child.cameraFilter & camera.id ||
           !['Sprite', 'Image', 'Container', 'TileSprite', 'NineSlice'].includes(child.type)) continue;
+      if (child instanceof MireWardenBoss && !this.isCurrentMireWarden(child)) continue;
       if (child.getBounds?.().contains(point.x, point.y)) hits.push(this.describe(child, point));
     }
     for (const child of builder?.colliderGroup.getChildren() ?? []) {
       if (hits.some(hit => hit.entity === child)) continue;
+      if (child instanceof MireWardenBoss && !this.isCurrentMireWarden(child)) continue;
       if (this.bodyRect(child)?.contains(point.x, point.y)) hits.push(this.describe(child, point));
     }
     for (const transition of builder?.getTransitions() ?? []) {
@@ -175,6 +186,7 @@ ${b.x}, ${b.y} · ${b.width}×${b.height}` });
     this.pickIndex = pointer.event?.shiftKey ? (this.pickIndex + 1) % hits.length : 0;
     const hit = hits[this.pickIndex];
     this.picked = hit;
+    this.pickCount = hits.length;
     const x = Phaser.Math.Clamp(pointer.x + 10, 12, 860);
     const y = Phaser.Math.Clamp(pointer.y - 116, 12, 620);
     this.pickerLabel.setText(`${hit.label}
@@ -934,9 +946,18 @@ ${this.pickIndex + 1}/${hits.length} · Shift+click để chọn lớp dưới`)
         this.debugGfx.strokeRect(zone.x, zone.y, zone.width, zone.height);
       }
     }
-    if (this.picked?.entity && !this.picked.entity.scene) this.clearPick();
+    const selected = this.picked?.entity;
+    if (selected instanceof MireWardenBoss && !this.isCurrentMireWarden(selected)) this.clearPick();
+    else if (selected && !selected.scene) this.clearPick();
     if (this.picked) {
       const { entity } = this.picked;
+      if (entity instanceof MireWardenBoss && this.picked.point) {
+        const latest = this.describe(entity, this.picked.point).label;
+        if (latest !== this.picked.label) {
+          this.picked.label = latest;
+          this.pickerLabel.setText(`${latest}\n${this.pickIndex + 1}/${this.pickCount} · Shift+click để chọn lớp dưới`);
+        }
+      }
       const visual = entity?.getBounds?.() ?? this.picked.visual;
       const body = entity ? this.bodyRect(entity) : this.picked.body;
       const footprint = visual ?? body;

@@ -7,6 +7,7 @@ import type { ZoneId } from '../types';
 import type { GameScene } from '../scenes/GameScene';
 import { SafeSpawnResolver } from '../systems/SafeSpawnResolver';
 import { ContentRegistry } from '../registry/ContentRegistry';
+import { MireWardenBoss } from '../entities/MireWardenBoss';
 import zonesData from '../data/zones.json';
 import itemsData from '../data/items.json';
 
@@ -291,12 +292,17 @@ export class DeveloperModeManager {
       { type: 'ambient', entities: wildlife.getEntities() }
     ];
 
-    const active = groups.flatMap(({ type, key, entities }) => entities.filter((e): e is DiagnosticEntity => Boolean(e?.active)).map(e => {
-      const texture = e.texture?.key ?? null;
-      const frame = e.frame?.name ?? null;
-      const animation = e.anims?.currentAnim?.key ?? null;
+    const active = groups.flatMap(({ type, key, entities }) => entities.filter((e): e is DiagnosticEntity =>
+      Boolean(e?.active) && (!(e instanceof MireWardenBoss) ||
+        (e.scene === scene && e.currentState !== 'DORMANT' && e.currentState !== 'DEFEATED'))
+    ).map(e => {
+      const mireWarden = e instanceof MireWardenBoss ? e : null;
+      const sprite = mireWarden?.bossSprite ?? e;
+      const texture = sprite.texture?.key ?? null;
+      const frame = sprite.frame?.name ?? null;
+      const animation = sprite.anims?.currentAnim?.key ?? null;
       const body = e.body;
-      const id = e.spec?.id || e.name || null;
+      const id = mireWarden ? key ?? null : e.spec?.id || e.name || null;
       const runtimeKey = key ?? e.spec?.runtimeKey ?? (type === 'npc' ? e.spec?.id : null) ?? null;
       const zone = scene.worldBuilder.detectCurrentZone({ x: e.x, y: e.y });
       const issues: string[] = [];
@@ -314,11 +320,11 @@ export class DeveloperModeManager {
       if (runtimeKey && !registry.getByRuntimeKey(runtimeKey)) issues.push('runtime_key_not_registered');
 
       return {
-        id, name: e.spec?.name || e.name || e.constructor.name, type, zone, runtimeKey,
+        id, name: mireWarden ? 'Kẻ Nuốt Tiếng Chuông' : e.spec?.name || e.name || e.constructor.name, type, zone, runtimeKey,
         x: e.x, y: e.y, texture, frame, animation, qaOnly: e.getData('qaSpawn') === true,
-        currentHp: e.currentHp ?? e.hp ?? e.stats?.health ?? null,
-        maxHp: e.maxHp ?? e.stats?.maxHealth ?? null,
-        state: e.wolfState ?? e.knightState ?? e.bossState ?? e.horseState ?? e.state ?? null,
+        currentHp: mireWarden?.bossHp ?? e.currentHp ?? e.hp ?? e.stats?.health ?? null,
+        maxHp: mireWarden?.maxBossHp ?? e.maxHp ?? e.stats?.maxHealth ?? null,
+        state: mireWarden?.currentState ?? e.wolfState ?? e.knightState ?? e.bossState ?? e.horseState ?? e.state ?? null,
         collider: body?.enable ? { x: body.x, y: body.y, width: body.width, height: body.height } : null,
         issues
       };

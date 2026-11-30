@@ -3054,7 +3054,7 @@ export class GameScene extends Phaser.Scene {
           const dmg = weaponDef.damage || 15;
           const hitOk = this.mireWardenBoss.takeDamage(dmg, hitbox.playerX, hitbox.playerY);
           if (hitOk && this.uiScene) {
-            this.uiScene.showPopupMessage(`⚔️ Chém trúng Kẻ Nuốt Tiếng Chuông! (-${dmg} HP, Boss còn ${this.mireWardenBoss.bossHp}/100 HP)`);
+            this.uiScene.showPopupMessage(`⚔️ Chém trúng Kẻ Nuốt Tiếng Chuông! (-${dmg} HP, Boss còn ${this.mireWardenBoss.bossHp}/${this.mireWardenBoss.maxBossHp} HP)`);
           }
           if (this.mireWardenBoss.bossHp <= 0) {
             this.finishMireWardenDefeat();
