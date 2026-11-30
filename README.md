@@ -76,16 +76,23 @@ Trình duyệt sẽ tự động mở tại địa chỉ `http://localhost:3000/
   ```
   *(Đạt 0 lỗi)*
 
-- **Đóng gói phiên bản phát hành chính thức (Production Bundle):**
+- **Build production để kiểm tra cục bộ:**
   ```bash
   npm run build
   ```
 
-- **Đóng gói bản phát hành Web P2Game:**
-  ```bash
-  npm run release:p2game
+- **Đóng gói P2Game Production Candidate nội bộ:**
+  ```powershell
+  $env:GIT_CONFIG_COUNT = '2'
+  $env:GIT_CONFIG_KEY_0 = 'core.autocrlf'
+  $env:GIT_CONFIG_VALUE_0 = 'false'
+  $env:GIT_CONFIG_KEY_1 = 'core.eol'
+  $env:GIT_CONFIG_VALUE_1 = 'lf'
+  npm run release:p2game -- --source (git rev-parse HEAD) --output-root 'G:/HOLLOW_WOODS_AUDIT/release-candidates'
   ```
-  *(Tự động tạo `release/p2game/hollow-woods-p2game-v1.5.2.zip` kèm `p2game.json` và bộ media)*
+  Dùng PowerShell riêng cho lần đóng gói để tùy chọn Git chỉ áp dụng trong phiên đó. Đối chiếu class, phiên bản trong manifest, source SHA và hash với biên bản Owner trước khi chọn gói đã được phép upload.
+
+  Bản `hollow-woods-p2game-v1.5.0.zip` tại `G:/HOLLOW_WOODS_C02/release/p2game/` chứa P2Game V1.6.1 theo manifest và hash. **HISTORICAL / DO NOT SELECT FOR UPLOAD.** Competition V1.6.0 là checkpoint được bảo vệ. Candidate nội bộ cần quyền phát hành riêng.
 
 - **Đóng gói mã nguồn tinh gọn cho AI Review:**
   ```bash

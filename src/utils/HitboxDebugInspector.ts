@@ -15,6 +15,7 @@
 import * as Phaser from 'phaser';
 import { BlackKnightPlayer } from '../entities/BlackKnightPlayer';
 import { MireWardenBoss } from '../entities/MireWardenBoss';
+import { SkullWolfEntity } from '../entities/SkullWolfEntity';
 import { ZoneId } from '../types';
 import type { GameScene } from '../scenes/GameScene';
 import { CampSanctuarySystem } from '../systems/CampSanctuarySystem';
@@ -123,12 +124,16 @@ export class HitboxDebugInspector {
     const body = this.bodyRect(entity);
     const b = entity.body;
     const mireWarden = entity instanceof MireWardenBoss ? entity : null;
+    const skullWolf = entity instanceof SkullWolfEntity ? entity : null;
     const anims = mireWarden?.bossSprite.anims ?? entity.anims ?? entity.npcSprite?.anims;
-    const id = mireWarden ? 'mon_mire_warden' : entity.spec?.id || entity.getData?.('id') || entity.name || entity.type;
+    const id = mireWarden ? 'mon_mire_warden' : skullWolf ? 'mon_skull_wolf' :
+      entity.spec?.id || entity.getData?.('id') || entity.name || entity.type;
     const key = mireWarden?.bossSprite.texture?.key ?? entity.texture?.key ?? entity.npcSprite?.texture?.key ?? '—';
-    const hp = mireWarden ? `${mireWarden.bossHp}/${mireWarden.maxBossHp}` : entity.stats?.health ?? entity.currentHP;
+    const hp = mireWarden ? `${mireWarden.bossHp}/${mireWarden.maxBossHp}` :
+      skullWolf ? `${skullWolf.currentHp}/${skullWolf.maxHp}` : entity.stats?.health ?? entity.currentHP;
     const camera = this.scene.cameras.main;
-    const name = mireWarden ? 'Kẻ Nuốt Tiếng Chuông' : entity.spec?.name || entity.name || entity.type;
+    const name = mireWarden ? 'Kẻ Nuốt Tiếng Chuông' : skullWolf ? 'Sói Xương' :
+      entity.spec?.name || entity.name || entity.type;
     const debugWorld = `${Math.round(point.x)}, ${Math.round(point.y)}`;
     const label = [
       `${name} · ${id} · ${key}`,
@@ -145,6 +150,10 @@ export class HitboxDebugInspector {
   private isCurrentMireWarden(boss: MireWardenBoss): boolean {
     return boss === (this.scene as GameScene).mireWardenBoss && boss.active && boss.scene === this.scene &&
       boss.currentState !== 'DORMANT' && boss.currentState !== 'DEFEATED';
+  }
+
+  private isCurrentSkullWolf(wolf: SkullWolfEntity): boolean {
+    return wolf.active && wolf.scene === this.scene && !wolf.isDefeated;
   }
 
   private clearPick(): void {
@@ -166,11 +175,13 @@ export class HitboxDebugInspector {
       if (!child.active || child.visible !== true || child.alpha === 0 || child.cameraFilter & camera.id ||
           !['Sprite', 'Image', 'Container', 'TileSprite', 'NineSlice'].includes(child.type)) continue;
       if (child instanceof MireWardenBoss && !this.isCurrentMireWarden(child)) continue;
+      if (child instanceof SkullWolfEntity && !this.isCurrentSkullWolf(child)) continue;
       if (child.getBounds?.().contains(point.x, point.y)) hits.push(this.describe(child, point));
     }
     for (const child of builder?.colliderGroup.getChildren() ?? []) {
       if (hits.some(hit => hit.entity === child)) continue;
       if (child instanceof MireWardenBoss && !this.isCurrentMireWarden(child)) continue;
+      if (child instanceof SkullWolfEntity && !this.isCurrentSkullWolf(child)) continue;
       if (this.bodyRect(child)?.contains(point.x, point.y)) hits.push(this.describe(child, point));
     }
     for (const transition of builder?.getTransitions() ?? []) {
@@ -948,10 +959,11 @@ ${this.pickIndex + 1}/${hits.length} · Shift+click để chọn lớp dưới`)
     }
     const selected = this.picked?.entity;
     if (selected instanceof MireWardenBoss && !this.isCurrentMireWarden(selected)) this.clearPick();
+    else if (selected instanceof SkullWolfEntity && !this.isCurrentSkullWolf(selected)) this.clearPick();
     else if (selected && !selected.scene) this.clearPick();
     if (this.picked) {
       const { entity } = this.picked;
-      if (entity instanceof MireWardenBoss && this.picked.point) {
+      if ((entity instanceof MireWardenBoss || entity instanceof SkullWolfEntity) && this.picked.point) {
         const latest = this.describe(entity, this.picked.point).label;
         if (latest !== this.picked.label) {
           this.picked.label = latest;

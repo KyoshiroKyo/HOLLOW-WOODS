@@ -320,7 +320,9 @@ export class DeveloperModeManager {
       if (runtimeKey && !registry.getByRuntimeKey(runtimeKey)) issues.push('runtime_key_not_registered');
 
       return {
-        id, name: mireWarden ? 'Kẻ Nuốt Tiếng Chuông' : e.spec?.name || e.name || e.constructor.name, type, zone, runtimeKey,
+        id, name: mireWarden ? 'Kẻ Nuốt Tiếng Chuông' :
+          (key === 'mon_skull_wolf' ? registry.getByRuntimeKey(key)?.nameVi : undefined) ||
+          e.spec?.name || e.name || e.constructor.name, type, zone, runtimeKey,
         x: e.x, y: e.y, texture, frame, animation, qaOnly: e.getData('qaSpawn') === true,
         currentHp: mireWarden?.bossHp ?? e.currentHp ?? e.hp ?? e.stats?.health ?? null,
         maxHp: mireWarden?.maxBossHp ?? e.maxHp ?? e.stats?.maxHealth ?? null,
