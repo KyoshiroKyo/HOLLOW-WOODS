@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const ROOT_DIR = process.cwd();
-const DIST_DIR = path.join(ROOT_DIR, 'dist');
+const DIST_DIR = process.argv[3] ? path.resolve(process.argv[3]) : path.join(ROOT_DIR, 'dist');
 const PUBLIC_DIR = path.join(ROOT_DIR, 'public');
 const FORBIDDEN_EXTENSIONS = new Set(['.rar', '.zip', '.7z', '.tar', '.gz', '.bak', '.tmp', '.psd', '.aseprite']);
 

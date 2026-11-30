@@ -1,8 +1,6 @@
-const env = (import.meta as ImportMeta & {
-  env?: { DEV?: boolean; VITE_HOLLOW_WOODS_QA?: string };
-}).env;
+/// <reference types="vite/client" />
 
-export const QA_BUILD = env?.DEV === true || env?.VITE_HOLLOW_WOODS_QA === '1';
+export const QA_BUILD = import.meta.env.DEV || import.meta.env.VITE_HOLLOW_WOODS_QA === '1';
 export const QA_SAVE_KEY = 'hollow_woods_qa_v1_savegame';
 export const QA_SETTINGS_KEY = 'hollow_woods_qa_settings';
 export const GRAPHICS_QUALITY_KEY = QA_BUILD ? 'hw_qa_graphics_quality' : 'hw_graphics_quality';
@@ -41,6 +39,7 @@ if (typeof window !== 'undefined') {
     resolveSettingsStorageKey,
     resolveSaveStorageKey,
     resolveGraphicsQualityKey,
+    releaseMode: QA_BUILD ? 'HW_RELEASE_MODE_QA' : 'HW_RELEASE_MODE_PRODUCTION',
     QA_BUILD,
     QA_SAVE_KEY,
     QA_SETTINGS_KEY
