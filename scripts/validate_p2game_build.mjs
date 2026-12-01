@@ -20,7 +20,7 @@ const pkg = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'package.json'), 'utf
 const rootManifest = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'p2game.json'), 'utf8'));
 const pubManifest = JSON.parse(fs.readFileSync(path.join(PUBLIC_DIR, 'p2game.json'), 'utf8'));
 
-const expectedVersion = process.argv[2] ?? '1.6.0';
+const expectedVersion = process.argv[2] ?? '1.6.1';
 check(pkg.version === expectedVersion, `package.json baseline version is ${expectedVersion}`, `got ${pkg.version}`);
 check(rootManifest.version === pkg.version, 'root p2game.json version matches package.json', `${rootManifest.version} vs ${pkg.version}`);
 check(pubManifest.version === pkg.version, 'public/p2game.json version matches package.json', `${pubManifest.version} vs ${pkg.version}`);

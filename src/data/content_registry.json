@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "version": "1.6.0",
+  "version": "1.6.1",
   "updatedAt": "2026-11-17T16:25:00Z",
-  "project": "HOLLOW WOODS: The Fog That Remembers",
+  "project": "HOLLOW WOODS: THE UNBROKEN OATH",
   "architecture": "4-Tier Content Registry & Safe Alias Resolution",
   "assets": [
     { "assetId": "HW-AST-ICON-000001", "category": "ICON", "filePath": "assets/icons/dry_wood.png", "dimensions": { "width": 24, "height": 24 }, "licenseRef": "Custom Pixel Art" },
