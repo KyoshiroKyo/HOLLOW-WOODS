@@ -2,6 +2,7 @@ import { PlayerState } from '../state/PlayerState';
 import type { CropType, HerbPlotData, HerbPlotStage, ZoneId } from '../types';
 import { QA_BUILD, QA_SAVE_KEY } from '../debug/DevSessionPolicy';
 import { saveGameNow, loadGameProgress, cancelPendingGameSave, LOCAL_PREFIX } from '../services/CloudSaveService';
+import { collectLegacyExtraData, isSaveRecord } from '../services/LegacySaveData';
 import { SafeSpawnResolver } from './SafeSpawnResolver';
 import type { SafeSpawnResult } from './SafeSpawnResolver';
 export { SafeSpawnResolver };
@@ -160,7 +161,7 @@ export class SaveManager {
    * giữ nguyên vẹn item có runtimeKey lạ và đảm bảo tính Idempotent (chạy lặp lại không làm biến đổi dữ liệu).
    */
   public static sanitizeAndMigrateSaveData(rawObj: any): SaveData | null {
-    if (!rawObj || typeof rawObj !== 'object') {
+    if (!isSaveRecord(rawObj)) {
       return null;
     }
 
@@ -405,21 +406,7 @@ export class SaveManager {
         ? rawWeapon.trim()
         : 'wpn_walking_staff';
 
-      // Giữ nguyên các trường không xác định vào legacyExtraData
-      const knownKeys = new Set([
-        'saveVersion', 'saveSchemaVersion', 'version', 'timestamp', 'checkpointName', 'zoneId',
-        'playerPos', 'stats', 'inventory', 'flags', 'questFlags', 'currentQuestId', 'quests',
-        'unlockedLoreIds', 'visitedZones', 'unlockedZones', 'herbPlots',
-        'dayCount', 'timeOfDay', 'equippedSlots', 'storageChest', 'storageChestInventory',
-        'campfireLevel', 'campfireFuel', 'observedCreatures', 'unlockedBestiary',
-        'memoryAwakeningStage', 'villageTrustScore', 'storyFlags', 'activeWeapon', 'legacyExtraData'
-      ]);
-      const legacyExtraData: Record<string, any> = rawObj.legacyExtraData ? { ...rawObj.legacyExtraData } : {};
-      for (const [k, v] of Object.entries(rawObj)) {
-        if (!knownKeys.has(k)) {
-          legacyExtraData[k] = v;
-        }
-      }
+      const legacyExtraData = collectLegacyExtraData(rawObj, 'sync');
 
       return {
         saveVersion,

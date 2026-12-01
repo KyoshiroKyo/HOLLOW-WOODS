@@ -20,6 +20,7 @@
  */
 
 import { GRAPHICS_QUALITY_KEY, QA_BUILD, QA_SAVE_KEY, QA_SETTINGS_KEY } from '../debug/DevSessionPolicy';
+import { collectLegacyExtraData, isSaveRecord } from './LegacySaveData';
 
 export const SAVE_VERSION = "1.4";
 export const MAX_KEY_BYTES = 64 * 1024; // 65,536 bytes - Giới hạn 64 KB theo đặc tả SDK v1.1
@@ -146,7 +147,8 @@ export function getByteSize(data: any): number {
  * Chuẩn hóa & nâng cấp dữ liệu Save từ V1.3 lên V1.4 nếu gặp file cũ
  */
 export function migrateSaveSchema(rawData: any): CloudSavePayload | null {
-  if (!rawData || typeof rawData !== 'object') return null;
+  if (!isSaveRecord(rawData)) return null;
+  const legacyExtraData = collectLegacyExtraData(rawData, 'async');
 
   // Trích xuất player thông qua cấu trúc mới (rawData.player) hoặc cấu trúc cũ (rawData.stats, rawData.playerPos)
   const p = rawData.player || {};
@@ -335,7 +337,7 @@ export function migrateSaveSchema(rawData: any): CloudSavePayload | null {
     observedCreatures,
     memoryAwakeningStage,
     timestamp: updatedAt,
-    legacyExtraData: rawData.legacyExtraData || {}
+    legacyExtraData
   };
 }
 
