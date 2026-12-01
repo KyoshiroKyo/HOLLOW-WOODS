@@ -342,7 +342,8 @@ export function migrateSaveSchema(rawData: any): CloudSavePayload | null {
 /**
  * Lưu tiến trình ngay lập tức (dùng tại điểm Save, chuyển map, hoặc p2.onBeforeUnload)
  */
-export async function saveGameNow(gameState: any): Promise<CloudSaveResult> {
+/** Reports the local checkpoint write synchronously, before waiting for the SDK. */
+export async function saveGameNow(gameState: any, onLocalSave?: (saved: boolean) => void): Promise<CloudSaveResult> {
   const p2 = typeof window !== 'undefined' ? window.p2 : undefined;
   const payload = migrateSaveSchema({
     ...gameState,
@@ -350,34 +351,31 @@ export async function saveGameNow(gameState: any): Promise<CloudSaveResult> {
   });
 
   if (!payload) {
+    onLocalSave?.(false);
     return { ok: false, reason: 'INVALID_STATE' };
   }
 
   cancelPendingGameSave();
 
-  if (QA_BUILD) {
-    try {
-      localStorage.setItem(QA_SAVE_KEY, JSON.stringify(payload));
-      return { ok: true, source: 'local' };
-    } catch {
-      return { ok: false, reason: 'UNAVAILABLE' };
-    }
-  }
-
-  // 1. Luôn lưu bản sao cục bộ trước để đảm bảo không bao giờ mất dữ liệu
+  // 1. Write the primary local checkpoint before starting cloud synchronization.
+  let localSaved = false;
   try {
     const jsonStr = JSON.stringify(payload);
     if (typeof localStorage !== 'undefined') {
-      localStorage.setItem(`${LOCAL_PREFIX}slot_1`, jsonStr);
-      // Giữ đồng bộ cả khóa lưu truyền thống của SaveManager
-      localStorage.setItem('hollow_woods_v1_savegame', jsonStr);
+      localStorage.setItem(QA_BUILD ? QA_SAVE_KEY : `${LOCAL_PREFIX}slot_1`, jsonStr);
+      localSaved = true;
+      if (!QA_BUILD) {
+        // Giữ đồng bộ cả khóa lưu truyền thống của SaveManager
+        localStorage.setItem('hollow_woods_v1_savegame', jsonStr);
+      }
     }
   } catch (e) {
     console.warn("[CloudSaveService] LocalStorage backup warning:", e);
   }
+  onLocalSave?.(localSaved);
 
-  if (!p2 || !p2.storage) {
-    return { ok: true, source: "local" };
+  if (QA_BUILD || !p2 || !p2.storage) {
+    return localSaved ? { ok: true, source: "local" } : { ok: false, reason: 'UNAVAILABLE' };
   }
 
   // 2. Kiểm tra giới hạn payload <= 64 KB và tối đa 32 khóa
@@ -416,7 +414,7 @@ export async function saveGameNow(gameState: any): Promise<CloudSaveResult> {
     switch (code) {
       case "UNAUTHENTICATED":
         // Khách chưa đăng nhập: giữ ở localStorage, sẽ tự đồng bộ khi họ đăng nhập
-        return { ok: true, source: "local_guest" };
+        return localSaved ? { ok: true, source: "local_guest" } : { ok: false, reason: "UNAVAILABLE" };
       case "RATE_LIMITED":
         // Bị giới hạn tần suất: hẹn giờ lưu lại đúng theo retryAfterMs
         scheduleDebouncedSave(payload, err?.retryAfterMs || 3000);
@@ -425,7 +423,7 @@ export async function saveGameNow(gameState: any): Promise<CloudSaveResult> {
         p2.ui?.toast?.("Dung lượng lưu đám mây đã đầy!", "warning");
         return { ok: false, reason: "QUOTA_EXCEEDED" };
       default:
-        console.warn("[CloudSaveService] Cloud save tạm thời gián đoạn, đã giữ bản lưu cục bộ:", err?.message || err);
+        console.warn("[CloudSaveService] Cloud save tạm thời gián đoạn. Đã ghi điểm lưu cục bộ:", localSaved, err?.message || err);
         return { ok: false, reason: "UNAVAILABLE" };
     }
   }

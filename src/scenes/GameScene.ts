@@ -628,7 +628,7 @@ export class GameScene extends Phaser.Scene {
     // GATE 1C: Khởi tạo PauseModal trên UIScene ở Zoom 1.0 cố định
     this.pauseModal = new PauseModal(this.uiScene, {
       onResume: () => {},
-      onSaveManual: () => this.handleSaveManual(),
+      onSaveManual: (onLocalSave) => this.handleSaveManual(onLocalSave),
       onReloadCheckpoint: () => this.handleReloadCheckpoint(),
       onEmergencyUnstuck: () => this.emergencyUnstuckPlayer()
     });
@@ -1173,10 +1173,10 @@ export class GameScene extends Phaser.Scene {
     scheduleDebouncedSave(this.captureCurrentSaveState());
   }
 
-  private handleSaveManual(): boolean {
+  private handleSaveManual(onLocalSave?: (saved: boolean) => void): boolean {
     const zone = this.worldBuilder.getActiveZone();
     const zoneName = zone ? zone.atmosphere.titleVietnamese : this.currentZoneId;
-    return SaveManager.saveGame(`LƯU THỦ CÔNG (${zoneName})`, this.currentZoneId, this.player.x, this.player.y);
+    return SaveManager.saveGame(`LƯU THỦ CÔNG (${zoneName})`, this.currentZoneId, this.player.x, this.player.y, onLocalSave);
   }
 
   private isGameplayInputLocked(): boolean {

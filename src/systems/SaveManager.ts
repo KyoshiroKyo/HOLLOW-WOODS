@@ -569,9 +569,10 @@ export class SaveManager {
   }
 
   /**
-   * Lưu game với bước kiểm tra tính hợp lệ trước khi ghi đè (Đồng bộ CloudSaveService)
+   * Returns whether the save was accepted for dispatch.
+   * onLocalSave reports whether the primary local checkpoint was written.
    */
-  public static saveGame(checkpointName: string, zoneId: string, playerX: number, playerY: number): boolean {
+  public static saveGame(checkpointName: string, zoneId: string, playerX: number, playerY: number, onLocalSave?: (saved: boolean) => void): boolean {
     try {
       const candidateSaveData = SaveManager.buildSaveData(checkpointName, zoneId, playerX, playerY);
 
@@ -589,7 +590,7 @@ export class SaveManager {
       }
 
       // Lưu qua CloudSaveService (Lưu kép: LocalStorage + p2.storage đám mây)
-      saveGameNow(validated);
+      saveGameNow(validated, onLocalSave);
       return true;
     } catch (e) {
       console.error('[SaveManager] Lỗi lưu game:', e);
