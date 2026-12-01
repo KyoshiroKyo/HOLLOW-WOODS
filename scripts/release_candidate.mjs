@@ -30,23 +30,31 @@ if operation == "extract-source":
             dest = pathlib.Path(second, member.name).resolve()
             assert dest.is_relative_to(pathlib.Path(second).resolve()), member.name
         t.extractall(second, filter="data")
-else:
+elif operation in ("zip-with-provenance", "zip-payload-only"):
     root = pathlib.Path(first)
-    spec = json.loads(sys.stdin.read())
+    spec = json.loads(sys.stdin.buffer.read())
     files = spec["files"]
     metadata = json.dumps(spec, ensure_ascii=False, indent=2).encode("utf-8") + b"\n"
+    embedded = operation == "zip-with-provenance"
+    expected = [e["path"] for e in files]
     with zipfile.ZipFile(second, "x", zipfile.ZIP_DEFLATED, compresslevel=6) as z:
         for entry in files:
             data = root.joinpath(entry["path"]).read_bytes()
             assert len(data) == entry["bytes"] and hashlib.sha256(data).hexdigest() == entry["sha256"], entry["path"]
             z.writestr(entry["path"], data)
-        z.writestr("RELEASE_PROVENANCE.json", metadata)
+        if embedded:
+            z.writestr("RELEASE_PROVENANCE.json", metadata)
+            expected.append("RELEASE_PROVENANCE.json")
     with zipfile.ZipFile(second) as z:
         assert z.testzip() is None
-        assert sorted(z.namelist()) == sorted([e["path"] for e in files] + ["RELEASE_PROVENANCE.json"])
-        assert z.read("RELEASE_PROVENANCE.json") == metadata
+        assert sorted(z.namelist()) == sorted(expected)
+        if embedded:
+            assert z.read("RELEASE_PROVENANCE.json") == metadata
         for entry in files:
-            assert hashlib.sha256(z.read(entry["path"])).hexdigest() == entry["sha256"], entry["path"]
+            data = z.read(entry["path"])
+            assert len(data) == entry["bytes"] and hashlib.sha256(data).hexdigest() == entry["sha256"], entry["path"]
+else:
+    raise ValueError("Unknown archive operation")
 `;
 
 function run(executable, args, options = {}) {
@@ -63,8 +71,8 @@ function git(args, options) {
 function python(args, options) {
   const tools = process.env.HW_RELEASE_PYTHON ? [process.env.HW_RELEASE_PYTHON] : ['python3', 'python', 'py'];
   for (const tool of tools) {
-    const probe = spawnSync(tool, ['-c', 'import tarfile; assert hasattr(tarfile, "data_filter")'], { windowsHide: true });
-    if (probe.status === 0) return run(tool, ['-c', pythonArchive, ...args], options);
+    const probe = spawnSync(tool, ['-I', '-c', 'import tarfile; assert hasattr(tarfile, "data_filter")'], { windowsHide: true });
+    if (probe.status === 0) return run(tool, ['-I', '-c', pythonArchive, ...args], options);
   }
   throw new Error('Python with tarfile.data_filter is required. Set HW_RELEASE_PYTHON to an existing executable.');
 }
@@ -100,7 +108,12 @@ function pin(source) {
   const tree = git(['rev-parse', source + '^{tree}']);
   const lock = spawnSync('git', ['--no-optional-locks', '-C', repo, 'show', source + ':package-lock.json'], { env: gitEnv });
   if (lock.status !== 0) throw new Error('Committed dependency lockfile unavailable.');
-  return { source, tree, lockfileSha256: sha256(lock.stdout), version: JSON.parse(git(['show', source + ':package.json'])).version };
+  const pkg = JSON.parse(git(['show', source + ':package.json']));
+  const packages = JSON.parse(lock.stdout).packages;
+  const installedDirectDependencies = Object.fromEntries(
+    Object.keys({ ...pkg.dependencies, ...pkg.devDependencies }).map(name => [name, packages?.['node_modules/' + name]?.version]),
+  );
+  return { source, tree, lockfileSha256: sha256(lock.stdout), version: pkg.version, installedDirectDependencies };
 }
 
 export function inventory(root) {
@@ -110,7 +123,10 @@ export function inventory(root) {
     for (const entry of fs.readdirSync(directory, { withFileTypes: true }).sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0)) {
       const full = path.join(directory, entry.name);
       const relative = path.relative(root, full).split(path.sep).join('/');
-      if (restrictedPath.test(relative) || relative.toLowerCase() === provenanceName.toLowerCase()) throw new Error(`Forbidden package path: ${relative}`);
+      if (/[\\:\u0000-\u001f]/.test(relative) || restrictedPath.test(relative) ||
+          entry.name.toLowerCase() === provenanceName.toLowerCase()) {
+        throw new Error(`Forbidden package path: ${relative}`);
+      }
       if (entry.isDirectory()) visit(full);
       else {
         if (!entry.isFile()) throw new Error(`Non-regular package entry: ${relative}`);
@@ -150,7 +166,7 @@ export function verifyStaging(stage, packageClass, expected) {
   }
   const expectedSteps = mode === 'source' ? ['git archive'] : ['git archive', 'tsc --noEmit', 'vite build --mode production'];
   if (!Array.isArray(record.invocation) || JSON.stringify(record.invocation.map(step => step.name)) !== JSON.stringify(expectedSteps) ||
-      record.invocation.some(step => step.exit !== 0) || (mode !== 'source' && record.qaFlag !== (mode === 'qa' ? '1' : '0'))) {
+      record.invocation.some(step => step.exit !== 0) || record.qaFlag !== (mode === 'source' ? null : mode === 'qa' ? '1' : '0')) {
     throw new Error('Staging build invocation did not complete in the required mode.');
   }
   const payload = path.join(stage, mode === 'source' ? 'source' : 'dist');
@@ -190,7 +206,7 @@ function extractSource(stage, expected) {
   python(['extract-source', tar, source]);
   fs.unlinkSync(tar);
   if (sha256(fs.readFileSync(path.join(source, 'package-lock.json'))) !== expected.lockfileSha256) throw new Error('Source lockfile mismatch.');
-  return { source, step: { name: 'git archive', args, exit: 0 } };
+  return { source, step: { name: 'git archive', exit: 0 } };
 }
 
 function build(stage, source, mode, pkg) {
@@ -221,7 +237,86 @@ function build(stage, source, mode, pkg) {
   } finally {
     fs.unlinkSync(path.join(source, 'node_modules'));
   }
-  return { output, steps, dependencies, qaFlag };
+  return { output, steps: steps.map(({ name, exit }) => ({ name, exit })), dependencies, qaFlag };
+}
+
+function portableProvenance(record, expected) {
+  const { packageClass, mode, completedUtc, platform, node, qaFlag, files } = record;
+  const { source, tree, lockfileSha256, version } = expected;
+  if (!/^[a-f0-9]{40}$/.test(source) || !/^[a-f0-9]{40}$/.test(tree) || !/^[a-f0-9]{64}$/.test(lockfileSha256) ||
+      !/^\d+\.\d+\.\d+(?:[-+][\w.-]+)?$/.test(version)) {
+    throw new Error('Invalid release identity.');
+  }
+  if (![completedUtc, platform, node].every(value => typeof value === 'string') ||
+      !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(completedUtc) || !Number.isFinite(Date.parse(completedUtc)) ||
+      !/^(aix|android|darwin|freebsd|haiku|linux|netbsd|openbsd|sunos|win32)$/.test(platform) ||
+      !/^v\d+\.\d+\.\d+(?:-(?:rc|pre)\.\d+|-nightly\d+[a-f\d]*)?$/.test(node)) {
+    throw new Error('Invalid staging toolchain metadata.');
+  }
+  const installedDirectDependencies = mode === 'source' ? {} : expected.installedDirectDependencies;
+  if (!installedDirectDependencies || Object.entries(installedDirectDependencies).some(([name, expectedVersion]) =>
+    !/^(?:@[a-z0-9._-]+\/)?[a-z0-9._-]+$/i.test(name) ||
+    !/^\d+\.\d+\.\d+(?:[-+][\w.-]+)?$/.test(expectedVersion) ||
+    record.installedDirectDependencies?.[name] !== expectedVersion
+  )) {
+    throw new Error('Staging dependency versions do not match the committed lockfile.');
+  }
+  // Reconstruct commands from the release recipe to keep staging args and environment out of published JSON.
+  const invocation = [{
+    name: 'git archive',
+    args: ['archive', '--format=tar', '--output=<staging>/source.tar', source, '--', ...sourcePaths],
+    exit: 0,
+  }];
+  if (mode !== 'source') {
+    invocation.push(
+      { name: 'tsc --noEmit', args: ['<dependencies>/typescript/bin/tsc', '--noEmit'], exit: 0 },
+      { name: 'vite build --mode production', args: ['<dependencies>/vite/bin/vite.js', 'build', '--mode', 'production', '--outDir', '<staging>/dist'], exit: 0 },
+    );
+  }
+  return {
+    schema: 2, status: 'completed', packageClass, mode, source, tree, lockfileSha256, version,
+    completedUtc, platform, node, qaFlag, installedDirectDependencies, invocation, files,
+  };
+}
+
+export function packageStaging(stage, packageClass, expected, outputRoot, validate = () => {}) {
+  const { payload, record } = verifyStaging(stage, packageClass, expected);
+  const provenance = portableProvenance(record, expected);
+  validate(path.join(stage, 'source'), payload, record);
+  const embedded = record.mode !== 'production';
+  const releaseDir = fs.mkdtempSync(path.join(outputRoot, packageClass + '-artifact-'));
+  const filename = `hollow-woods-v${provenance.version}-${packageClass}-${provenance.source.slice(0, 12)}.zip`;
+  const artifact = path.join(releaseDir, filename);
+  const receiptPath = path.join(releaseDir, 'artifact-receipt.json');
+  const pending = path.join(releaseDir, 'candidate.pending');
+  const pendingReceipt = path.join(releaseDir, 'receipt.pending');
+  try {
+    const operation = embedded ? 'zip-with-provenance' : 'zip-payload-only';
+    python([operation, payload, pending], { input: JSON.stringify(provenance), maxBuffer: 8 * 1024 * 1024 });
+    const bytes = fs.statSync(pending).size;
+    const sha = sha256(fs.readFileSync(pending));
+    const archiveEntries = provenance.files.length + Number(embedded);
+    const receipt = {
+      ...provenance, artifact: filename, bytes, sha256: sha, archiveEntries,
+      provenanceLocation: embedded ? 'embedded' : 'external',
+    };
+    fs.writeFileSync(pendingReceipt, JSON.stringify(receipt, null, 2) + '\n', { flag: 'wx' });
+    fs.linkSync(pendingReceipt, receiptPath);
+    try {
+      // Publish the exact bytes verified above after the receipt is in place.
+      fs.linkSync(pending, artifact);
+    } catch (error) {
+      fs.unlinkSync(receiptPath);
+      throw error;
+    }
+    // Local command results retain the paths used by build_qa_private.ps1 -Serve.
+    const { mode, source, tree, lockfileSha256, version } = provenance;
+    return { artifact, packageClass, mode, source, tree, lockfileSha256, version, bytes, sha256: sha,
+      staging: stage, files: archiveEntries, receipt: receiptPath };
+  } finally {
+    if (fs.existsSync(pending)) fs.unlinkSync(pending);
+    if (fs.existsSync(pendingReceipt)) fs.unlinkSync(pendingReceipt);
+  }
 }
 
 export function runRelease(packageClass, prepare = () => {}, validate = () => {}) {
@@ -251,7 +346,8 @@ export function runRelease(packageClass, prepare = () => {}, validate = () => {}
     const result = mode === 'source' ? { output: source, steps: [], qaFlag: null, dependencies: {} } : build(stage, source, mode, pkg);
     prepare(source, result.output);
     const record = {
-      schema: 1, status: 'completed', packageClass, mode, version: pkg.version, ...expected, staging: fs.realpathSync(stage),
+      schema: 1, status: 'completed', packageClass, mode, version: pkg.version, source: expected.source,
+      tree: expected.tree, lockfileSha256: expected.lockfileSha256, staging: fs.realpathSync(stage),
       completedUtc: new Date().toISOString(), platform: process.platform, node: process.version, qaFlag: result.qaFlag,
       installedDirectDependencies: result.dependencies, invocation: [step, ...result.steps], files: inventory(result.output),
     };
@@ -260,21 +356,7 @@ export function runRelease(packageClass, prepare = () => {}, validate = () => {}
     fs.writeFileSync(path.join(stage, 'staging-provenance.json'), provenance, { flag: 'wx' });
     fs.writeFileSync(path.join(stage, 'staging-provenance.sha256'), sha256(provenance) + '\n', { flag: 'wx' });
   }
-  const { payload, record } = verifyStaging(stage, packageClass, expected);
-  if (!/^\d+\.\d+\.\d+(?:[-+][\w.-]+)?$/.test(record.version)) throw new Error('Invalid release version.');
-  validate(path.join(stage, 'source'), payload, record);
-  const releaseDir = fs.mkdtempSync(path.join(root, packageClass + '-artifact-'));
-  const artifact = path.join(releaseDir, `hollow-woods-v${record.version}-${packageClass}-${expected.source.slice(0, 12)}.zip`);
-  const pending = path.join(releaseDir, 'candidate.pending');
-  try {
-    python(['zip', payload, pending], { input: JSON.stringify(record), maxBuffer: 8 * 1024 * 1024 });
-    fs.linkSync(pending, artifact);
-  } finally {
-    if (fs.existsSync(pending)) fs.unlinkSync(pending);
-  }
-  const receipt = { artifact, packageClass, mode, ...expected, bytes: fs.statSync(artifact).size,
-    sha256: sha256(fs.readFileSync(artifact)), staging: stage, files: record.files.length + 1 };
-  fs.writeFileSync(path.join(releaseDir, 'artifact-receipt.json'), JSON.stringify(receipt, null, 2) + '\n', { flag: 'wx' });
+  const receipt = packageStaging(stage, packageClass, expected, root, validate);
   console.log(JSON.stringify(receipt, null, 2));
   return receipt;
 }
