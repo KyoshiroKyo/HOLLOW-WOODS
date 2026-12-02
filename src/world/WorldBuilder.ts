@@ -1728,6 +1728,45 @@ export class WorldBuilder {
     const groundImg = this.scene.add.image(bounds.x, bounds.y, texKey);
     groundImg.setOrigin(0, 0);
     groundImg.setDepth(DEPTH_GROUND_BASE);
+
+    // M4: Tạo lớp ánh nước suối chuyển động nhẹ nhàng (2 pixel frames luân phiên, ZERO per-frame draw)
+    const shimmerAKey = 'ow_brook_shimmer_a_v1';
+    const shimmerBKey = 'ow_brook_shimmer_b_v1';
+    if (!this.scene.textures.exists(shimmerAKey)) {
+      for (const [key, phase] of [[shimmerAKey, 0], [shimmerBKey, 1]] as const) {
+        const sTex = this.scene.textures.createCanvas(key, 44, 184);
+        if (sTex) {
+          const sCtx = sTex.getContext();
+          sCtx.imageSmoothingEnabled = false;
+          for (let by = 4; by < 176; by += 10) {
+            const worldBy = by + (780 - bounds.y);
+            const wobble = Math.sin(worldBy * 0.08) * 7;
+            const cx = Math.round(22 + wobble);
+            const dx = phase === 0 ? ((by / 10) % 2 === 0 ? -2 : 1) : ((by / 10) % 2 === 0 ? 1 : -2);
+            sCtx.fillStyle = (phase + Math.floor(by / 10)) % 2 === 0 ? 'rgba(138, 196, 222, 0.52)' : 'rgba(92, 152, 182, 0.34)';
+            sCtx.fillRect(cx + dx, by, 4, 1);
+            sCtx.fillRect(cx + dx - 1, by + 4, 2, 1);
+          }
+          sTex.refresh();
+        }
+      }
+    }
+    const brookShimmer = this.scene.add.image(1460, 780, shimmerAKey);
+    brookShimmer.setOrigin(0.5, 0);
+    brookShimmer.setDepth(DEPTH_GROUND_WATER + 2);
+    this.registerCullable(brookShimmer, 1460, 870, 120);
+    if (this.scene.time) {
+      let frameA = true;
+      this.scene.time.addEvent({
+        delay: 420,
+        loop: true,
+        callback: () => {
+          if (!brookShimmer.scene || !brookShimmer.active || !brookShimmer.visible) return;
+          frameA = !frameA;
+          brookShimmer.setTexture(frameA ? shimmerAKey : shimmerBKey);
+        }
+      });
+    }
   }
 
   /**
@@ -3687,14 +3726,16 @@ export class WorldBuilder {
    * Thay thế hình khối đồ họa phẳng bằng sprite prop_lantern_post.png (32×64 px) pixel art sắc nét.
    */
   private createVillageLanternPost(x: number, y: number): void {
-    // 1. Quầng sáng ấm chuyển sắc tự nhiên ở đèn lồng (V15-54: Giảm 45% bán kính & alpha tạo áp lực bóng tối)
+    // 1. Quầng sáng ấm chuyển sắc tự nhiên ở đèn lồng & ánh phản chiếu hổ phách nhẹ trên mặt đất
     const halo = this.scene.add.graphics();
-    halo.fillStyle(0xf39c12, 0.028);
-    halo.fillCircle(x + 10, y - 38, 20);
-    halo.fillStyle(0xf39c12, 0.050);
-    halo.fillCircle(x + 10, y - 38, 13);
-    halo.fillStyle(0xffe082, 0.088);
+    halo.fillStyle(0xf39c12, 0.042);
+    halo.fillCircle(x + 10, y - 38, 25);
+    halo.fillStyle(0xf39c12, 0.075);
+    halo.fillCircle(x + 10, y - 38, 15);
+    halo.fillStyle(0xffe082, 0.13);
     halo.fillCircle(x + 10, y - 38, 7);
+    halo.fillStyle(0xf5b041, 0.045);
+    halo.fillEllipse(x + 8, y + 4, 34, 16);
     halo.setDepth(DEPTH_GROUND_DECALS);
     this.registerCullable(halo, x + 10, y - 38, 26);
 

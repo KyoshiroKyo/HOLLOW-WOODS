@@ -6790,6 +6790,35 @@ export class GameScene extends Phaser.Scene {
       this.fogOfWarLayer.erase(this.cachedLightMaskImage);
 
       // V1.4 - P8-03: Xua tan sương mù quanh bán kính các Đuốc Nhựa Thông đang cắm
+      // M4: Xua tan màn sương quanh Lửa Trại & Cột Đèn Làng Bellhollow / Trạm Lửa Ngoại Vi trong khung nhìn
+      const campSys = CampSystem.getInstance();
+      const staticLightPools: Array<{ x: number; y: number; r: number }> = [
+        { x: 524, y: 155, r: 78 },
+        { x: 782, y: 192, r: 78 },
+        { x: 1470, y: 710, r: 105 }
+      ];
+      if (campSys.isCampfireLit()) {
+        const lvl = campSys.getCampfireLevel();
+        staticLightPools.push({ x: 860, y: 310, r: lvl >= 3 ? 145 : lvl === 2 ? 120 : 98 });
+      }
+      if (this.cachedLightMaskImage.texture.key !== 'cached_light_mask_normal') {
+        this.cachedLightMaskImage.setTexture('cached_light_mask_normal');
+      }
+      const staticMargin = 160;
+      const sLeft = cam.worldView.x - staticMargin;
+      const sRight = cam.worldView.right + staticMargin;
+      const sTop = cam.worldView.y - staticMargin;
+      const sBot = cam.worldView.bottom + staticMargin;
+      for (const pool of staticLightPools) {
+        if (pool.x < sLeft || pool.x > sRight || pool.y < sTop || pool.y > sBot) continue;
+        const pScreenX = (camCenterX + (pool.x - camWorldCenterX) * cam.zoom) * lightingScale;
+        const pScreenY = (camCenterY + (pool.y - camWorldCenterY) * cam.zoom) * lightingScale;
+        const pScale = ((pool.r * cam.zoom * 2.4) / 512) * lightingScale;
+        this.cachedLightMaskImage.setScale(pScale);
+        this.cachedLightMaskImage.setPosition(pScreenX, pScreenY);
+        this.fogOfWarLayer.erase(this.cachedLightMaskImage);
+      }
+
       if (this.plantedFlares.length > 0) {
         if (this.cachedLightMaskImage.texture.key !== 'cached_light_mask_normal') {
           this.cachedLightMaskImage.setTexture('cached_light_mask_normal');
