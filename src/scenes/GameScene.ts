@@ -1,6 +1,7 @@
 import { isVillageSanctuary } from '../world/ZoneSafety';
 import * as Phaser from 'phaser';
 import { BALANCE_CONFIG } from '../config/BalanceConfig';
+import { HW_NARRATIVE_001_PILOT_CONFIG } from '../ui/CinematicDialoguePlayer';
 import {
   SCENE_GAME,
   SCENE_MAIN_MENU,
@@ -170,6 +171,8 @@ export class GameScene extends Phaser.Scene {
   private act0TutorialDone: boolean = false;
   private act0EchoGfx?: Phaser.GameObjects.Graphics;
   private isAct5ChaseActive: boolean = false;
+  private pendingNarrativePilot: boolean = false;
+  public isCinematicPilotActive: boolean = false;
 
   // C4-12-27: Quản lý chuyển vùng thế giới, chống kích hoạt lặp (debounce/cooldown) và ổn định camera
   private transitionCooldown: number = 0;
@@ -242,7 +245,9 @@ export class GameScene extends Phaser.Scene {
     super({ key: SCENE_GAME });
   }
 
-  public init(data: { isContinue?: boolean; saveData?: SaveData }): void {
+  public init(data: { isContinue?: boolean; saveData?: SaveData; playPilot?: boolean }): void {
+    this.pendingNarrativePilot = Boolean(data?.playPilot);
+    this.isCinematicPilotActive = false;
     if (data && data.isContinue && data.saveData) {
       this.isContinueMode = true;
       this.continueSaveData = data.saveData;
@@ -250,9 +255,9 @@ export class GameScene extends Phaser.Scene {
     } else {
       this.isContinueMode = false;
       this.continueSaveData = null;
-      this.isAct0IntroPending = true;
-      this.currentZoneId = 'fog_crossing';
-      this.previousZoneId = 'fog_crossing';
+      this.isAct0IntroPending = !this.pendingNarrativePilot;
+      this.currentZoneId = this.pendingNarrativePilot ? 'bellhollow' : 'fog_crossing';
+      this.previousZoneId = this.currentZoneId;
     }
 
     // C4-13-11: Tái lập trình toàn diện các biến trạng thái vòng đời GameScene để chống rò rỉ khi Restart / Reload
@@ -1125,7 +1130,10 @@ export class GameScene extends Phaser.Scene {
     this.cameras.main.resetFX();
     this.cameras.main.fadeIn(450, 0, 0, 0);
 
-    if (this.isAct0IntroPending) {
+    if (this.pendingNarrativePilot) {
+      this.pendingNarrativePilot = false;
+      this.time.delayedCall(260, () => this.playNarrativePilot001());
+    } else if (this.isAct0IntroPending) {
       this.startAct0Intro();
     } else {
       this.time.delayedCall(500, () => {
@@ -1206,8 +1214,81 @@ export class GameScene extends Phaser.Scene {
       (this.dialogueSystem && this.dialogueSystem.isActive) ||
       (this.craftingModal && this.craftingModal.isOpen) ||
       (this.journalModal && this.journalModal.isOpen) ||
+      this.isCinematicPilotActive ||
       (this.uiScene && this.uiScene.isAnyModalOpen)
     );
+  }
+
+  /**
+   * HW-PHASER-DEV-03 CINEMATIC PILOT — HW-NARRATIVE-001 ("A PLACE TO RETURN — NƠI ĐỂ TRỞ VỀ")
+   * Diễn ra trực tiếp tại Làng Bellhollow bên ánh lửa trung tâm, giữ nguyên bản đồ gameplay và Canon hiện hành.
+   */
+  public playNarrativePilot001(): void {
+    if (this.isCinematicPilotActive || !this.uiScene || !this.player) return;
+    this.isCinematicPilotActive = true;
+
+    this.worldBuilder.ensureZoneRendered('bellhollow');
+    this.worldBuilder.setActiveZone('bellhollow');
+    this.currentZoneId = 'bellhollow';
+    this.applyCameraBoundsForZone('bellhollow');
+    this.audioManager.setAmbienceZone('bellhollow');
+
+    // Đặt nhân vật tại khoảng sân đá ấm bên ánh lửa trung tâm Bellhollow (860, 310)
+    this.wasInSanctuary = true;
+    this.act0TutorialDone = true;
+    const hearthX = 860;
+    const hearthY = 310;
+    this.player.resetAllInputState();
+    this.player.setPosition(hearthX - 38, hearthY + 10);
+    if (this.player.body) (this.player.body as Phaser.Physics.Arcade.Body).reset(hearthX - 38, hearthY + 10);
+    this.player.setVelocity(0, 0);
+    this.player.setFacing('right');
+    if (this.player.isWeaponDrawn()) {
+      (this.player as any)._isWeaponDrawn = false;
+    }
+    this.player.playIdle();
+
+    const eddaNpc = this.npcs.find((n) => n.spec.id === 'npc_edda');
+    const eddaOrig = eddaNpc ? { x: eddaNpc.x, y: eddaNpc.y, flipX: eddaNpc.npcSprite?.flipX ?? false } : null;
+    if (eddaNpc) {
+      eddaNpc.setPosition(hearthX + 38, hearthY + 10);
+      eddaNpc.npcSprite?.setFlipX(true); // Quay mặt nhìn Kỵ sĩ lữ hành bên kia ánh lửa
+    }
+
+    const cam = this.cameras.main;
+    cam.stopFollow();
+    cam.pan(hearthX, hearthY + 8, 700, 'Sine.easeInOut', true);
+    cam.zoomTo(2.48, 800, 'Sine.easeInOut', true);
+    this.worldBuilder.updateCameraCulling(cam);
+    this.updateEntityCameraCulling();
+
+    this.uiScene.playCinematicDialogue({
+      ...HW_NARRATIVE_001_PILOT_CONFIG,
+      onBeatChange: (_index, beat) => {
+        if (eddaNpc?.npcSprite && beat.eddaLookEast !== undefined) {
+          eddaNpc.npcSprite.setFlipX(!beat.eddaLookEast);
+        }
+      },
+      onComplete: (wasSkipped) => {
+        if (eddaNpc && eddaOrig) {
+          eddaNpc.setPosition(eddaOrig.x, eddaOrig.y);
+          eddaNpc.npcSprite?.setFlipX(eddaOrig.flipX);
+        }
+        cam.zoomTo(2.2, 420, 'Sine.easeOut', true);
+        this.cameraSystem.follow(this.player);
+        this.player.resetAllInputState();
+        this.player.playIdle();
+        this.isCinematicPilotActive = false;
+        this.worldBuilder.updateCameraCulling(cam);
+        if (this.uiScene) {
+          this.uiScene.showPopupMessage(
+            wasSkipped
+              ? '🕊️ Đã bỏ qua cảnh hội thoại. Chào mừng trở lại Làng Bellhollow.'
+              : '🔥 Khoảnh khắc bên ánh lửa Bellhollow khép lại êm đềm.'
+          );
+        }
+      },
+    });
   }
 
   /**

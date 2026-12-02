@@ -318,6 +318,11 @@ export const SPRITE_BOSS_WETLANDS_ATTACK2 = 'boss_wetlands_attack2';
 export const SPRITE_BOSS_WETLANDS_HIT = 'boss_wetlands_hit';
 export const SPRITE_BOSS_WETLANDS_DEATH = 'boss_wetlands_death';
 
+// Khóa Chân Dung & Khung Thoại Điện Ảnh (HW-PHASER-DEV-03 CINEMATIC PILOT)
+export const PORTRAIT_PILOT_WAYFARER = 'pilot_wayfarer_bust';
+export const PORTRAIT_PILOT_EDDA = 'pilot_edda_bust';
+export const UI_PACK_PANEL_DIALOGUE = 'ui_pack_panel_dialogue';
+
 
 
 

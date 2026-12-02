@@ -31,6 +31,7 @@ import { QuickCraftSidebar } from '../ui/QuickCraftSidebar';
 import { CampSanctuarySystem } from '../systems/CampSanctuarySystem';
 import { QuestSystem } from '../systems/QuestSystem';
 import { SettingsManager } from '../systems/SettingsManager';
+import { CinematicDialoguePlayer, type CinematicDialogueConfig } from '../ui/CinematicDialoguePlayer';
 import { lerpColor } from '../systems/TimeSystem';
 import type { GameScene } from './GameScene';
 import { BlackKnightPlayer } from '../entities/BlackKnightPlayer';
@@ -117,6 +118,7 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
   private debugToastBg?: Phaser.GameObjects.Graphics;
   private debugToastText?: Phaser.GameObjects.Text;
   private debugToastTween?: Phaser.Tweens.Tween;
+  public cinematicPilot?: CinematicDialoguePlayer;
   private lastRenderedMoisture: number = -1;
   private lastRenderedTemperature: number = -1;
 
@@ -765,6 +767,7 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
       this.zoneBadgeText = undefined;
       this.zoneBadgeMapBtn = undefined;
       if (this.parchmentWorldMapModal) { this.parchmentWorldMapModal.destroy(); this.parchmentWorldMapModal = undefined as any; }
+      if (this.cinematicPilot) { this.cinematicPilot.destroy(true); this.cinematicPilot = undefined; }
       if (this.tornPageModal) { this.tornPageModal.destroy(); this.tornPageModal = undefined as any; }
       if (this.pooledPopupContainer) { this.pooledPopupContainer.destroy(); this.pooledPopupContainer = undefined; this.pooledPopupBg = undefined; this.pooledPopupText = undefined; }
       if (this.activePanicFadeTween) { this.activePanicFadeTween.stop(); this.activePanicFadeTween = undefined; }
@@ -3185,7 +3188,37 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
     }
   }
 
+  public playCinematicDialogue(config: CinematicDialogueConfig): CinematicDialoguePlayer {
+    if (this.cinematicPilot) {
+      this.cinematicPilot.destroy(true);
+      this.cinematicPilot = undefined;
+    }
+    if (this.activePopupTween) {
+      this.activePopupTween.stop();
+      this.activePopupTween = undefined;
+    }
+    if (this.activePopup) {
+      this.activePopup.setVisible(false);
+    }
+    this.setDialogueActive(true);
+    this.cinematicPilot = new CinematicDialoguePlayer(this, {
+      ...config,
+      onComplete: (wasSkipped) => {
+        this.cinematicPilot = undefined;
+        this.setDialogueActive(false);
+        config.onComplete?.(wasSkipped);
+      },
+    });
+    this.cinematicPilot.start();
+    return this.cinematicPilot;
+  }
+
   public handleESC(): void {
+    if (this.cinematicPilot?.isActive()) {
+      AudioManager.getInstance().playUICancel();
+      this.cinematicPilot.destroy(true);
+      return;
+    }
     if (this.gameOverModal && this.gameOverModal.isOpen) return;
     const gameScene = this.scene.get('GameScene') as any;
     if (gameScene && gameScene.endingSystem && gameScene.endingSystem.isEndingActive) {
@@ -3606,6 +3639,7 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
   }
 
   public showPopupMessage(msg: string, explicitSeverity?: 'success' | 'info' | 'warning' | 'danger', preferredWidth = 580): void {
+    if (this.cinematicPilot?.isActive()) return;
     if (this.activePopupTween) {
       this.activePopupTween.stop();
       this.activePopupTween = undefined;

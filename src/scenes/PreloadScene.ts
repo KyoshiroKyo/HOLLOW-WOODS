@@ -636,6 +636,8 @@ export class PreloadScene extends Phaser.Scene {
     // 9. V15-FIX-05: Chuẩn hóa toàn bộ sprite & chân dung NPC về 1 nguồn duy nhất tại assets/characters/npcs/
     this.load.image(PORTRAIT_GARTH, 'assets/characters/npcs/portrait_garth.png');
     this.load.image(PORTRAIT_EDDA, 'assets/characters/npcs/portrait_edda.png');
+    this.load.image('pilot_wayfarer_bust', 'assets/portraits/pilot_wayfarer_bust.png');
+    this.load.image('pilot_edda_bust', 'assets/portraits/pilot_edda_bust.png');
     this.load.image(PORTRAIT_NERIS, 'assets/characters/npcs/portrait_neris.png');
     this.load.image(PORTRAIT_BRAM, 'assets/characters/npcs/portrait_blacksmith.png');
     this.load.image(PORTRAIT_BLACKSMITH, 'assets/characters/npcs/portrait_blacksmith.png');

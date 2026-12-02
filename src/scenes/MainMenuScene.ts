@@ -87,6 +87,26 @@ export class MainMenuScene extends Phaser.Scene {
     this.createMenuButton('settings', menuX, firstY + step * 3, 'CÀI ĐẶT TRÒ CHƠI', null, '#E8DFC8', true, () => this.showSettingsModal());
     this.createMenuButton('guide', menuX, firstY + step * 4, 'BIÊN NIÊN SỬ & HƯỚNG DẪN', null, '#E8DFC8', true, () => this.showChronicleAndGuideModal());
 
+    // Nút mở trực tiếp Cinematic Pilot (HW-NARRATIVE-001 — Nơi Để Trở Về) ở góc dưới phải gọn gàng
+    const pilotBtn = this.add.container(1078, 650).setName('menu-pilot-001');
+    const pilotBg = this.add.graphics();
+    pilotBg.fillStyle(0x141712, 0.90);
+    pilotBg.fillRoundedRect(-150, -18, 300, 36, 4);
+    pilotBg.lineStyle(1.4, 0xc8963e, 0.92);
+    pilotBg.strokeRoundedRect(-150, -18, 300, 36, 4);
+    const pilotLabel = HDTextHelper.createText(this, 0, 0, '🎬 PILOT: NƠI ĐỂ TRỞ VỀ', {
+      fontSize: '13.5px',
+      fontStyle: 'bold',
+      color: '#ffdc9a',
+      stroke: '#080c09',
+      strokeThickness: 2,
+    }).setOrigin(0.5);
+    const pilotHit = this.add.zone(0, 0, 300, 36).setInteractive({ useHandCursor: true });
+    pilotHit.on('pointerover', () => pilotLabel.setColor('#ffffff'));
+    pilotHit.on('pointerout', () => pilotLabel.setColor('#ffdc9a'));
+    pilotHit.on('pointerdown', () => this.launchCinematicPilot());
+    pilotBtn.add([pilotBg, pilotLabel, pilotHit]);
+
     const guideTitle = HDTextHelper.createText(this, 82, 562, 'ĐIỀU KHIỂN  [H]', {
       fontSize: '14px',
       fontStyle: 'bold',
@@ -148,6 +168,9 @@ export class MainMenuScene extends Phaser.Scene {
     // =========================================================================
     this.setupAuthWidget();
 
+    if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('pilot') === '1') {
+      this.time.delayedCall(120, () => this.launchCinematicPilot());
+    }
   }
 
   private createCinematicBackdrop(): void {
@@ -319,6 +342,13 @@ export class MainMenuScene extends Phaser.Scene {
     this.time.delayedCall(500, () => {
       this.scene.start(SCENE_GAME, { isContinue: true, saveData });
     });
+  }
+
+  public launchCinematicPilot(): void {
+    if (this.leavingMenu) return;
+    this.leavingMenu = true;
+    AudioManager.getInstance().playInteract();
+    this.scene.start(SCENE_GAME, { playPilot: true });
   }
 
   private startNewGame(): void {
