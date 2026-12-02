@@ -66,7 +66,8 @@ export class EquipmentSystem {
       slot: 'charm',
       description: 'Bùa hộ mệnh bện từ Nanh Xương Cổ phát sáng lân tinh. Giảm 20% tốc độ tụt Tinh Thần và tăng 10% sức đẩy lùi quái vật.',
       composureDrainMod: 0.80,
-      detectEchoProximity: false
+      detectEchoProximity: false,
+      knockbackMultiplier: 1.10
     },
     eqp_abyssal_ward_charm: {
       id: 'eqp_abyssal_ward_charm',
@@ -74,7 +75,8 @@ export class EquipmentSystem {
       slot: 'charm',
       description: 'Bùa hộ mệnh thanh tẩy từ Tinh Chất Bóng Tối. Giảm 30% tốc độ tụt Tinh Thần và miễn nhiễm hoảng loạn khi bị Trùm Bóng Tối nhìn thấy.',
       composureDrainMod: 0.70,
-      detectEchoProximity: true
+      detectEchoProximity: true,
+      bossPanicImmunity: true
     }
   };
 
@@ -255,6 +257,18 @@ export class EquipmentSystem {
     return def ? Boolean((def as any).detectEchoProximity) : false;
   }
 
+  public getKnockbackMultiplier(): number {
+    const charm = this.getEquipped('charm');
+    const def = charm ? this.getEquipmentDef(charm) : undefined;
+    return def && (def as any).knockbackMultiplier ? (def as any).knockbackMultiplier : 1.0;
+  }
+
+  public hasBossPanicImmunity(): boolean {
+    const charm = this.getEquipped('charm');
+    const def = charm ? this.getEquipmentDef(charm) : undefined;
+    return def ? Boolean((def as any).bossPanicImmunity) : false;
+  }
+
   public getMaxInventorySlots(): number {
     const back = this.getEquipped('back');
     return back === 'eqp_field_backpack' ? 12 : 8; // Mở rộng 8 -> 12 ô
@@ -368,6 +382,26 @@ export class EquipmentSystem {
         previewVal: prevEcho,
         diffType: prevEcho === 'Kích hoạt' && curEcho !== 'Kích hoạt' ? 'buff' : (prevEcho !== 'Kích hoạt' && curEcho === 'Kích hoạt' ? 'nerf' : 'neutral'),
         explanation: 'Rung nhẹ báo hiệu khi tiếp cận khu vực có tàn dư ký ức cổ.'
+      });
+
+      const curKb = curDef && (curDef as any).knockbackMultiplier ? `+${Math.round(((curDef as any).knockbackMultiplier - 1) * 100)}%` : 'Chuẩn';
+      const prevKb = newDef && (newDef as any).knockbackMultiplier ? `+${Math.round(((newDef as any).knockbackMultiplier - 1) * 100)}%` : 'Chuẩn';
+      results.push({
+        labelVi: 'Sức đẩy lùi quái vật',
+        currentVal: curKb,
+        previewVal: prevKb,
+        diffType: prevKb !== 'Chuẩn' && curKb === 'Chuẩn' ? 'buff' : (prevKb === 'Chuẩn' && curKb !== 'Chuẩn' ? 'nerf' : 'neutral'),
+        explanation: 'Gia tăng lực đánh bật kẻ địch ra xa khi cận chiến.'
+      });
+
+      const curWard = curDef && (curDef as any).bossPanicImmunity ? 'Miễn nhiễm' : 'Không';
+      const prevWard = newDef && (newDef as any).bossPanicImmunity ? 'Miễn nhiễm' : 'Không';
+      results.push({
+        labelVi: 'Kháng hoảng loạn Trùm',
+        currentVal: curWard,
+        previewVal: prevWard,
+        diffType: prevWard === 'Miễn nhiễm' && curWard !== 'Miễn nhiễm' ? 'buff' : (prevWard !== 'Miễn nhiễm' && curWard === 'Miễn nhiễm' ? 'nerf' : 'neutral'),
+        explanation: 'Chống sụt Bình Tâm bởi ánh nhìn và gầm thét của Trùm Bóng Tối.'
       });
     }
 

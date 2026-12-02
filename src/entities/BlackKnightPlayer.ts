@@ -1393,8 +1393,12 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     const sprintSpeed = PLAYER_SPRINT_SPEED * equipSys.getSprintSpeedMultiplier();
     const baseSpeed = canSprint ? sprintSpeed : PLAYER_WALK_SPEED;
 
-    // V1.5 (BƯỚC V15-05): Tác động của 3 cấp độ suy giảm Bình Tâm lên tốc độ di chuyển
+    // V1.5 (BƯỚC V15-05): Tác động của 3 cấp độ suy giảm Bình Tâm + địa hình bùn lầy lên tốc độ di chuyển
     let speedMultiplier = 1.0;
+    const zoneId = (this.scene as any)?.currentZoneId;
+    if ((zoneId === 'silent_mire' || zoneId === 'drowned_mire_depths') && !equipSys.hasMireSlowImmunity()) {
+      speedMultiplier *= 0.85;
+    }
     if (this.stats.composure < 10) {
       // Ngưỡng Hoảng Loạn Cực Độ (<10/100): Di chuyển lảo đảo, giảm mạnh tốc độ di chuyển (-20%)
       speedMultiplier *= 0.80;

@@ -294,6 +294,8 @@ export interface EquipmentItemDef {
   sprintStaminaDrainMod?: number;// Hệ số tiêu hao thể lực khi chạy (1.15 = +15%)
   composureDrainMod?: number;    // Hệ số tụt bình tâm (0.75 = giảm 25%)
   detectEchoProximity?: boolean; // Rung báo hiệu khi gần Echo
+  knockbackMultiplier?: number;  // Hệ số tăng lực đẩy lùi quái vật (1.10 = +10%)
+  bossPanicImmunity?: boolean;   // Miễn nhiễm hoảng loạn khi bị Trùm Bóng Tối nhìn thấy
 }
 
 // V1.4: Hệ thống Vũ Khí & Tự Vệ Sinh Tồn (Survival Defense)

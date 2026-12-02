@@ -2,6 +2,7 @@ import * as Phaser from 'phaser';
 import { SPRITE_SKULL_WOLF } from '../config/Constants';
 import { AudioManager } from '../audio/AudioManager';
 import { PlayerState } from '../state/PlayerState';
+import { EquipmentSystem } from '../systems/EquipmentSystem';
 import { createSteeringTracker, steerAroundObstacles, type SteeringTracker } from './EnemyNavigationHelper';
 import { BALANCE_CONFIG } from '../config/BalanceConfig';
 
@@ -399,12 +400,13 @@ export class SkullWolfEntity extends Phaser.Physics.Arcade.Sprite {
     // Visual hurt flash
     this.setTint(0xff4444);
 
-    // Knockback away from damage source
+    // Knockback away from damage source (+10% với Bùa Nanh Xương Cổ)
+    const kbMult = EquipmentSystem.getInstance().getKnockbackMultiplier();
     if (sourceX !== undefined && sourceY !== undefined) {
       const angle = Phaser.Math.Angle.Between(sourceX, sourceY, this.x, this.y);
-      this.setVelocity(Math.cos(angle) * 130, Math.sin(angle) * 130);
+      this.setVelocity(Math.cos(angle) * 130 * kbMult, Math.sin(angle) * 130 * kbMult);
     } else {
-      this.setVelocity(this.flipX ? -70 : 70, -30);
+      this.setVelocity((this.flipX ? -70 : 70) * kbMult, -30);
     }
 
     if (this.currentHp <= 0) {

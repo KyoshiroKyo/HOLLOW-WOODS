@@ -27,6 +27,7 @@ import { PlayerState } from '../state/PlayerState';
 import { SafeSpawnResolver } from '../systems/SafeSpawnResolver';
 import { createSteeringTracker, steerAroundObstacles, type SteeringTracker } from './EnemyNavigationHelper';
 import { BALANCE_CONFIG } from '../config/BalanceConfig';
+import { EquipmentSystem } from '../systems/EquipmentSystem';
 
 // Hợp đồng cam kết tách bạch tài nguyên giữa quái vật hiệp sĩ tà ác và NPC thân thiện
 export const EVIL_KNIGHTS_ASSET_CONTRACT = {
@@ -335,7 +336,8 @@ export class FallenKnightEntity extends Phaser.Physics.Arcade.Sprite {
 
     if (sourceX !== undefined && sourceY !== undefined) {
       const angle = Phaser.Math.Angle.Between(sourceX, sourceY, this.x, this.y);
-      this.setVelocity(Math.cos(angle) * 110, Math.sin(angle) * 110);
+      const kbMult = EquipmentSystem.getInstance().getKnockbackMultiplier();
+      this.setVelocity(Math.cos(angle) * 110 * kbMult, Math.sin(angle) * 110 * kbMult);
     }
 
     if (this.hp <= 0) {
@@ -642,7 +644,8 @@ export class DreadHorsemanEntity extends Phaser.Physics.Arcade.Sprite {
 
     if (sourceX !== undefined && sourceY !== undefined) {
       const angle = Phaser.Math.Angle.Between(sourceX, sourceY, this.x, this.y);
-      this.setVelocity(Math.cos(angle) * 120, Math.sin(angle) * 120);
+      const kbMult = EquipmentSystem.getInstance().getKnockbackMultiplier();
+      this.setVelocity(Math.cos(angle) * 120 * kbMult, Math.sin(angle) * 120 * kbMult);
     }
 
     if (this.hp <= 0) {

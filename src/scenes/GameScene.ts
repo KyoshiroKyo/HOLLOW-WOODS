@@ -2433,7 +2433,9 @@ export class GameScene extends Phaser.Scene {
           const dist = Math.hypot(this.player.x - behemoth.x, this.player.y - behemoth.y);
           if (dist <= 90 && !this.player.isHurt()) {
             this.playerState.stats.health = Math.max(0, this.playerState.stats.health - BALANCE_CONFIG.enemies.shadow_behemoth.contactHpDamage);
-            this.playerState.stats.composure = Math.max(5, this.playerState.stats.composure - BALANCE_CONFIG.enemies.shadow_behemoth.contactComposureDamage);
+            if (!EquipmentSystem.getInstance().hasBossPanicImmunity()) {
+              this.playerState.stats.composure = Math.max(5, this.playerState.stats.composure - BALANCE_CONFIG.enemies.shadow_behemoth.contactComposureDamage);
+            }
             this.cameraSystem.shake(350, 0.02);
             this.cameraSystem.flash(200, 160, 0, 40);
             const pushAngle = Math.atan2(this.player.y - behemoth.y, this.player.x - behemoth.x);
@@ -7370,7 +7372,9 @@ export class GameScene extends Phaser.Scene {
           } else {
             // V15-47: Sóng Chuông Trầm (Sonic Dread Pulse) trừ trực tiếp 20 Bình Tâm và 12 Sinh Lực
             this.playerState.stats.health = Math.max(0, this.playerState.stats.health - 12);
-            this.playerState.stats.composure = Math.max(0, this.playerState.stats.composure - 20);
+            if (!EquipmentSystem.getInstance().hasBossPanicImmunity()) {
+              this.playerState.stats.composure = Math.max(0, this.playerState.stats.composure - 20);
+            }
             this.cameraSystem.shake(450, 0.018);
             this.cameraSystem.flash(200, 180, 0, 50);
             this.audioManager.playBronzeBellToll();

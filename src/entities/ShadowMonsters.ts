@@ -16,6 +16,7 @@ import {
 } from '../config/Constants';
 import { AudioManager } from '../audio/AudioManager';
 import { PlayerState } from '../state/PlayerState';
+import { EquipmentSystem } from '../systems/EquipmentSystem';
 
 export interface ShadowContext {
   playerX: number;
@@ -341,7 +342,7 @@ export class ShadowEyesEntity extends Phaser.Physics.Arcade.Sprite {
     // 2. Khi ở trong bóng tối và người chơi ở gần: nhìn chằm chằm và rút cạn Bình Tâm
     const isNight = ctx.timePhase === 'NIGHT';
     const gazeDistance = isNight ? 190 : 170;
-    if (!ctx.isLanternLit && distToPlayer <= gazeDistance && !ctx.isPlayerInSafeZone) {
+    if (!ctx.isLanternLit && distToPlayer <= gazeDistance && !ctx.isPlayerInSafeZone && !EquipmentSystem.getInstance().hasBossPanicImmunity()) {
       this.gazeDrainTimer += delta;
       // V1.5 - BƯỚC V15-08: Tốc độ rút Bình Tâm tăng thêm 40% vào ban đêm (8 * 1.40 = 11.2)
       if (this.gazeDrainTimer >= 1000) {
