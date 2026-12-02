@@ -64,11 +64,11 @@ interface ArtistAction {
 
 const MOVEMENT_CLIPS: Readonly<Record<string, Clip>> = {
   idle: { prefix: 'armed_idle', frameMs: ARMED_IDLE_FRAME_MS },
-  walk: { prefix: 'armed_walk', frameMs: 155 },
-  run: { prefix: 'armed_run', frameMs: 110 },
+  walk: { prefix: 'armed_walk', frameMs: 150 },
+  run: { prefix: 'armed_run', frameMs: 105 },
   unarmed_idle: { frameMs: ARMED_IDLE_FRAME_MS },
-  unarmed_walk: { frameMs: 155 },
-  unarmed_run: { frameMs: 110 },
+  unarmed_walk: { frameMs: 150 },
+  unarmed_run: { frameMs: 105 },
 };
 
 const COMPATIBILITY_ACTIONS = {

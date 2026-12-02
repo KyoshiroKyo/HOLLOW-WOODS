@@ -7,9 +7,9 @@ export const VIRTUAL_HEIGHT = 360;
 
 export const TILE_SIZE = 16;
 
-// Tốc độ di chuyển của Satyr
-export const PLAYER_WALK_SPEED = 85;
-export const PLAYER_SPRINT_SPEED = 140;
+// Tốc độ di chuyển của Meliodas (đồng bộ nhịp bước chân 6-frame Walk/Run)
+export const PLAYER_WALK_SPEED = 86;
+export const PLAYER_SPRINT_SPEED = 142;
 export const STAMINA_DRAIN_RATE = 22; // tốn thể lực mỗi giây khi chạy
 export const STAMINA_RECOVERY_RATE = 15; // hồi thể lực mỗi giây khi đi hoặc đứng
 

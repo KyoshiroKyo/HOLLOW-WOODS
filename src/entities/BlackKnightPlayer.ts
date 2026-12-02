@@ -289,7 +289,11 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     // Wide VFX frames and scaled locomotion share the same world foot box.
     const localX = WAYFARER_BODY_OFFSET_X - WAYFARER_FRAME_WIDTH * WAYFARER_ORIGIN_X;
     const localY = WAYFARER_BODY_OFFSET_Y - WAYFARER_FRAME_HEIGHT * WAYFARER_ORIGIN_Y;
-    body.setOffset(this.displayOriginX + localX / scale, this.displayOriginY + localY / scale);
+    const targetOffsetX = this.displayOriginX + localX / scale;
+    const targetOffsetY = this.displayOriginY + localY / scale;
+    if (Math.abs(body.offset.x - targetOffsetX) > 0.01 || Math.abs(body.offset.y - targetOffsetY) > 0.01) {
+      body.setOffset(targetOffsetX, targetOffsetY);
+    }
   }
 
   private getLocomotionArtworkScale(): number {
@@ -1237,6 +1241,9 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
       if (!this._isHurt && this.alpha < 1) {
         this.setAlpha(1);
       }
+      if (!this._isHurt && this.isTinted) {
+        this.clearTint();
+      }
     }
 
     // Cập nhật độ sâu đồ họa theo trục trời (Y-sorting) chỉ khi thay đổi integer Y
@@ -1668,7 +1675,7 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     const oBody = obstacle.body as Phaser.Physics.Arcade.Body | Phaser.Physics.Arcade.StaticBody;
 
     const CORNER_THRESHOLD = 10; // Ngưỡng sai số góc lệch tâm CORNER_THRESHOLD = 10px
-    const SLIDE_NUDGE = 2.0;    // Lực trượt SLIDE_NUDGE = 2.0px/frame
+    const SLIDE_NUDGE = 1.5;    // Trượt góc mượt, không gây giật velocity
 
     const pLeft = pBody.x;
     const pRight = pBody.right;
@@ -1684,7 +1691,7 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     let nudgeY = 0;
 
     // 1. Trượt góc khi bị chặn hướng LÊN (Blocked/Touching UP): Chạm đáy vật cản
-    if (pBody.blocked.up || pBody.touching.up || Math.abs(pTop - oBottom) <= 4) {
+    if (pBody.velocity.y < 0 && (pBody.blocked.up || pBody.touching.up || Math.abs(pTop - oBottom) <= 4)) {
       const overlapLeft = oRight - pLeft;   // Mép phải vật cản quẹt vào mép trái chân nhân vật
       const overlapRight = pRight - oLeft;  // Mép trái vật cản quẹt vào mép phải chân nhân vật
 
@@ -1698,7 +1705,7 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     }
 
     // 2. Trượt góc khi bị chặn hướng XUỐNG (Blocked/Touching DOWN): Chạm đỉnh vật cản
-    if (pBody.blocked.down || pBody.touching.down || Math.abs(pBottom - oTop) <= 4) {
+    if (pBody.velocity.y > 0 && (pBody.blocked.down || pBody.touching.down || Math.abs(pBottom - oTop) <= 4)) {
       const overlapLeft = oRight - pLeft;
       const overlapRight = pRight - oLeft;
 
@@ -1710,7 +1717,7 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     }
 
     // 3. Trượt góc khi bị chặn hướng TRÁI (Blocked/Touching LEFT): Chạm sườn phải vật cản
-    if (pBody.blocked.left || pBody.touching.left || Math.abs(pLeft - oRight) <= 4) {
+    if (pBody.velocity.x < 0 && (pBody.blocked.left || pBody.touching.left || Math.abs(pLeft - oRight) <= 4)) {
       const overlapTop = oBottom - pTop;    // Mép đáy vật cản quẹt vào mép trên chân nhân vật
       const overlapBottom = pBottom - oTop; // Mép đỉnh vật cản quẹt vào mép dưới chân nhân vật
 
@@ -1724,7 +1731,7 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     }
 
     // 4. Trượt góc khi bị chặn hướng PHẢI (Blocked/Touching RIGHT): Chạm sườn trái vật cản
-    if (pBody.blocked.right || pBody.touching.right || Math.abs(pRight - oLeft) <= 4) {
+    if (pBody.velocity.x > 0 && (pBody.blocked.right || pBody.touching.right || Math.abs(pRight - oLeft) <= 4)) {
       const overlapTop = oBottom - pTop;
       const overlapBottom = pBottom - oTop;
 
@@ -1735,16 +1742,14 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
       }
     }
 
-    // Áp dụng trượt mượt mà kèm gia tốc quán tính để lướt vòng qua góc
-    if (nudgeX !== 0) {
+    // Áp dụng trượt vị trí thuần túy theo phương tiếp tuyến để tránh dao động/rung cạnh collider
+    if (nudgeX !== 0 && Math.abs(pBody.velocity.x) < 1) {
       this.x += nudgeX;
       pBody.x += nudgeX;
-      pBody.velocity.x += nudgeX * 35;
     }
-    if (nudgeY !== 0) {
+    if (nudgeY !== 0 && Math.abs(pBody.velocity.y) < 1) {
       this.y += nudgeY;
       pBody.y += nudgeY;
-      pBody.velocity.y += nudgeY * 35;
     }
   }
 
