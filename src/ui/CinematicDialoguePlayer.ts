@@ -47,7 +47,7 @@ export class CinematicDialoguePlayer {
 
   private rootContainer?: Phaser.GameObjects.Container;
   private screenBlocker?: Phaser.GameObjects.Zone;
-  private ambientGfx?: Phaser.GameObjects.Graphics;
+  private ambientOverlay?: Phaser.GameObjects.Image;
   private titleGroup?: Phaser.GameObjects.Container;
 
   private leftCard?: Phaser.GameObjects.Container;
@@ -146,40 +146,61 @@ export class CinematicDialoguePlayer {
     });
     this.rootContainer.add(this.screenBlocker);
 
-    // Lớp ánh sáng & gradient tối giản: chuyển sắc mượt không vệt gãy, giữ trung tâm lửa trại ấm áp
-    this.ambientGfx = this.scene.add.graphics();
-    for (let i = 0; i < 8; i++) {
-      const alpha = 0.54 * Math.pow(1 - i / 8, 1.35);
-      this.ambientGfx.fillStyle(0x050706, alpha);
-      this.ambientGfx.fillRect(0, i * 14, w, 15);
+    // Tạo một kết cấu gradient liên tục trên Canvas 2D — triệt tiêu hoàn toàn vệt sọc ngang/dọc do chồng hình bán trong suốt
+    const gradTexKey = '__hw_pilot_ambient_grad';
+    if (this.scene.textures.exists(gradTexKey)) {
+      this.scene.textures.remove(gradTexKey);
     }
-    // Dải vignette rìa trái/phải mảnh mịn (16 bước) tạo chiều sâu trước cảnh Bellhollow
-    const sideSteps = 16;
-    const bandW = 18;
-    for (let i = 0; i < sideSteps; i++) {
-      const alpha = 0.28 * Math.pow(1 - i / sideSteps, 1.5);
-      this.ambientGfx.fillStyle(0x050706, alpha);
-      this.ambientGfx.fillRect(i * bandW, 0, bandW + 1, h);
-      this.ambientGfx.fillRect(w - (i + 1) * bandW, 0, bandW + 1, h);
-    }
-    // Vòng hắt ấm nhẹ quanh ánh lửa trung tâm
-    this.ambientGfx.fillStyle(0xff9a38, 0.032);
-    this.ambientGfx.fillCircle(w / 2, 290, 185);
-    this.ambientGfx.fillStyle(0xffa94d, 0.045);
-    this.ambientGfx.fillCircle(w / 2, 290, 98);
+    const canvasTex = this.scene.textures.createCanvas(gradTexKey, w, h);
+    const ctx = canvasTex?.getContext();
+    if (canvasTex && ctx) {
+      ctx.clearRect(0, 0, w, h);
 
-    // Gradient tối mượt ở phần dưới màn hình (12 bước liên tục) thay cho hộp thoại chữ nhật
-    const gradStart = 432;
-    const gradSteps = 12;
-    const gradSlice = 16;
-    for (let i = 0; i < gradSteps; i++) {
-      const alpha = 0.89 * Math.pow((i + 1) / gradSteps, 1.2);
-      this.ambientGfx.fillStyle(0x060807, alpha);
-      this.ambientGfx.fillRect(0, gradStart + i * gradSlice, w, gradSlice + 1);
+      // 1) Dải mờ dịu mép trên cho tiêu đề mở cảnh
+      const topGrad = ctx.createLinearGradient(0, 0, 0, 118);
+      topGrad.addColorStop(0, 'rgba(5, 7, 6, 0.56)');
+      topGrad.addColorStop(0.55, 'rgba(5, 7, 6, 0.18)');
+      topGrad.addColorStop(1, 'rgba(5, 7, 6, 0)');
+      ctx.fillStyle = topGrad;
+      ctx.fillRect(0, 0, w, 118);
+
+      // 2) Vignette hai sườn trái/phải mượt mà không chia dải
+      const leftGrad = ctx.createLinearGradient(0, 0, 290, 0);
+      leftGrad.addColorStop(0, 'rgba(5, 7, 6, 0.34)');
+      leftGrad.addColorStop(0.55, 'rgba(5, 7, 6, 0.10)');
+      leftGrad.addColorStop(1, 'rgba(5, 7, 6, 0)');
+      ctx.fillStyle = leftGrad;
+      ctx.fillRect(0, 0, 290, h);
+
+      const rightGrad = ctx.createLinearGradient(w, 0, w - 290, 0);
+      rightGrad.addColorStop(0, 'rgba(5, 7, 6, 0.34)');
+      rightGrad.addColorStop(0.55, 'rgba(5, 7, 6, 0.10)');
+      rightGrad.addColorStop(1, 'rgba(5, 7, 6, 0)');
+      ctx.fillStyle = rightGrad;
+      ctx.fillRect(w - 290, 0, 290, h);
+
+      // 3) Hắt sáng ấm dịu quanh ánh lửa trại Bellhollow ở trung tâm
+      const fireGrad = ctx.createRadialGradient(w / 2, 286, 18, w / 2, 286, 220);
+      fireGrad.addColorStop(0, 'rgba(255, 162, 68, 0.065)');
+      fireGrad.addColorStop(0.55, 'rgba(255, 146, 52, 0.025)');
+      fireGrad.addColorStop(1, 'rgba(255, 146, 52, 0)');
+      ctx.fillStyle = fireGrad;
+      ctx.fillRect(w / 2 - 220, 66, 440, 440);
+
+      // 4) Nền gradient tối mượt phần dưới màn hình (không hộp thoại chữ nhật, không sọc ngang)
+      const bottomGrad = ctx.createLinearGradient(0, 424, 0, h);
+      bottomGrad.addColorStop(0, 'rgba(6, 8, 7, 0)');
+      bottomGrad.addColorStop(0.28, 'rgba(6, 8, 7, 0.34)');
+      bottomGrad.addColorStop(0.56, 'rgba(6, 8, 7, 0.72)');
+      bottomGrad.addColorStop(0.82, 'rgba(6, 8, 7, 0.90)');
+      bottomGrad.addColorStop(1, 'rgba(6, 8, 7, 0.94)');
+      ctx.fillStyle = bottomGrad;
+      ctx.fillRect(0, 424, w, h - 424);
+
+      canvasTex.refresh();
+      this.ambientOverlay = this.scene.add.image(w / 2, h / 2, gradTexKey);
+      this.rootContainer.add(this.ambientOverlay);
     }
-    this.ambientGfx.fillStyle(0x060807, 0.90);
-    this.ambientGfx.fillRect(0, gradStart + gradSteps * gradSlice, w, h - (gradStart + gradSteps * gradSlice));
-    this.rootContainer.add(this.ambientGfx);
 
     // Tiêu đề cảnh tối giản — chỉ hiện lúc mở cảnh rồi fade out nhẹ nhàng
     if (this.config.titleVi) {
@@ -204,11 +225,11 @@ export class CinematicDialoguePlayer {
       this.rootContainer.add(this.titleGroup);
     }
 
-    // 2 Chân dung nền trong suốt hòa trực tiếp vào cảnh (không khung chữ nhật)
-    // Meliodas bên trái (438x268 native -> ~315x193 sắc nét, chừa thoáng đường phân cách)
+    // 2 Chân dung nền trong suốt hòa trực tiếp vào cảnh (không khung chữ nhật, giữ giáp đen đặc sắc nét)
+    // Meliodas bên trái (438x268 native -> ~315x193, đặt sâu phần vai vào dải gradient tối đáy màn hình)
     const leftBuilt = this.createBorderlessPortrait(
-      188,
-      518,
+      192,
+      524,
       this.config.leftPortraitKey,
       0.72,
       true,
@@ -220,7 +241,7 @@ export class CinematicDialoguePlayer {
     // Edda bên phải (96x96 original pixel art -> integer 2x = 192x192, không phóng đại vỡ nét)
     const rightBuilt = this.createBorderlessPortrait(
       1084,
-      504,
+      508,
       this.config.rightPortraitKey,
       this.config.rightPortraitIsPixelArt ? 2.0 : 0.72,
       true,
@@ -291,41 +312,41 @@ export class CinematicDialoguePlayer {
       padding: { left: 6, right: 6, top: 4, bottom: 4 },
     }).setOrigin(0.5, 0);
 
-    // Gợi ý phím tinh giản, kín đáo ở góc dưới phải
+    // Gợi ý phím tinh giản, tăng nhẹ độ tương phản để dễ đọc mà vẫn giữ phong cách tối giản
     this.continueHint = HDTextHelper.createText(
       this.scene,
-      w / 2 - 118,
-      696,
+      w / 2 - 126,
+      694,
       '[SPACE / CLICK] Tiếp tục',
       {
         fontFamily: GOTHIC_SERIF_FONT,
-        fontSize: '11px',
-        color: '#8f897d',
+        fontSize: '12px',
+        color: '#c4bdb0',
         stroke: '#050605',
-        strokeThickness: 1.5,
+        strokeThickness: 2.0,
       }
     )
       .setOrigin(1, 0.5)
-      .setAlpha(0.78);
+      .setAlpha(0.90);
 
     this.skipBtn = HDTextHelper.createText(
       this.scene,
       w / 2 - 28,
-      696,
+      694,
       '[ESC] Bỏ qua',
       {
         fontFamily: GOTHIC_SERIF_FONT,
-        fontSize: '11px',
-        color: '#8f897d',
+        fontSize: '12px',
+        color: '#c4bdb0',
         stroke: '#050605',
-        strokeThickness: 1.5,
+        strokeThickness: 2.0,
       }
     )
       .setOrigin(1, 0.5)
-      .setAlpha(0.78)
+      .setAlpha(0.90)
       .setInteractive({ useHandCursor: true });
-    this.skipBtn.on('pointerover', () => this.skipBtn?.setColor('#ece6d8').setAlpha(0.95));
-    this.skipBtn.on('pointerout', () => this.skipBtn?.setColor('#8f897d').setAlpha(0.78));
+    this.skipBtn.on('pointerover', () => this.skipBtn?.setColor('#f7f3ea').setAlpha(1.0));
+    this.skipBtn.on('pointerout', () => this.skipBtn?.setColor('#c4bdb0').setAlpha(0.90));
     this.skipBtn.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
       pointer.event?.stopPropagation?.();
       AudioManager.getInstance().playUICancel();
@@ -390,10 +411,10 @@ export class CinematicDialoguePlayer {
     }
 
     if (this.leftCard) {
-      this.leftCard.x = 166;
+      this.leftCard.x = 170;
       this.scene.tweens.add({
         targets: this.leftCard,
-        x: 188,
+        x: 192,
         alpha: 1,
         duration: fadeMs,
         ease: 'Cubic.easeOut',
@@ -453,24 +474,44 @@ export class CinematicDialoguePlayer {
     this.applySpeakerFocus(beat.side, Boolean(beat.isStageNote));
     this.renderSpeakerPlate(beat);
 
-    this.currentTargetText = beat.text;
-    this.displayedChars = 0;
-    this.isTyping = true;
-
-    if (this.bodyText) {
-      this.bodyText.setText('');
-      this.bodyText.setFontStyle(beat.isStageNote ? 'italic' : 'normal');
-      this.bodyText.setColor(beat.isStageNote ? '#c2baa8' : '#eae4d5');
-    }
     if (this.continueHint) {
       this.continueHint.setText(
         index === this.config.beats.length - 1 ? '[SPACE / CLICK] Kết thúc' : '[SPACE / CLICK] Tiếp tục'
       );
     }
 
-    const charDelay = beat.isStageNote ? 22 : 27;
+    // Show, Don't Tell: Nhịp khoảng lặng ẩn toàn bộ chữ & tên người nói, để Edda ngoái nhìn về phía cổng làng tự nhiên 1.55s rồi tiếp tục
+    if (beat.isStageNote) {
+      this.isTyping = false;
+      this.currentTargetText = '';
+      this.displayedChars = 0;
+      if (this.bodyText) {
+        this.bodyText.setText('');
+        this.bodyText.setVisible(false);
+      }
+      const holdMs = beat.pauseMs && beat.pauseMs > 0 ? beat.pauseMs : 1550;
+      this.pauseTimer = this.scene.time.delayedCall(holdMs, () => {
+        this.pauseTimer = undefined;
+        if (!this.isClosed && this.currentBeatIndex === index) {
+          this.showBeat(index + 1);
+        }
+      });
+      return;
+    }
+
+    this.currentTargetText = beat.text;
+    this.displayedChars = 0;
+    this.isTyping = true;
+
+    if (this.bodyText) {
+      this.bodyText.setVisible(true);
+      this.bodyText.setText('');
+      this.bodyText.setFontStyle('normal');
+      this.bodyText.setColor('#efeae0');
+    }
+
     this.typeTimer = this.scene.time.addEvent({
-      delay: charDelay,
+      delay: 27,
       loop: true,
       callback: () => this.stepTypewriter(beat),
     });
@@ -518,22 +559,22 @@ export class CinematicDialoguePlayer {
     const leftActive = side === 'left';
     const rightActive = side === 'right';
 
+    // Giữ alpha = 1.0 trên giáp để không bị gạch nền phía sau xuyên qua làm xám đục giáp đen Meliodas;
+    // dùng scale và tint dịu nhẹ để phân biệt người đang nói vs người đang lắng nghe.
     if (this.leftCard && this.leftImg) {
-      const imgAlpha = isStageNote ? 0.92 : leftActive ? 1.0 : 0.86;
       const scaleMul = isStageNote ? 0.99 : leftActive ? 1.03 : 0.985;
-      const targetY = isStageNote ? 520 : leftActive ? 514 : 522;
-      this.leftImg.setTint(leftActive || isStageNote ? 0xffffff : 0xd8dadf);
+      const targetY = isStageNote ? 526 : leftActive ? 520 : 528;
+      this.leftImg.setAlpha(1.0);
+      this.leftImg.setTint(leftActive || isStageNote ? 0xffffff : 0xe4e2dc);
       this.scene.tweens.add({ targets: this.leftCard, scale: scaleMul, y: targetY, duration: dur, ease: 'Sine.easeOut' });
-      this.scene.tweens.add({ targets: this.leftImg, alpha: imgAlpha, duration: dur, ease: 'Sine.easeOut' });
     }
 
     if (this.rightCard && this.rightImg) {
-      const imgAlpha = isStageNote ? 0.92 : rightActive ? 1.0 : 0.86;
-      const scaleMul = isStageNote ? 0.99 : rightActive ? 1.03 : 0.985;
-      const targetY = isStageNote ? 506 : rightActive ? 500 : 508;
-      this.rightImg.setTint(rightActive || isStageNote ? 0xffffff : 0xd4d7e0);
+      const scaleMul = isStageNote ? 1.0 : rightActive ? 1.03 : 0.985;
+      const targetY = isStageNote ? 508 : rightActive ? 504 : 512;
+      this.rightImg.setAlpha(1.0);
+      this.rightImg.setTint(rightActive || isStageNote ? 0xffffff : 0xdad6ce);
       this.scene.tweens.add({ targets: this.rightCard, scale: scaleMul, y: targetY, duration: dur, ease: 'Sine.easeOut' });
-      this.scene.tweens.add({ targets: this.rightImg, alpha: imgAlpha, duration: dur, ease: 'Sine.easeOut' });
     }
   }
 
@@ -542,7 +583,7 @@ export class CinematicDialoguePlayer {
 
     if (beat.isStageNote || !beat.speaker) {
       this.speakerText.setVisible(false);
-      if (this.dividerGroup) this.dividerGroup.setAlpha(0.32);
+      if (this.dividerGroup) this.dividerGroup.setAlpha(0.20);
       return;
     }
 
@@ -641,7 +682,7 @@ export const HW_NARRATIVE_001_PILOT_CONFIG: Omit<CinematicDialogueConfig, 'onBea
       speaker: '',
       side: 'none',
       isStageNote: true,
-      pauseMs: 900,
+      pauseMs: 1550,
       eddaLookEast: true,
       text: '[Khoảng lặng. Edda nhìn về phía cổng làng.]',
     },
