@@ -8,8 +8,15 @@
       1.0
     ],
     "footBaselineBottomPadPx": 1,
+    "torsoAnchorCenterX": 32,
     "runtimeBaseScale": 1.5,
     "pixelFilter": "NEAREST",
+    "exclusivePlayerEntity": "BlackKnightPlayer",
+    "animationNamespaces": {
+      "primary": "meliodas_*",
+      "compatibilityAliases": ["wayfarer_*", "satyr_*"],
+      "locomotionKeyCount": 72
+    },
     "excludedCorruptedAssets": [
       "black_knight_armed_idle.png#armed_idle_right (legacy hooded reaper cultist replaced by clean movement sheet armed_idle_right)",
       "black_knight_conversion_motion.png#armed_run_sequence & unarmed_run_sequence (84x72 mixed-scale 2-pass artifacts replaced by crisp 64x64 locomotion sheet)"
@@ -40,25 +47,25 @@
         "walk": {
           "prefix": "armed_walk",
           "framesPerDirection": 6,
-          "frameMs": 155,
+          "frameMs": 150,
           "repeat": -1
         },
         "unarmed_walk": {
           "prefix": "unarmed_walk",
           "framesPerDirection": 6,
-          "frameMs": 155,
+          "frameMs": 150,
           "repeat": -1
         },
         "run": {
           "prefix": "armed_run",
           "framesPerDirection": 6,
-          "frameMs": 110,
+          "frameMs": 105,
           "repeat": -1
         },
         "unarmed_run": {
           "prefix": "unarmed_run",
           "framesPerDirection": 6,
-          "frameMs": 110,
+          "frameMs": 105,
           "repeat": -1
         }
       }
