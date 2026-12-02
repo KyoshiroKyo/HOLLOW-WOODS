@@ -1,5 +1,6 @@
 import { isVillageSanctuary } from '../world/ZoneSafety';
 import * as Phaser from 'phaser';
+import { BALANCE_CONFIG } from '../config/BalanceConfig';
 import { PlayerState } from '../state/PlayerState';
 import { ZoneAtmosphere, ZoneData, TransitionZone } from '../types';
 import { HDTextHelper } from '../utils/HDTextHelper';
@@ -1044,8 +1045,16 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
     if (this.composureValText && (this.lastCurC !== curC || this.lastMaxC !== maxC)) {
       this.lastCurC = curC;
       this.lastMaxC = maxC;
+      const survCfg = BALANCE_CONFIG.survival;
+      const cColor = curC < survCfg.composurePanicThreshold
+        ? '#ff4757'
+        : curC < survCfg.composureFearThreshold
+          ? '#ff7b9c'
+          : curC <= survCfg.composureUneasyThreshold
+            ? '#f3b86d'
+            : '#a29bfe';
       this.composureValText.setText(`Tinh Thần: ${curC}/${maxC}`);
-      this.composureValText.setColor(curC <= 0 ? '#ff3838' : curC <= maxC * 0.3 ? '#fd79a8' : '#a29bfe');
+      this.composureValText.setColor(cColor);
       this.composureValText.setPosition(228, 64);
     }
 
@@ -1941,7 +1950,8 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
 
     // Kiểm tra điều kiện trong trận Boss Miếu Chuông Phế Tích
     const isBossFight = gameScene?.isBossFightActive && currentZone === 'broken_bell_shrine';
-    const panicThreshold = isBossFight ? 50 : 40;
+    const survCfg = BALANCE_CONFIG.survival;
+    const panicThreshold = isBossFight ? survCfg.composureBossCurseThreshold : survCfg.composureUneasyThreshold;
     const isSafeState = !isPanicEnabled || (!isBossFight && isProtectedZone) || composure >= panicThreshold;
 
     if (isSafeState) {
@@ -2066,13 +2076,14 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
 
     // Cảnh báo HUD khi bước vào các ngưỡng nguy hiểm (quản lý tập trung, cooldown rõ ràng)
     const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
-    if (composure < 15) {
-      // Ngưỡng Hoảng Loạn Nguy Kịch (<15/100): Cảnh báo tâm trí rạn nứt
+    if (composure < survCfg.composurePanicThreshold + 5) {
+      // Ngưỡng Hoảng Loạn Nguy Kịch (<15/100): Cảnh báo tâm trí rạn nứt + nhịp thở hoảng loạn
       if (now - this.lastPanicWarningTime > 16000) {
         this.lastPanicWarningTime = now;
         this.showPopupMessage('⚠️ Tâm trí đang rạn nứt... Hãy tìm ánh lửa ngay!');
+        AudioManager.getInstance().playUneasyBreathing();
       }
-    } else if (composure < 35) {
+    } else if (composure < survCfg.composureUneasyThreshold - 5) {
       // Ngưỡng Bất An & Sợ Hãi (15..34/100)
       if (now - this.lastDarknessWarningTime > 18000) {
         this.lastDarknessWarningTime = now;

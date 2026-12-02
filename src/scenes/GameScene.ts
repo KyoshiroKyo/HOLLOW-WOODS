@@ -3558,14 +3558,21 @@ export class GameScene extends Phaser.Scene {
   private updateSanctuaryAndWildernessAtmosphere(delta: number): void {
     if (!this.player || !this.playerState) return;
 
-    const isInSanctuary = isVillageSanctuary(this.currentZoneId);
+    const isNearCampfire = Boolean(
+      this.survivalSystem?.isNearWarmth(this.player.x, this.player.y, this.currentZoneId) ||
+      CampSanctuarySystem.getInstance().isPlayerInSanctuary(this.player.x, this.player.y, this.currentZoneId)
+    );
+    const isInSanctuary =
+      (this.currentZoneId === 'bellhollow' && this.player.x <= 1620) ||
+      (isVillageSanctuary(this.currentZoneId) && this.currentZoneId !== 'bellhollow') ||
+      isNearCampfire;
 
-    // 1. Phản hồi thị giác khi bước vào Sanctuary an toàn từ vùng nguy hiểm
+    // 1. Phản hồi thị giác khi bước vào Sanctuary / Lửa trại an toàn từ vùng nguy hiểm
     if (isInSanctuary && !this.wasInSanctuary) {
       this.wasInSanctuary = true;
-      if (this.uiScene) {
+      if (this.uiScene && this.currentZoneId !== 'fog_crossing') {
         this.uiScene.triggerSanctuaryReliefGlow();
-        this.uiScene.showPopupMessage('🕊️ Bạn đã bước vào vùng định cư an toàn. Tinh Thần đang hồi phục.');
+        this.uiScene.showPopupMessage('🕊️ Bạn đã bước vào vùng an toàn ấm áp. Tinh Thần đang hồi phục.');
       }
     } else if (!isInSanctuary && this.wasInSanctuary) {
       this.wasInSanctuary = false;
