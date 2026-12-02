@@ -892,6 +892,7 @@ export class PreloadScene extends Phaser.Scene {
     // Panels & Headers
     this.load.image('ui_pack_panel_cutout_modal', 'assets/ui/panels/ui_pack_panel_cutout_modal.png');
     this.load.image('ui_pack_panel_dialogue', 'assets/ui/panels/ui_pack_panel_dialogue.png');
+    this.load.image('ui_gothic_divider', 'assets/ui/panels/ui_gothic_divider.png');
     this.load.image('ui_pack_panel_hud', 'assets/ui/panels/ui_pack_panel_hud.png');
     this.load.image('ui_pack_panel_modal', 'assets/ui/panels/ui_pack_panel_modal.png');
     this.load.image('ui_pack_panel_quest', 'assets/ui/panels/ui_pack_panel_quest.png');

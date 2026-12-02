@@ -16,6 +16,7 @@ export class NPCEntity extends Phaser.GameObjects.Container {
   private isPlayerNearby: boolean = false;
   private isShowingNamePlate: boolean = false;
   private isNamePlateSuppressed: boolean = false;
+  private isCinematicSuppressed: boolean = false;
   private titleText?: Phaser.GameObjects.Text;
   private currentDirection: NPCDirection = 'down';
   private baseId: string = 'garth';
@@ -490,8 +491,8 @@ export class NPCEntity extends Phaser.GameObjects.Container {
     this.questIndicatorText.setText(char);
     this.questIndicatorText.setColor(colorHex);
 
-    // Chỉ hiển thị biểu tượng nếu nhãn tên chưa mở và không bị tạm ẩn do khung nhắc [E]
-    if (!this.isShowingNamePlate && !this.isNamePlateSuppressed) {
+    // Chỉ hiển thị biểu tượng nếu nhãn tên chưa mở và không bị tạm ẩn do khung nhắc [E] hoặc cảnh điện ảnh
+    if (!this.isShowingNamePlate && !this.isNamePlateSuppressed && !this.isCinematicSuppressed) {
       this.questIndicator.setVisible(true);
     }
   }
@@ -625,7 +626,7 @@ export class NPCEntity extends Phaser.GameObjects.Container {
           ease: 'Quad.easeIn',
           onComplete: () => {
             this.namePlate.setVisible(false);
-            if (this.questStatus !== 'none' && !this.isShowingNamePlate && !this.isNamePlateSuppressed) {
+            if (this.questStatus !== 'none' && !this.isShowingNamePlate && !this.isNamePlateSuppressed && !this.isCinematicSuppressed) {
               this.questIndicator.setVisible(true);
             }
           }
@@ -741,10 +742,24 @@ export class NPCEntity extends Phaser.GameObjects.Container {
     }
   }
 
+  public setCinematicSuppressed(suppressed: boolean): void {
+    this.isCinematicSuppressed = suppressed;
+    if (suppressed) {
+      this.isShowingNamePlate = false;
+      if (this.namePlate) {
+        this.namePlate.setAlpha(0);
+        this.namePlate.setVisible(false);
+      }
+      if (this.questIndicator) this.questIndicator.setVisible(false);
+    } else if (this.questIndicator) {
+      this.questIndicator.setVisible(this.visible && !this.isShowingNamePlate && !this.isNamePlateSuppressed && this.questStatus !== 'none');
+    }
+  }
+
   public override setVisible(value: boolean): this {
     super.setVisible(value);
-    if (this.namePlate) this.namePlate.setVisible(value && this.isShowingNamePlate);
-    if (this.questIndicator) this.questIndicator.setVisible(value && !this.isShowingNamePlate && this.questStatus !== 'none');
+    if (this.namePlate) this.namePlate.setVisible(value && this.isShowingNamePlate && !this.isCinematicSuppressed);
+    if (this.questIndicator) this.questIndicator.setVisible(value && !this.isShowingNamePlate && !this.isCinematicSuppressed && this.questStatus !== 'none');
     return this;
   }
 

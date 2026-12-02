@@ -322,6 +322,7 @@ export const SPRITE_BOSS_WETLANDS_DEATH = 'boss_wetlands_death';
 export const PORTRAIT_PILOT_WAYFARER = 'pilot_wayfarer_bust';
 export const PORTRAIT_PILOT_EDDA = 'pilot_edda_bust';
 export const UI_PACK_PANEL_DIALOGUE = 'ui_pack_panel_dialogue';
+export const UI_GOTHIC_DIVIDER = 'ui_gothic_divider';
 
 
 

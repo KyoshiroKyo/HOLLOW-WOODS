@@ -1249,6 +1249,9 @@ export class GameScene extends Phaser.Scene {
     }
     this.player.playIdle();
 
+    for (const npc of this.npcs) {
+      npc.setCinematicSuppressed(true);
+    }
     const eddaNpc = this.npcs.find((n) => n.spec.id === 'npc_edda');
     const eddaOrig = eddaNpc ? { x: eddaNpc.x, y: eddaNpc.y, flipX: eddaNpc.npcSprite?.flipX ?? false } : null;
     if (eddaNpc) {
@@ -1258,8 +1261,8 @@ export class GameScene extends Phaser.Scene {
 
     const cam = this.cameras.main;
     cam.stopFollow();
-    cam.pan(hearthX, hearthY + 8, 700, 'Sine.easeInOut', true);
-    cam.zoomTo(2.48, 800, 'Sine.easeInOut', true);
+    cam.pan(hearthX, hearthY + 24, 700, 'Sine.easeInOut', true);
+    cam.zoomTo(2.42, 800, 'Sine.easeInOut', true);
     this.worldBuilder.updateCameraCulling(cam);
     this.updateEntityCameraCulling();
 
@@ -1271,6 +1274,9 @@ export class GameScene extends Phaser.Scene {
         }
       },
       onComplete: (wasSkipped) => {
+        for (const npc of this.npcs) {
+          npc.setCinematicSuppressed(false);
+        }
         if (eddaNpc && eddaOrig) {
           eddaNpc.setPosition(eddaOrig.x, eddaOrig.y);
           eddaNpc.npcSprite?.setFlipX(eddaOrig.flipX);

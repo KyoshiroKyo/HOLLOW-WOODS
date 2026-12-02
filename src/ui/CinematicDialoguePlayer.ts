@@ -3,8 +3,10 @@ import { AudioManager } from '../audio/AudioManager';
 import {
   PORTRAIT_PILOT_EDDA,
   PORTRAIT_PILOT_WAYFARER,
-  UI_PACK_PANEL_DIALOGUE,
+  UI_GOTHIC_DIVIDER,
 } from '../config/Constants';
+
+const GOTHIC_SERIF_FONT = "'Palatino Linotype', 'Book Antiqua', Georgia, 'Hollow Woods UI', serif";
 import { SettingsManager } from '../systems/SettingsManager';
 import { HDTextHelper } from '../utils/HDTextHelper';
 import { focusGameCanvasSafely } from '../utils/focusHelper';
@@ -45,20 +47,17 @@ export class CinematicDialoguePlayer {
 
   private rootContainer?: Phaser.GameObjects.Container;
   private screenBlocker?: Phaser.GameObjects.Zone;
-  private topBar?: Phaser.GameObjects.Rectangle;
-  private bottomBar?: Phaser.GameObjects.Rectangle;
+  private ambientGfx?: Phaser.GameObjects.Graphics;
   private titleGroup?: Phaser.GameObjects.Container;
 
   private leftCard?: Phaser.GameObjects.Container;
-  private leftHalo?: Phaser.GameObjects.Graphics;
   private leftImg?: Phaser.GameObjects.Image;
 
   private rightCard?: Phaser.GameObjects.Container;
-  private rightHalo?: Phaser.GameObjects.Graphics;
   private rightImg?: Phaser.GameObjects.Image;
 
   private boxGroup?: Phaser.GameObjects.Container;
-  private speakerBadgeGfx?: Phaser.GameObjects.Graphics;
+  private dividerGroup?: Phaser.GameObjects.Container;
   private speakerText?: Phaser.GameObjects.Text;
   private bodyText?: Phaser.GameObjects.Text;
   private continueHint?: Phaser.GameObjects.Text;
@@ -70,6 +69,7 @@ export class CinematicDialoguePlayer {
   private displayedChars = 0;
   private typeTimer?: Phaser.Time.TimerEvent;
   private pauseTimer?: Phaser.Time.TimerEvent;
+  private titleFadeTimer?: Phaser.Time.TimerEvent;
   private floatTweenLeft?: Phaser.Tweens.Tween;
   private floatTweenRight?: Phaser.Tweens.Tween;
   private isClosed = false;
@@ -106,7 +106,7 @@ export class CinematicDialoguePlayer {
     if (this.isClosed) return;
     this.isClosed = true;
 
-    this.clearTimers();
+    this.clearTimers(true);
     this.unbindInputs();
 
     this.floatTweenLeft?.stop();
@@ -114,7 +114,7 @@ export class CinematicDialoguePlayer {
     this.floatTweenLeft = undefined;
     this.floatTweenRight = undefined;
 
-    for (const target of [this.leftImg, this.rightImg, this.leftCard, this.rightCard, this.leftHalo, this.rightHalo, this.titleGroup]) {
+    for (const target of [this.leftImg, this.rightImg, this.leftCard, this.rightCard, this.titleGroup, this.dividerGroup]) {
       if (target) this.scene.tweens.killTweensOf(target);
     }
 
@@ -146,102 +146,122 @@ export class CinematicDialoguePlayer {
     });
     this.rootContainer.add(this.screenBlocker);
 
-    // Dải khung điện ảnh thanh mảnh (30px trên / 24px dưới, ôm trọn góc màn hình không che Bellhollow)
-    this.topBar = this.scene.add.rectangle(w / 2, 15, w, 30, 0x080a08, 0.90);
-    this.bottomBar = this.scene.add.rectangle(w / 2, h - 12, w, 24, 0x080a08, 0.90);
-    this.rootContainer.add([this.topBar, this.bottomBar]);
+    // Lớp ánh sáng & gradient tối giản: chuyển sắc mượt không vệt gãy, giữ trung tâm lửa trại ấm áp
+    this.ambientGfx = this.scene.add.graphics();
+    for (let i = 0; i < 8; i++) {
+      const alpha = 0.54 * Math.pow(1 - i / 8, 1.35);
+      this.ambientGfx.fillStyle(0x050706, alpha);
+      this.ambientGfx.fillRect(0, i * 14, w, 15);
+    }
+    // Dải vignette rìa trái/phải mảnh mịn (16 bước) tạo chiều sâu trước cảnh Bellhollow
+    const sideSteps = 16;
+    const bandW = 18;
+    for (let i = 0; i < sideSteps; i++) {
+      const alpha = 0.28 * Math.pow(1 - i / sideSteps, 1.5);
+      this.ambientGfx.fillStyle(0x050706, alpha);
+      this.ambientGfx.fillRect(i * bandW, 0, bandW + 1, h);
+      this.ambientGfx.fillRect(w - (i + 1) * bandW, 0, bandW + 1, h);
+    }
+    // Vòng hắt ấm nhẹ quanh ánh lửa trung tâm
+    this.ambientGfx.fillStyle(0xff9a38, 0.032);
+    this.ambientGfx.fillCircle(w / 2, 290, 185);
+    this.ambientGfx.fillStyle(0xffa94d, 0.045);
+    this.ambientGfx.fillCircle(w / 2, 290, 98);
 
-    // Nhãn chương mờ dịu ở mép trên
+    // Gradient tối mượt ở phần dưới màn hình (12 bước liên tục) thay cho hộp thoại chữ nhật
+    const gradStart = 432;
+    const gradSteps = 12;
+    const gradSlice = 16;
+    for (let i = 0; i < gradSteps; i++) {
+      const alpha = 0.89 * Math.pow((i + 1) / gradSteps, 1.2);
+      this.ambientGfx.fillStyle(0x060807, alpha);
+      this.ambientGfx.fillRect(0, gradStart + i * gradSlice, w, gradSlice + 1);
+    }
+    this.ambientGfx.fillStyle(0x060807, 0.90);
+    this.ambientGfx.fillRect(0, gradStart + gradSteps * gradSlice, w, h - (gradStart + gradSteps * gradSlice));
+    this.rootContainer.add(this.ambientGfx);
+
+    // Tiêu đề cảnh tối giản — chỉ hiện lúc mở cảnh rồi fade out nhẹ nhàng
     if (this.config.titleVi) {
-      this.titleGroup = this.scene.add.container(w / 2, 44).setAlpha(0);
-      const pill = this.scene.add.graphics();
-      pill.fillStyle(0x10130f, 0.72);
-      pill.fillRoundedRect(-190, -16, 380, 32, 4);
-      pill.lineStyle(1, 0xc8963e, 0.55);
-      pill.strokeRoundedRect(-190, -16, 380, 32, 4);
-      const tText = HDTextHelper.createText(
-        this.scene,
-        0,
-        0,
-        this.config.titleEn ? `${this.config.titleEn}  •  ${this.config.titleVi}` : this.config.titleVi,
-        {
-          fontSize: '12px',
-          fontStyle: 'bold',
-          color: '#dfba78',
-          stroke: '#060806',
-          strokeThickness: 2,
-        }
-      ).setOrigin(0.5);
-      this.titleGroup.add([pill, tText]);
+      this.titleGroup = this.scene.add.container(w / 2, 34).setAlpha(0);
+      const titleLabel = this.config.titleEn
+        ? `${this.config.titleEn}  ·  ${this.config.titleVi}`
+        : this.config.titleVi;
+      const tText = HDTextHelper.createText(this.scene, 0, 0, titleLabel, {
+        fontFamily: GOTHIC_SERIF_FONT,
+        fontSize: '13px',
+        fontStyle: 'bold',
+        color: '#e5dfd0',
+        stroke: '#050605',
+        strokeThickness: 2.2,
+      }).setOrigin(0.5);
+      const tLine = this.scene.add.graphics();
+      tLine.lineStyle(1, 0xbab19d, 0.48);
+      tLine.lineBetween(-110, 14, 110, 14);
+      tLine.fillStyle(0xd8d0be, 0.65);
+      tLine.fillRect(-2, 12, 4, 4);
+      this.titleGroup.add([tText, tLine]);
       this.rootContainer.add(this.titleGroup);
     }
 
-    // 2 Khung Chân Dung Gothic Lớn ở hai sườn Trái & Phải, hướng về nhau qua ánh lửa trung tâm
-    const leftBuilt = this.createPortraitCard(
+    // 2 Chân dung nền trong suốt hòa trực tiếp vào cảnh (không khung chữ nhật)
+    // Meliodas bên trái (438x268 native -> ~315x193 sắc nét, chừa thoáng đường phân cách)
+    const leftBuilt = this.createBorderlessPortrait(
       188,
-      418,
+      518,
       this.config.leftPortraitKey,
-      false,
+      0.72,
+      true,
       false
     );
     this.leftCard = leftBuilt.card;
-    this.leftHalo = leftBuilt.halo;
     this.leftImg = leftBuilt.img;
 
-    const rightBuilt = this.createPortraitCard(
-      1092,
-      418,
+    // Edda bên phải (96x96 original pixel art -> integer 2x = 192x192, không phóng đại vỡ nét)
+    const rightBuilt = this.createBorderlessPortrait(
+      1084,
+      504,
       this.config.rightPortraitKey,
-      Boolean(this.config.rightPortraitIsPixelArt),
-      true // Edda ban đầu hướng mắt sang trái nhìn Kỵ sĩ lữ hành
+      this.config.rightPortraitIsPixelArt ? 2.0 : 0.72,
+      true,
+      true // Edda ban đầu hướng mắt sang trái nhìn Meliodas
     );
     this.rightCard = rightBuilt.card;
-    this.rightHalo = rightBuilt.halo;
     this.rightImg = rightBuilt.img;
 
     this.rootContainer.add([this.leftCard, this.rightCard]);
 
-    // Hộp thoại Gothic thanh mảnh (880x132 ở đáy màn hình, chừa thoáng cảnh vật & lửa trại giữa màn hình)
-    const boxW = 880;
-    const boxH = 132;
-    this.boxGroup = this.scene.add.container(w / 2, 632);
+    // Bố cục thoại Gothic tối giản trên nền gradient tối đáy màn hình
+    this.boxGroup = this.scene.add.container(w / 2, 0);
 
-    const frameGfx = this.scene.add.graphics();
-    frameGfx.fillStyle(0x0f120e, 0.93);
-    frameGfx.fillRoundedRect(-boxW / 2, -boxH / 2, boxW, boxH, 6);
+    // Đường phân cách Gothic sử dụng họa tiết UI Asset Pack (ui_gothic_divider)
+    this.dividerGroup = this.scene.add.container(0, 581);
+    const divLine = this.scene.add.graphics();
+    divLine.lineStyle(1.2, 0xb8af9a, 0.56);
+    divLine.lineBetween(-228, 0, 228, 0);
+    divLine.lineStyle(0.75, 0x8f8776, 0.35);
+    divLine.lineBetween(-178, 3, 178, 3);
+    this.dividerGroup.add(divLine);
 
-    // Tận dụng asset UI gốc (ui_pack_panel_dialogue) tạo chất liệu giấy da sẫm + hoa văn góc
-    let textureOverlay: Phaser.GameObjects.Image | undefined;
-    if (this.scene.textures.exists(UI_PACK_PANEL_DIALOGUE)) {
-      textureOverlay = this.scene.add
-        .image(0, 0, UI_PACK_PANEL_DIALOGUE)
-        .setDisplaySize(boxW - 8, boxH - 8)
-        .setTint(0x20231b)
-        .setAlpha(0.32);
+    if (this.scene.textures.exists(UI_GOTHIC_DIVIDER)) {
+      const leftCap = this.scene.add.image(-242, 0, UI_GOTHIC_DIVIDER).setCrop(0, 0, 9, 5).setScale(2).setTint(0xcfc7b4).setAlpha(0.84);
+      leftCap.texture?.setFilter(Phaser.Textures.FilterMode.NEAREST);
+      const rightCap = this.scene.add.image(242, 0, UI_GOTHIC_DIVIDER).setCrop(40, 0, 9, 5).setScale(2).setTint(0xcfc7b4).setAlpha(0.84);
+      rightCap.texture?.setFilter(Phaser.Textures.FilterMode.NEAREST);
+      const centerOrnament = this.scene.add.graphics();
+      centerOrnament.fillStyle(0xdcd4c2, 0.85);
+      centerOrnament.fillTriangle(0, -4, 4, 0, 0, 4);
+      centerOrnament.fillTriangle(0, -4, -4, 0, 0, 4);
+      this.dividerGroup.add([leftCap, rightCap, centerOrnament]);
+    } else {
+      const fallbackDia = this.scene.add.graphics();
+      fallbackDia.fillStyle(0xd4ccba, 0.8);
+      fallbackDia.fillRect(-3, -3, 6, 6);
+      this.dividerGroup.add(fallbackDia);
     }
 
-    // Viền đôi Gothic Aged Gold thanh mảnh & họa tiết kim cương 4 góc
-    frameGfx.lineStyle(1.6, 0x8c6d3b, 0.95);
-    frameGfx.strokeRoundedRect(-boxW / 2, -boxH / 2, boxW, boxH, 6);
-    frameGfx.lineStyle(0.8, 0xc8963e, 0.52);
-    frameGfx.strokeRoundedRect(-boxW / 2 + 4, -boxH / 2 + 4, boxW - 8, boxH - 8, 4);
-
-    // Điểm nhấn kim cương trang trí 4 góc khung thoại
-    const cornerOffsets = [
-      [-boxW / 2 + 10, -boxH / 2 + 10],
-      [boxW / 2 - 10, -boxH / 2 + 10],
-      [-boxW / 2 + 10, boxH / 2 - 10],
-      [boxW / 2 - 10, boxH / 2 - 10],
-    ];
-    frameGfx.fillStyle(0xc8963e, 0.78);
-    for (const [cx, cy] of cornerOffsets) {
-      frameGfx.fillTriangle(cx, cy - 3.5, cx + 3.5, cy, cx, cy + 3.5);
-      frameGfx.fillTriangle(cx, cy - 3.5, cx - 3.5, cy, cx, cy + 3.5);
-    }
-
-    // Vùng bấm chuột để hiện hết câu thoại / chuyển lời kế tiếp
     const hitZone = this.scene.add
-      .zone(0, 0, boxW, boxH)
+      .zone(0, 636, 940, 148)
       .setInteractive({ useHandCursor: true });
     hitZone.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
       pointer.event?.stopPropagation?.();
@@ -249,140 +269,123 @@ export class CinematicDialoguePlayer {
       this.handleAdvanceInput();
     });
 
-    this.speakerBadgeGfx = this.scene.add.graphics();
-    this.speakerText = HDTextHelper.createText(this.scene, -boxW / 2 + 34, -boxH / 2 - 2, '', {
-      fontSize: '16px',
+    this.speakerText = HDTextHelper.createText(this.scene, 0, 560, '', {
+      fontFamily: GOTHIC_SERIF_FONT,
+      fontSize: '19px',
       fontStyle: 'bold',
-      color: '#f1c40f',
-      stroke: '#060806',
-      strokeThickness: 2.5,
-      padding: { left: 6, right: 6, top: 2, bottom: 2 },
-    }).setOrigin(0, 0.5);
+      color: '#f4f0e6',
+      stroke: '#050605',
+      strokeThickness: 2.8,
+      padding: { left: 8, right: 8, top: 2, bottom: 2 },
+    }).setOrigin(0.5, 0.5);
 
-    this.bodyText = HDTextHelper.createText(this.scene, -boxW / 2 + 36, -boxH / 2 + 30, '', {
-      fontSize: '17px',
-      color: '#f5eedc',
-      wordWrap: { width: boxW - 76, useAdvancedWrap: true },
-      lineSpacing: 6,
-      stroke: '#060806',
-      strokeThickness: 1.5,
-      padding: { left: 4, right: 4, top: 4, bottom: 4 },
-    });
+    this.bodyText = HDTextHelper.createText(this.scene, 0, 602, '', {
+      fontFamily: GOTHIC_SERIF_FONT,
+      fontSize: '18px',
+      color: '#eae4d5',
+      align: 'center',
+      wordWrap: { width: 650, useAdvancedWrap: true },
+      lineSpacing: 7,
+      stroke: '#050605',
+      strokeThickness: 2.0,
+      padding: { left: 6, right: 6, top: 4, bottom: 4 },
+    }).setOrigin(0.5, 0);
 
+    // Gợi ý phím tinh giản, kín đáo ở góc dưới phải
     this.continueHint = HDTextHelper.createText(
       this.scene,
-      boxW / 2 - 118,
-      boxH / 2 - 18,
-      '▶ [SPACE / CLICK] Tiếp tục',
+      w / 2 - 118,
+      696,
+      '[SPACE / CLICK] Tiếp tục',
       {
-        fontSize: '12px',
-        fontStyle: 'bold',
-        color: '#dfba78',
-        stroke: '#060806',
-        strokeThickness: 2,
-      }
-    ).setOrigin(1, 0.5);
-
-    this.skipBtn = HDTextHelper.createText(
-      this.scene,
-      boxW / 2 - 24,
-      boxH / 2 - 18,
-      '[ESC] Bỏ qua',
-      {
-        fontSize: '12px',
-        fontStyle: 'bold',
-        color: '#a89f8d',
-        stroke: '#060806',
-        strokeThickness: 2,
+        fontFamily: GOTHIC_SERIF_FONT,
+        fontSize: '11px',
+        color: '#8f897d',
+        stroke: '#050605',
+        strokeThickness: 1.5,
       }
     )
       .setOrigin(1, 0.5)
+      .setAlpha(0.78);
+
+    this.skipBtn = HDTextHelper.createText(
+      this.scene,
+      w / 2 - 28,
+      696,
+      '[ESC] Bỏ qua',
+      {
+        fontFamily: GOTHIC_SERIF_FONT,
+        fontSize: '11px',
+        color: '#8f897d',
+        stroke: '#050605',
+        strokeThickness: 1.5,
+      }
+    )
+      .setOrigin(1, 0.5)
+      .setAlpha(0.78)
       .setInteractive({ useHandCursor: true });
-    this.skipBtn.on('pointerover', () => this.skipBtn?.setColor('#f5eedc'));
-    this.skipBtn.on('pointerout', () => this.skipBtn?.setColor('#a89f8d'));
+    this.skipBtn.on('pointerover', () => this.skipBtn?.setColor('#ece6d8').setAlpha(0.95));
+    this.skipBtn.on('pointerout', () => this.skipBtn?.setColor('#8f897d').setAlpha(0.78));
     this.skipBtn.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
       pointer.event?.stopPropagation?.();
       AudioManager.getInstance().playUICancel();
       this.destroy(true);
     });
 
-    const boxChildren: Phaser.GameObjects.GameObject[] = [
-      frameGfx,
-      ...(textureOverlay ? [textureOverlay] : []),
+    this.boxGroup.add([
       hitZone,
-      this.speakerBadgeGfx,
+      this.dividerGroup,
       this.speakerText,
       this.bodyText,
       this.continueHint,
       this.skipBtn,
-    ];
-    this.boxGroup.add(boxChildren);
+    ]);
     this.rootContainer.add(this.boxGroup);
   }
 
-  private createPortraitCard(
+  private createBorderlessPortrait(
     x: number,
     y: number,
     portraitKey: string,
+    baseScale: number,
     pixelArtMode: boolean,
     flipX: boolean
   ): {
     card: Phaser.GameObjects.Container;
-    halo: Phaser.GameObjects.Graphics;
     img: Phaser.GameObjects.Image;
+    baseScale: number;
   } {
-    const cardW = 248;
-    const cardH = 264;
     const card = this.scene.add.container(x, y).setAlpha(0);
-
-    // Ánh lửa nền dịu phía sau người đang nói
-    const halo = this.scene.add.graphics();
-    halo.fillStyle(0xf0a542, 0.24);
-    halo.fillRoundedRect(-cardW / 2 - 8, -cardH / 2 - 8, cardW + 16, cardH + 16, 12);
-    halo.setAlpha(0);
-
-    // Bóng đổ mềm + khung Gothic Cameo Dark Moss & Aged Gold
-    const shadow = this.scene.add.graphics();
-    shadow.fillStyle(0x040504, 0.58);
-    shadow.fillRoundedRect(-cardW / 2 + 5, -cardH / 2 + 8, cardW, cardH, 8);
-
-    const panel = this.scene.add.graphics();
-    panel.fillStyle(0x151813, 0.92);
-    panel.fillRoundedRect(-cardW / 2, -cardH / 2, cardW, cardH, 8);
-    // Hắt sáng ấm nhẹ phía sau chân dung giúp silhouette giáp sắt & nét vẽ nổi bật trên nền tối
-    panel.fillStyle(pixelArtMode ? 0x221d15 : 0x2c2419, 0.56);
-    panel.fillRoundedRect(-cardW / 2 + 12, -cardH / 2 + 14, cardW - 24, cardH - 28, 6);
-    panel.lineStyle(1.8, 0x9b7a43, 0.95);
-    panel.strokeRoundedRect(-cardW / 2, -cardH / 2, cardW, cardH, 8);
-    panel.lineStyle(0.9, 0xd8a84e, 0.52);
-    panel.strokeRoundedRect(-cardW / 2 + 5, -cardH / 2 + 5, cardW - 10, cardH - 10, 5);
-
-    const img = this.scene.add.image(0, 6, portraitKey);
+    const img = this.scene.add.image(0, 0, portraitKey);
     if (pixelArtMode) {
-      // Giữ sắc nét pixel art nguyên bản (integer 2x cho 96x96 -> 192x192, không làm nhòe)
-      const tex = img.texture;
-      if (tex) tex.setFilter(Phaser.Textures.FilterMode.NEAREST);
-      img.setDisplaySize(192, 192);
-    } else {
-      const scale = Math.min((cardW - 18) / Math.max(1, img.width), (cardH - 20) / Math.max(1, img.height));
-      img.setScale(scale);
+      img.texture?.setFilter(Phaser.Textures.FilterMode.NEAREST);
     }
+    img.setScale(baseScale);
     img.setFlipX(flipX);
-
-    card.add([halo, shadow, panel, img]);
-    return { card, halo, img };
+    card.add(img);
+    return { card, img, baseScale };
   }
 
   private playEntranceAnimation(): void {
     const reduced = SettingsManager.getInstance().isReducedMotionPreferred();
-    const fadeMs = reduced ? 120 : 380;
+    const fadeMs = reduced ? 120 : 420;
 
     if (this.titleGroup) {
       this.scene.tweens.add({
         targets: this.titleGroup,
-        alpha: 1,
-        duration: fadeMs + 150,
+        alpha: 0.92,
+        duration: fadeMs + 140,
         ease: 'Sine.easeOut',
+      });
+      this.titleFadeTimer = this.scene.time.delayedCall(2600, () => {
+        if (!this.isClosed && this.titleGroup) {
+          this.scene.tweens.add({
+            targets: this.titleGroup,
+            alpha: 0,
+            duration: reduced ? 160 : 850,
+            ease: 'Sine.easeInOut',
+          });
+        }
       });
     }
 
@@ -391,17 +394,17 @@ export class CinematicDialoguePlayer {
       this.scene.tweens.add({
         targets: this.leftCard,
         x: 188,
-        alpha: 0.94,
+        alpha: 1,
         duration: fadeMs,
         ease: 'Cubic.easeOut',
       });
     }
     if (this.rightCard) {
-      this.rightCard.x = 1114;
+      this.rightCard.x = 1106;
       this.scene.tweens.add({
         targets: this.rightCard,
-        x: 1092,
-        alpha: 0.94,
+        x: 1084,
+        alpha: 1,
         duration: fadeMs,
         ease: 'Cubic.easeOut',
       });
@@ -410,16 +413,16 @@ export class CinematicDialoguePlayer {
     if (!reduced && this.leftImg && this.rightImg) {
       this.floatTweenLeft = this.scene.tweens.add({
         targets: this.leftImg,
-        y: { from: 4, to: 9 },
-        duration: 2800,
+        y: { from: -2, to: 3 },
+        duration: 3000,
         yoyo: true,
         repeat: -1,
         ease: 'Sine.easeInOut',
       });
       this.floatTweenRight = this.scene.tweens.add({
         targets: this.rightImg,
-        y: { from: 8, to: 3 },
-        duration: 3100,
+        y: { from: 3, to: -2 },
+        duration: 3300,
         yoyo: true,
         repeat: -1,
         ease: 'Sine.easeInOut',
@@ -457,11 +460,11 @@ export class CinematicDialoguePlayer {
     if (this.bodyText) {
       this.bodyText.setText('');
       this.bodyText.setFontStyle(beat.isStageNote ? 'italic' : 'normal');
-      this.bodyText.setColor(beat.isStageNote ? '#bfb59e' : '#f5eedc');
+      this.bodyText.setColor(beat.isStageNote ? '#c2baa8' : '#eae4d5');
     }
     if (this.continueHint) {
       this.continueHint.setText(
-        index === this.config.beats.length - 1 ? '▶ [SPACE / CLICK] Kết thúc' : '▶ [SPACE / CLICK] Tiếp tục'
+        index === this.config.beats.length - 1 ? '[SPACE / CLICK] Kết thúc' : '[SPACE / CLICK] Tiếp tục'
       );
     }
 
@@ -515,56 +518,39 @@ export class CinematicDialoguePlayer {
     const leftActive = side === 'left';
     const rightActive = side === 'right';
 
-    if (this.leftCard && this.leftImg && this.leftHalo) {
-      const cardAlpha = isStageNote ? 0.92 : leftActive ? 1.0 : 0.88;
-      const imgAlpha = isStageNote ? 0.88 : leftActive ? 1.0 : 0.82;
-      const scale = isStageNote ? 0.99 : leftActive ? 1.03 : 0.97;
-      const targetY = isStageNote ? 420 : leftActive ? 410 : 422;
-      this.leftImg.setTint(leftActive || isStageNote ? 0xffffff : 0xd6d2c8);
-      this.scene.tweens.add({ targets: this.leftCard, alpha: cardAlpha, scale, y: targetY, duration: dur, ease: 'Sine.easeOut' });
+    if (this.leftCard && this.leftImg) {
+      const imgAlpha = isStageNote ? 0.92 : leftActive ? 1.0 : 0.86;
+      const scaleMul = isStageNote ? 0.99 : leftActive ? 1.03 : 0.985;
+      const targetY = isStageNote ? 520 : leftActive ? 514 : 522;
+      this.leftImg.setTint(leftActive || isStageNote ? 0xffffff : 0xd8dadf);
+      this.scene.tweens.add({ targets: this.leftCard, scale: scaleMul, y: targetY, duration: dur, ease: 'Sine.easeOut' });
       this.scene.tweens.add({ targets: this.leftImg, alpha: imgAlpha, duration: dur, ease: 'Sine.easeOut' });
-      this.scene.tweens.add({ targets: this.leftHalo, alpha: leftActive ? 1 : 0, duration: dur });
     }
 
-    if (this.rightCard && this.rightImg && this.rightHalo) {
-      const cardAlpha = isStageNote ? 0.92 : rightActive ? 1.0 : 0.88;
-      const imgAlpha = isStageNote ? 0.88 : rightActive ? 1.0 : 0.62;
-      const scale = isStageNote ? 0.99 : rightActive ? 1.03 : 0.97;
-      const targetY = isStageNote ? 420 : rightActive ? 410 : 422;
-      this.rightImg.setTint(rightActive || isStageNote ? 0xffffff : 0xa5aab8);
-      this.scene.tweens.add({ targets: this.rightCard, alpha: cardAlpha, scale, y: targetY, duration: dur, ease: 'Sine.easeOut' });
+    if (this.rightCard && this.rightImg) {
+      const imgAlpha = isStageNote ? 0.92 : rightActive ? 1.0 : 0.86;
+      const scaleMul = isStageNote ? 0.99 : rightActive ? 1.03 : 0.985;
+      const targetY = isStageNote ? 506 : rightActive ? 500 : 508;
+      this.rightImg.setTint(rightActive || isStageNote ? 0xffffff : 0xd4d7e0);
+      this.scene.tweens.add({ targets: this.rightCard, scale: scaleMul, y: targetY, duration: dur, ease: 'Sine.easeOut' });
       this.scene.tweens.add({ targets: this.rightImg, alpha: imgAlpha, duration: dur, ease: 'Sine.easeOut' });
-      this.scene.tweens.add({ targets: this.rightHalo, alpha: rightActive ? 1 : 0, duration: dur });
     }
   }
 
   private renderSpeakerPlate(beat: CinematicDialogueBeat): void {
-    if (!this.speakerBadgeGfx || !this.speakerText) return;
-    this.speakerBadgeGfx.clear();
+    if (!this.speakerText) return;
 
     if (beat.isStageNote || !beat.speaker) {
       this.speakerText.setVisible(false);
+      if (this.dividerGroup) this.dividerGroup.setAlpha(0.32);
       return;
     }
 
-    const boxW = 880;
-    const boxH = 132;
+    if (this.dividerGroup) this.dividerGroup.setAlpha(1);
     this.speakerText.setText(beat.speaker);
     this.speakerText.setVisible(true);
-
-    const badgeW = Math.max(150, this.speakerText.width + 28);
-    const badgeH = 28;
-    const isRight = beat.side === 'right';
-    const badgeX = isRight ? boxW / 2 - 24 - badgeW : -boxW / 2 + 24;
-    const badgeY = -boxH / 2 - 14;
-
-    this.speakerBadgeGfx.fillStyle(0x161914, 0.96);
-    this.speakerBadgeGfx.fillRoundedRect(badgeX, badgeY, badgeW, badgeH, 4);
-    this.speakerBadgeGfx.lineStyle(1.4, 0xc8963e, 0.95);
-    this.speakerBadgeGfx.strokeRoundedRect(badgeX, badgeY, badgeW, badgeH, 4);
-
     this.speakerText.setOrigin(0.5, 0.5);
-    this.speakerText.setPosition(badgeX + badgeW / 2, badgeY + badgeH / 2);
+    this.speakerText.setPosition(0, 560);
   }
 
   public handleAdvanceInput(): void {
@@ -622,7 +608,7 @@ export class CinematicDialoguePlayer {
     this.keyAdvanceHandlers = [];
   }
 
-  private clearTimers(): void {
+  private clearTimers(includeTitleFade: boolean = false): void {
     if (this.typeTimer) {
       this.typeTimer.remove(false);
       this.typeTimer = undefined;
@@ -630,6 +616,10 @@ export class CinematicDialoguePlayer {
     if (this.pauseTimer) {
       this.pauseTimer.remove(false);
       this.pauseTimer = undefined;
+    }
+    if (includeTitleFade && this.titleFadeTimer) {
+      this.titleFadeTimer.remove(false);
+      this.titleFadeTimer = undefined;
     }
   }
 }
