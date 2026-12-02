@@ -2,8 +2,9 @@ import * as Phaser from 'phaser';
 import { SPRITE_SKULL_WOLF } from '../config/Constants';
 import { AudioManager } from '../audio/AudioManager';
 import { PlayerState } from '../state/PlayerState';
+import { createSteeringTracker, steerAroundObstacles, type SteeringTracker } from './EnemyNavigationHelper';
 
-export type SkullWolfState = 'patrol' | 'stalk' | 'fear_light' | 'lunge' | 'hurt' | 'dissolve' | 'den_rest';
+export type SkullWolfState = 'patrol' | 'stalk' | 'fear_light' | 'lunge_prep' | 'lunge' | 'hurt' | 'dissolve' | 'den_rest';
 
 export interface SkullWolfContext {
   playerX: number;
@@ -29,6 +30,9 @@ export class SkullWolfEntity extends Phaser.Physics.Arcade.Sprite {
   private zoneId: string;
   private spawnOriginX: number;
   private spawnOriginY: number;
+  private navTracker: SteeringTracker;
+  private lungePrepTargetX: number = 0;
+  private lungePrepTargetY: number = 0;
 
   // Timers and cooldowns
   private stateTimer: number = 0;
@@ -49,6 +53,7 @@ export class SkullWolfEntity extends Phaser.Physics.Arcade.Sprite {
     this.zoneId = zoneId;
     this.spawnOriginX = x;
     this.spawnOriginY = y;
+    this.navTracker = createSteeringTracker(x, y);
 
     scene.add.existing(this);
     scene.physics.add.existing(this);
@@ -235,13 +240,13 @@ export class SkullWolfEntity extends Phaser.Physics.Arcade.Sprite {
     // AI State Machine
     if (isDay) {
       // Vào Ban Ngày (DAY): Sói Xương rút về hang nghỉ ngơi
-      this.handleDenRest();
+      this.handleDenRest(delta);
     } else if (isInLightPerimeter && !canBreachLight) {
       // FEAR_LIGHT: The bone wolf is repelled by sacred/campfire/lantern light
-      this.handleFearLight(ctx, distToLight);
+      this.handleFearLight(ctx, distToLight, delta);
     } else if (distToPlayer < (isNight ? 340 : 280) && !ctx.isPlayerInSafeZone) {
       // STALK or LUNGE: Player is in darkness hoặc Bình Tâm < 25% làm sói dám xông vào cắn
-      this.handleHunting(ctx, distToPlayer);
+      this.handleHunting(ctx, distToPlayer, delta);
     } else {
       // PATROL: Idle roaming in the woods
       this.handlePatrol(delta);
@@ -251,13 +256,11 @@ export class SkullWolfEntity extends Phaser.Physics.Arcade.Sprite {
   /**
    * V1.5 - BƯỚC V15-07: Sói Xương rút về hang nghỉ ngơi vào ban ngày
    */
-  private handleDenRest(): void {
+  private handleDenRest(delta: number): void {
     this.wolfState = 'den_rest';
     const distToSpawn = Phaser.Math.Distance.Between(this.x, this.y, this.spawnOriginX, this.spawnOriginY);
     if (distToSpawn > 35) {
-      const angle = Phaser.Math.Angle.Between(this.x, this.y, this.spawnOriginX, this.spawnOriginY);
-      const retreatSpeed = 28;
-      this.setVelocity(Math.cos(angle) * retreatSpeed, Math.sin(angle) * retreatSpeed);
+      steerAroundObstacles(this, this.navTracker, this.spawnOriginX, this.spawnOriginY, 32, delta);
       this.setFacing(this.spawnOriginX < this.x ? 'left' : 'right');
       this.play('skull_wolf_walk', true);
       this.setAlpha(0.85);
@@ -268,7 +271,7 @@ export class SkullWolfEntity extends Phaser.Physics.Arcade.Sprite {
     }
   }
 
-  private handleFearLight(ctx: SkullWolfContext, distToLight: number): void {
+  private handleFearLight(ctx: SkullWolfContext, distToLight: number, delta: number): void {
     this.wolfState = 'fear_light';
     this.setAlpha(1.0);
 
@@ -285,8 +288,7 @@ export class SkullWolfEntity extends Phaser.Physics.Arcade.Sprite {
     const targetDist = ctx.lightRadius + (ctx.timePhase === 'NIGHT' ? 15 : 50);
     if (distToLight < targetDist) {
       const angle = Phaser.Math.Angle.Between(ctx.lightX, ctx.lightY, this.x, this.y);
-      const retreatSpeed = 35;
-      this.setVelocity(Math.cos(angle) * retreatSpeed, Math.sin(angle) * retreatSpeed);
+      steerAroundObstacles(this, this.navTracker, this.x + Math.cos(angle) * 60, this.y + Math.sin(angle) * 60, 38, delta);
       this.play('skull_wolf_walk', true);
     } else {
       // Pacing menacingly at perimeter
@@ -295,39 +297,53 @@ export class SkullWolfEntity extends Phaser.Physics.Arcade.Sprite {
     }
   }
 
-  private handleHunting(ctx: SkullWolfContext, distToPlayer: number): void {
+  private handleHunting(ctx: SkullWolfContext, distToPlayer: number, delta: number): void {
     this.setAlpha(1.0);
     // Face player
     this.setFacing(ctx.playerX < this.x ? 'left' : 'right');
     const isNight = ctx.timePhase === 'NIGHT';
 
-    if (distToPlayer <= (isNight ? 180 : 160) && this.lungeCooldown <= 0) {
-      // LUNGE attack: sudden leap toward the player
-      this.wolfState = 'lunge';
-      this.lungeCooldown = isNight ? 3600 : 4500;
-      this.stateTimer = 800; // Duration of lunge
-      this.hasHitPlayerInCurrentLunge = false;
+    if (this.wolfState === 'lunge_prep') {
+      this.setVelocity(0, 0);
+      if (this.stateTimer <= 0) {
+        this.clearTint();
+        this.wolfState = 'lunge';
+        this.lungeCooldown = isNight ? 3600 : 4500;
+        this.stateTimer = 760;
+        this.hasHitPlayerInCurrentLunge = false;
+        AudioManager.getInstance().playWolfLunge();
+        this.play('skull_wolf_lunge', true);
+        const angle = Phaser.Math.Angle.Between(this.x, this.y, this.lungePrepTargetX, this.lungePrepTargetY);
+        const baseLungeSpeed = 195;
+        const lungeSpeed = isNight ? baseLungeSpeed * 1.25 : baseLungeSpeed;
+        this.setVelocity(Math.cos(angle) * lungeSpeed, Math.sin(angle) * lungeSpeed);
+      }
+      return;
+    }
 
-      AudioManager.getInstance().playWolfLunge();
-      this.play('skull_wolf_lunge', true);
-
-      const angle = Phaser.Math.Angle.Between(this.x, this.y, ctx.playerX, ctx.playerY);
-      // V1.5 - BƯỚC V15-07: Ban Đêm tăng tốc độ vồ thêm 25% (195 * 1.25 = 243.75 px/s)
-      const baseLungeSpeed = 195;
-      const lungeSpeed = isNight ? baseLungeSpeed * 1.25 : baseLungeSpeed;
-      this.setVelocity(Math.cos(angle) * lungeSpeed, Math.sin(angle) * lungeSpeed);
+    if (distToPlayer <= (isNight ? 180 : 160) && this.lungeCooldown <= 0 && this.wolfState !== 'lunge') {
+      // M3: Windup telegraph 220ms (crouch + amber rim) before pouncing so players can react
+      this.wolfState = 'lunge_prep';
+      this.stateTimer = 220;
+      this.lungePrepTargetX = ctx.playerX;
+      this.lungePrepTargetY = ctx.playerY;
+      this.setVelocity(0, 0);
+      this.setTint(0xffaa44);
+      AudioManager.getInstance().playWolfGrowl();
+      this.play('skull_wolf_idle', true);
     } else if (this.wolfState === 'lunge' && this.stateTimer > 0) {
       // Currently executing lunge velocity
       return;
     } else {
-      // STALK: Stalking from fog edge toward darkness
+      // STALK: Stalking from fog edge toward darkness with obstacle detour steering
       this.wolfState = 'stalk';
       const baseAngle = Phaser.Math.Angle.Between(this.x, this.y, ctx.playerX, ctx.playerY);
-      // V1.5 - BƯỚC V15-07: Đi săn theo cặp 2 con phối hợp bọc sườn (Flanking)
       const flankAngle = (isNight && ctx.packFlankOffset !== undefined) ? ctx.packFlankOffset : 0;
       const finalAngle = baseAngle + flankAngle;
       const stalkSpeed = isNight ? 78 : 65;
-      this.setVelocity(Math.cos(finalAngle) * stalkSpeed, Math.sin(finalAngle) * stalkSpeed);
+      const goalX = this.x + Math.cos(finalAngle) * 80;
+      const goalY = this.y + Math.sin(finalAngle) * 80;
+      steerAroundObstacles(this, this.navTracker, goalX, goalY, stalkSpeed, delta);
       this.play('skull_wolf_walk', true);
     }
   }
@@ -354,9 +370,12 @@ export class SkullWolfEntity extends Phaser.Physics.Arcade.Sprite {
       this.setVelocity(0, 0);
       this.play('skull_wolf_idle', true);
     } else {
-      const angle = Phaser.Math.Angle.Between(this.x, this.y, this.patrolTarget.x, this.patrolTarget.y);
       const patrolSpeed = 42;
-      this.setVelocity(Math.cos(angle) * patrolSpeed, Math.sin(angle) * patrolSpeed);
+      const stuck = steerAroundObstacles(this, this.navTracker, this.patrolTarget.x, this.patrolTarget.y, patrolSpeed, delta);
+      if (stuck) {
+        this.navTracker.stuckMs = 0;
+        this.pickNewPatrolTarget();
+      }
       this.setFacing(this.patrolTarget.x < this.x ? 'left' : 'right');
       this.play('skull_wolf_walk', true);
     }

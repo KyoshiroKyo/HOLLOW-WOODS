@@ -25,6 +25,7 @@ import {
 import { AudioManager } from '../audio/AudioManager';
 import { PlayerState } from '../state/PlayerState';
 import { SafeSpawnResolver } from '../systems/SafeSpawnResolver';
+import { createSteeringTracker, steerAroundObstacles, type SteeringTracker } from './EnemyNavigationHelper';
 
 // Hợp đồng cam kết tách bạch tài nguyên giữa quái vật hiệp sĩ tà ác và NPC thân thiện
 export const EVIL_KNIGHTS_ASSET_CONTRACT = {
@@ -51,7 +52,7 @@ export interface KnightContext {
 // =========================================================================
 // 1. HIỆP SĨ SA NGÃ (FALLEN KNIGHT)
 // =========================================================================
-export type FallenKnightState = 'pray' | 'idle' | 'chase' | 'attack' | 'vulnerable' | 'hurt' | 'death';
+export type FallenKnightState = 'pray' | 'idle' | 'chase' | 'telegraph' | 'attack' | 'vulnerable' | 'return' | 'hurt' | 'death';
 
 export class FallenKnightEntity extends Phaser.Physics.Arcade.Sprite {
   public knightState: FallenKnightState = 'pray';
@@ -64,6 +65,7 @@ export class FallenKnightEntity extends Phaser.Physics.Arcade.Sprite {
 
   private spawnX: number;
   private spawnY: number;
+  private navTracker: SteeringTracker;
   private stateTimer: number = 0;
   private attackCooldown: number = 0;
   private footShadowGfx: Phaser.GameObjects.Graphics | null = null;
@@ -75,6 +77,7 @@ export class FallenKnightEntity extends Phaser.Physics.Arcade.Sprite {
     this.hp = maxHp;
     this.spawnX = x;
     this.spawnY = y;
+    this.navTracker = createSteeringTracker(x, y);
 
     scene.add.existing(this);
     scene.physics.add.existing(this);
@@ -206,13 +209,14 @@ export class FallenKnightEntity extends Phaser.Physics.Arcade.Sprite {
     if (ctx.isPlayerInSafeZone || ctx.isPlayerHiding) {
       if (this.knightState !== 'pray') {
         const distToSpawn = Phaser.Math.Distance.Between(this.x, this.y, this.spawnX, this.spawnY);
-        if (distToSpawn > 15) {
-          const angle = Phaser.Math.Angle.Between(this.x, this.y, this.spawnX, this.spawnY);
-          this.setVelocity(Math.cos(angle) * 45, Math.sin(angle) * 45);
+        if (distToSpawn > 16) {
+          this.knightState = 'return';
+          steerAroundObstacles(this, this.navTracker, this.spawnX, this.spawnY, 48, delta);
           this.setFlipX(this.spawnX < this.x);
           this.play('fallen_knight_run', true);
         } else {
           this.setVelocity(0, 0);
+          this.clearTint();
           this.knightState = 'pray';
           this.play('fallen_knight_pray', true);
         }
@@ -226,14 +230,25 @@ export class FallenKnightEntity extends Phaser.Physics.Arcade.Sprite {
     }
 
     switch (this.knightState) {
-      case 'pray': {
-        // V1.5 - BƯỚC V15-08 & V15-58B: Nghịch lý ánh sáng [F] - Khi vòng sáng BẬT: tăng +30% bán kính phát hiện
+      case 'pray':
+      case 'return': {
         const baseDetect = isNight ? 180 : 130;
         const detectRange = ctx.isLanternLit ? Math.round(baseDetect * 1.6) : baseDetect;
         if (distToPlayer <= detectRange) {
           this.knightState = 'chase';
           AudioManager.getInstance().playArmorClank();
           this.play('fallen_knight_run', true);
+        } else if (this.knightState === 'return') {
+          const distToSpawn = Phaser.Math.Distance.Between(this.x, this.y, this.spawnX, this.spawnY);
+          if (distToSpawn > 16) {
+            steerAroundObstacles(this, this.navTracker, this.spawnX, this.spawnY, 48, delta);
+            this.setFlipX(this.spawnX < this.x);
+            this.play('fallen_knight_run', true);
+          } else {
+            this.setVelocity(0, 0);
+            this.knightState = 'pray';
+            this.play('fallen_knight_pray', true);
+          }
         }
         break;
       }
@@ -241,23 +256,32 @@ export class FallenKnightEntity extends Phaser.Physics.Arcade.Sprite {
       case 'chase': {
         this.setFlipX(ctx.playerX < this.x);
         if (distToPlayer <= 36 && this.attackCooldown <= 0) {
-          // Bắt đầu chuỗi vung kiếm chém
+          // M3: Windup telegraph 260ms trước nhát chém để người chơi kịp Parry [V] hoặc Roll [Z]
+          this.knightState = 'telegraph';
+          this.stateTimer = 260;
+          this.setVelocity(0, 0);
+          this.setTint(0xffaa44);
+          this.play('fallen_knight_idle', true);
+        } else if (distToPlayer > 300) {
+          // Mất dấu mục tiêu -> rút về điểm canh gác gốc
+          this.knightState = 'return';
+        } else {
+          steerAroundObstacles(this, this.navTracker, ctx.playerX, ctx.playerY, 68, delta);
+          this.play('fallen_knight_run', true);
+        }
+        break;
+      }
+
+      case 'telegraph': {
+        this.stateTimer -= delta;
+        if (this.stateTimer <= 0) {
+          this.clearTint();
           this.knightState = 'attack';
           this.hasHitPlayerInCurrentAttack = false;
-          this.stateTimer = 650;
+          this.stateTimer = 580;
           this.setVelocity(0, 0);
           AudioManager.getInstance().playKnightSwordSlash();
           this.play('fallen_knight_attack', true);
-        } else if (distToPlayer > 300) {
-          // Mất dấu mục tiêu, quay về cầu nguyện
-          this.knightState = 'pray';
-          this.setVelocity(0, 0);
-          this.play('fallen_knight_pray', true);
-        } else {
-          const angle = Phaser.Math.Angle.Between(this.x, this.y, ctx.playerX, ctx.playerY);
-          const chaseSpeed = 68;
-          this.setVelocity(Math.cos(angle) * chaseSpeed, Math.sin(angle) * chaseSpeed);
-          this.play('fallen_knight_run', true);
         }
         break;
       }
@@ -555,7 +579,9 @@ export class DreadHorsemanEntity extends Phaser.Physics.Arcade.Sprite {
       case 'charge': {
         this.stateTimer -= delta;
         this.setVelocity(this.chargeVelX, 0);
-        if (this.stateTimer <= 0) {
+        const hBody = this.body as Phaser.Physics.Arcade.Body | undefined;
+        const hitWall = Boolean(hBody && ((this.chargeVelX < 0 && hBody.blocked.left) || (this.chargeVelX > 0 && hBody.blocked.right)));
+        if (this.stateTimer <= 0 || hitWall) {
           // Kết thúc cú phóng, vào trạng thái khựng lại hồi sức
           // V1.5 - BƯỚC V15-08: Giảm 25% thời gian nghỉ giữa các đòn phóng ban đêm (2800ms -> 2100ms)
           this.horseState = 'cooldown';
@@ -589,9 +615,10 @@ export class DreadHorsemanEntity extends Phaser.Physics.Arcade.Sprite {
   }
 
   private updatePatrol(isNight: boolean = false): void {
-    if (this.x <= this.minX) {
+    const hBody = this.body as Phaser.Physics.Arcade.Body | undefined;
+    if (this.x <= this.minX || (hBody && hBody.blocked.left)) {
       this.patrolDir = 1;
-    } else if (this.x >= this.maxX) {
+    } else if (this.x >= this.maxX || (hBody && hBody.blocked.right)) {
       this.patrolDir = -1;
     }
     // V1.5 - BƯỚC V15-08: Tăng tần suất và tốc độ tuần tra dọc các tuyến đường ban đêm (42 -> 62 px/s)
@@ -686,11 +713,17 @@ export class HoodedKnightBoss extends Phaser.Physics.Arcade.Sprite {
 
   private stateTimer: number = 0;
   private attackCooldown: number = 2400;
+  private spawnX: number;
+  private spawnY: number;
+  private navTracker: SteeringTracker;
   private footShadowGfx: Phaser.GameObjects.Graphics | null = null;
   private darkAuraGfx: Phaser.GameObjects.Graphics | null = null;
 
   constructor(scene: Phaser.Scene, x: number, y: number) {
     super(scene, x, y, SPRITE_HOODED_KNIGHT);
+    this.spawnX = x;
+    this.spawnY = y;
+    this.navTracker = createSteeringTracker(x, y);
 
     scene.add.existing(this);
     scene.physics.add.existing(this);
@@ -815,10 +848,17 @@ export class HoodedKnightBoss extends Phaser.Physics.Arcade.Sprite {
       PlayerState.getInstance().observeCreature('hooded_knight');
     }
 
-    // Tôn trọng Safe Zone tuyệt đối
+    // Tôn trọng Safe Zone tuyệt đối -> rút về bệ thờ gốc
     if (ctx.isPlayerInSafeZone || ctx.isPlayerHiding) {
-      this.bossState = 'idle';
-      this.setVelocity(0, 0);
+      const distSpawn = Phaser.Math.Distance.Between(this.x, this.y, this.spawnX, this.spawnY);
+      if (distSpawn > 18) {
+        this.bossState = 'walk';
+        steerAroundObstacles(this, this.navTracker, this.spawnX, this.spawnY, 44, delta);
+        this.setFlipX(this.spawnX < this.x);
+      } else {
+        this.bossState = 'idle';
+        this.setVelocity(0, 0);
+      }
       this.play('hooded_knight_idle', true);
       return;
     }
@@ -879,14 +919,20 @@ export class HoodedKnightBoss extends Phaser.Physics.Arcade.Sprite {
             radius: 80
           });
         } else if (distToPlayer > 40 && distToPlayer <= 260) {
-          const angle = Phaser.Math.Angle.Between(this.x, this.y, ctx.playerX, ctx.playerY);
           const bossSpeed = isNight ? 65 : 52;
-          this.setVelocity(Math.cos(angle) * bossSpeed, Math.sin(angle) * bossSpeed);
+          steerAroundObstacles(this, this.navTracker, ctx.playerX, ctx.playerY, bossSpeed, delta);
           this.bossState = 'walk';
           this.play('hooded_knight_idle', true);
         } else {
-          this.bossState = 'idle';
-          this.setVelocity(0, 0);
+          const distSpawn = Phaser.Math.Distance.Between(this.x, this.y, this.spawnX, this.spawnY);
+          if (distToPlayer > 280 && distSpawn > 20) {
+            steerAroundObstacles(this, this.navTracker, this.spawnX, this.spawnY, 46, delta);
+            this.bossState = 'walk';
+            this.setFlipX(this.spawnX < this.x);
+          } else {
+            this.bossState = 'idle';
+            this.setVelocity(0, 0);
+          }
           this.play('hooded_knight_idle', true);
         }
         break;

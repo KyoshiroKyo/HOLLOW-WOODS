@@ -2402,8 +2402,7 @@ export class GameScene extends Phaser.Scene {
               }
 
               const pushAngle = Math.atan2(this.player.y - wolf.y, this.player.x - wolf.x);
-              this.player.setPosition(this.player.x + Math.cos(pushAngle) * 45, this.player.y + Math.sin(pushAngle) * 45);
-              this.player.playHurt();
+              this.player.playHurt(Math.cos(pushAngle) * 165, Math.sin(pushAngle) * 165);
             }
           }
         }
@@ -2436,8 +2435,7 @@ export class GameScene extends Phaser.Scene {
             this.cameraSystem.shake(350, 0.02);
             this.cameraSystem.flash(200, 160, 0, 40);
             const pushAngle = Math.atan2(this.player.y - behemoth.y, this.player.x - behemoth.x);
-            this.player.setPosition(this.player.x + Math.cos(pushAngle) * 60, this.player.y + Math.sin(pushAngle) * 60);
-            this.player.playHurt();
+            this.player.playHurt(Math.cos(pushAngle) * 210, Math.sin(pushAngle) * 210);
             if (this.playerState.stats.health <= 0) {
               this.triggerPlayerDeath('Bị Trùm Bóng Tối Khổng Lồ nghiền nát trong màn đêm...');
               return;
@@ -2480,9 +2478,8 @@ export class GameScene extends Phaser.Scene {
               this.playerState.stats.health = Math.max(0, this.playerState.stats.health - 18);
               this.playerState.stats.composure = Math.max(5, this.playerState.stats.composure - 12);
               this.cameraSystem.shake(260, 0.015);
-              const pushX = dh.x < this.player.x ? 50 : -50;
-              this.player.setPosition(this.player.x + pushX, this.player.y);
-              this.player.playHurt();
+              const pushDir = dh.x < this.player.x ? 1 : -1;
+              this.player.playHurt(pushDir * 190, 0);
               if (this.playerState.stats.health <= 0) {
                 this.triggerPlayerDeath('Bị vó ngựa Kỵ Binh Hắc Ám nghiền nát trên đường mòn...');
                 return;
