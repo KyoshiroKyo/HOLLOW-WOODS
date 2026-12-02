@@ -1809,11 +1809,19 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     return this._isRolling;
   }
 
+  private cancelAutoWeaponToggleIfBusy(): void {
+    if (this._isTogglingWeapon) {
+      this.clearDefenseTimer();
+      this._isTogglingWeapon = false;
+    }
+  }
+
   /**
    * Đòn đánh nhanh (Light Attack) — Chuột trái / Space
    * Tiêu hao 8 Thể Lực, cooldown 0.35s
    */
   public attack(): boolean {
+    this.cancelAutoWeaponToggleIfBusy();
     if (this.isActionLocked()) return false;
 
     const equipSys = EquipmentSystem.getInstance();
@@ -1847,6 +1855,7 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
    * Tiêu hao 20 Thể Lực, cooldown 1.2s, phá poise Hiệp Sĩ Sa Ngã
    */
   public heavyAttack(): boolean {
+    this.cancelAutoWeaponToggleIfBusy();
     if (this.isActionLocked()) return false;
 
     const equipSys = EquipmentSystem.getInstance();
@@ -2003,6 +2012,7 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
    * AoE knockback + stun, tiêu hao 35 Thể Lực, cooldown 5.0s
    */
   public weaponArt(): boolean {
+    this.cancelAutoWeaponToggleIfBusy();
     if (this.isActionLocked()) return false;
 
     const equipSys = EquipmentSystem.getInstance();
@@ -2030,14 +2040,15 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
    * Tiêu hao 12 Thể Lực, cooldown 1.5s, i-frame parry window 0.45s làm choáng quái cận chiến
    */
   public parry(): boolean {
+    this.cancelAutoWeaponToggleIfBusy();
     if (this.isActionLocked()) return false;
 
     const now = Date.now();
-    if (now - this._lastParryTime < 1500) {
+    if (now - this._lastParryTime < 1200) {
       return false;
     }
 
-    const staminaCost = 12;
+    const staminaCost = 10;
     const dev = DeveloperModeManager.getInstance();
     if (!dev.isEnabled || !dev.isInfiniteStamina) {
       if (this.stats.stamina < staminaCost) return false;
@@ -2054,7 +2065,6 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     this.playDefenseOrStance('parry');
     this.endDefenseAfter(450, () => {
       this._isParrying = false;
-      this.safePlayAnim(`wayfarer_parry_miss_${this.facing}`, false);
     });
 
     return true;
@@ -2067,25 +2077,32 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     if (!this._isParrying) return;
     this.clearDefenseTimer();
     this._isParrying = false;
+    this._isInvulnerable = true;
     this._actionLockTimestamp = 0;
     this.clearTint();
+    // Thưởng Thể Lực & khung bất tử ngắn sau phản đòn chuẩn xác
+    this.stats.stamina = Math.min(this.stats.maxStamina, this.stats.stamina + 15);
+    this.scene.time.delayedCall(350, () => {
+      if (this.active && !this._isRolling) this._isInvulnerable = false;
+    });
     this.emit('parry_success', { x: this.x, y: this.y, facing: this.facing });
     if (!this.playDefenseClip('parry_success')) this.playIdleAnim();
   }
 
   /**
-   * Lăn Né (Roll) — Phím Ctrl / Z
-   * Tiêu hao 18 Thể Lực, cooldown 0.9s, i-frame 0.35s né 100% sát thương
+   * Lăn Né (Roll) — Phím Ctrl / Z (hỗ trợ 8 hướng từ phím đang giữ)
+   * Tiêu hao 16 Thể Lực, cooldown 0.75s, i-frame 0.35s né 100% sát thương
    */
   public roll(): boolean {
+    this.cancelAutoWeaponToggleIfBusy();
     if (this.isActionLocked()) return false;
 
     const now = Date.now();
-    if (now - this._lastRollTime < 900) {
+    if (now - this._lastRollTime < 750) {
       return false;
     }
 
-    const staminaCost = 18;
+    const staminaCost = 16;
     const dev = DeveloperModeManager.getInstance();
     if (!dev.isEnabled || !dev.isInfiniteStamina) {
       if (this.stats.stamina < staminaCost) return false;
@@ -2098,17 +2115,40 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     this.stats.isSprinting = false;
     this._actionLockTimestamp = 0;
 
-    // Lướt nhanh theo hướng đang nhìn
-    const body = this.body as Phaser.Physics.Arcade.Body;
-    const rollSpeed = 220;
-    let vx = 0, vy = 0;
-    switch (this.facing) {
-      case 'left': vx = -rollSpeed; break;
-      case 'right': vx = rollSpeed; break;
-      case 'up': vy = -rollSpeed; break;
-      case 'down': vy = rollSpeed; break;
+    // Lướt 8 hướng mượt mà theo phím đang giữ (hoặc theo hướng nhìn nếu đứng yên)
+    let rx = 0, ry = 0;
+    const left = this.isPhysicalCodeDown('KeyA') || this.isPhysicalCodeDown('ArrowLeft') || Boolean(this.keyA?.isDown) || Boolean(this.cursors?.left?.isDown);
+    const right = this.isPhysicalCodeDown('KeyD') || this.isPhysicalCodeDown('ArrowRight') || Boolean(this.keyD?.isDown) || Boolean(this.cursors?.right?.isDown);
+    const up = this.isPhysicalCodeDown('KeyW') || this.isPhysicalCodeDown('ArrowUp') || Boolean(this.keyW?.isDown) || Boolean(this.cursors?.up?.isDown);
+    const down = this.isPhysicalCodeDown('KeyS') || this.isPhysicalCodeDown('ArrowDown') || Boolean(this.keyS?.isDown) || Boolean(this.cursors?.down?.isDown);
+    if (left) rx -= 1;
+    if (right) rx += 1;
+    if (up) ry -= 1;
+    if (down) ry += 1;
+
+    if (rx === 0 && ry === 0) {
+      switch (this.facing) {
+        case 'left': rx = -1; break;
+        case 'right': rx = 1; break;
+        case 'up': ry = -1; break;
+        case 'down': ry = 1; break;
+      }
+    } else {
+      const isCurrentFacingMatchesRoll =
+        (this.facing === 'left' && rx < 0) ||
+        (this.facing === 'right' && rx > 0) ||
+        (this.facing === 'up' && ry < 0) ||
+        (this.facing === 'down' && ry > 0);
+      if (!isCurrentFacingMatchesRoll) {
+        if (Math.abs(rx) >= Math.abs(ry)) this.facing = rx < 0 ? 'left' : 'right';
+        else this.facing = ry < 0 ? 'up' : 'down';
+      }
     }
-    body.setVelocity(vx, vy);
+
+    const body = this.body as Phaser.Physics.Arcade.Body;
+    const rollSpeed = 225;
+    const norm = rx !== 0 && ry !== 0 ? Math.SQRT1_2 : 1;
+    body.setVelocity(rx * norm * rollSpeed, ry * norm * rollSpeed);
 
     this.playDefenseOrStance(this._isWeaponDrawn ? 'roll' : 'unarmed_roll');
     this.endDefenseAfter(350, () => {
@@ -2123,20 +2163,26 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
   /**
    * Rút hoặc tra kiếm — Phím X hoặc tự động theo vùng
    */
-  public toggleWeapon(forceState?: boolean): boolean {
+  public toggleWeapon(forceState?: boolean, passiveAuto: boolean = false): boolean {
     if (this.isActionLocked() && !this._isTogglingWeapon) return false;
 
     const target = forceState !== undefined ? forceState : !this._isWeaponDrawn;
     if (target === this._isWeaponDrawn) return false;
 
     this._isWeaponDrawn = target;
-    this._isTogglingWeapon = true;
     this.stats.isSprinting = false;
     this._actionLockTimestamp = 0;
+
+    if (passiveAuto && this.hasMovementInput()) {
+      // M2: Chuyển tư thế thụ động ở ngưỡng vùng an toàn không khựng bước chạy của người chơi
+      return true;
+    }
+
+    this._isTogglingWeapon = true;
     (this.body as Phaser.Physics.Arcade.Body).setVelocity(0, 0);
 
     this.playDefenseOrStance(target ? 'weapon_on' : 'weapon_off');
-    this.endDefenseAfter(400, () => { this._isTogglingWeapon = false; });
+    this.endDefenseAfter(360, () => { this._isTogglingWeapon = false; });
 
     return true;
   }
@@ -2151,9 +2197,9 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     const isSafe = zoneId === 'bellhollow' || zoneId === 'sanctuary_farm' || distToBonfire <= 160;
 
     if (isSafe && this._isWeaponDrawn) {
-      this.toggleWeapon(false);
+      this.toggleWeapon(false, true);
     } else if (!isSafe && !this._isWeaponDrawn) {
-      this.toggleWeapon(true);
+      this.toggleWeapon(true, true);
     }
   }
 

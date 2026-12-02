@@ -475,21 +475,35 @@ export class GameScene extends Phaser.Scene {
       this.handlePlayerAttackHitbox(hitbox);
     });
 
-    // V152-05: Lắng nghe sự kiện Parry thành công từ nhân vật
+    // V152-05 / M2: Lắng nghe sự kiện Parry thành công từ nhân vật (phản đòn toàn diện cận chiến)
     this.player.on('parry_success', (data: { x: number; y: number; facing: string }) => {
       this.createHitSpark(data.x, data.y);
       this.audioManager.playArmorClank();
       this.audioManager.playRunestoneResonance();
+      this.cameraSystem?.shake(110, 0.004);
       if (this.uiScene) {
-        this.uiScene.showPopupMessage('🛡️ PHẢN ĐÒN HOÀN HẢO! Làm choáng kẻ địch cận chiến!');
+        this.uiScene.showPopupMessage('🛡️ PHẢN ĐÒN HOÀN HẢO! (+15 Thể Lực) Làm choáng kẻ địch cận chiến!');
       }
       if (this.wildlifeSystem) {
-        const fallenKnights = this.wildlifeSystem.getFallenKnights();
-        for (const fk of fallenKnights) {
-          if (fk.active && !fk.isDefeated && Math.hypot(fk.x - data.x, fk.y - data.y) < 90) {
+        for (const fk of this.wildlifeSystem.getFallenKnights()) {
+          if (fk.active && !fk.isDefeated && Math.hypot(fk.x - data.x, fk.y - data.y) < 95) {
             fk.takeDamage(2, this.player.x, this.player.y);
             if (typeof (fk as any).stagger === 'function') (fk as any).stagger(2000);
           }
+        }
+        for (const wolf of this.wildlifeSystem.getSkullWolves()) {
+          if (wolf.active && !wolf.isDefeated && wolf.wolfState !== 'dissolve' && Math.hypot(wolf.x - data.x, wolf.y - data.y) < 95) {
+            wolf.takeDamage(2, this.player.x, this.player.y);
+          }
+        }
+        for (const dh of this.wildlifeSystem.getDreadHorsemen()) {
+          if (dh.active && !dh.isDefeated && dh.horseState !== 'death' && Math.hypot(dh.x - data.x, dh.y - data.y) < 105) {
+            dh.takeDamage(2, this.player.x, this.player.y);
+          }
+        }
+        const hooded = this.wildlifeSystem.getHoodedKnight();
+        if (hooded && hooded.active && !hooded.isDefeated && Math.hypot(hooded.x - data.x, hooded.y - data.y) < 110) {
+          hooded.takeDamage(3);
         }
       }
     });
@@ -2917,8 +2931,13 @@ export class GameScene extends Phaser.Scene {
     damageMultiplier?: number;
   }): void {
     const weaponDef = hitbox.weapon || EquipmentSystem.getInstance().getActiveWeaponDef();
+    const baseDmg = weaponDef.damage || 1;
+    const atkMult = hitbox.damageMultiplier ?? (hitbox.isWeaponArt ? 2.8 : hitbox.isHeavy ? 2.2 : 1.0);
+    const scaledDmg = Math.max(1, Math.round(baseDmg * atkMult));
     const noiseRad = weaponDef.noiseRadius || 120;
     const soundVol = noiseRad / 120;
+    let didHitAny = false;
+    this.createSlashArc(hitbox);
 
     // 1. V1.4 - P8-03: Mọi cú vung vũ khí đều phát ra sóng âm bán kính 120px báo động The Listener ở gần
     this.emitNoiseWave(hitbox.playerX, hitbox.playerY, soundVol);
@@ -2968,6 +2987,7 @@ export class GameScene extends Phaser.Scene {
           }
 
           const staggerDur = weaponDef.staggerDuration;
+          didHitAny = true;
           this.listenerMonster.triggerAttackCooldown(staggerDur + 800);
 
           this.time.delayedCall(staggerDur, () => {
@@ -3013,7 +3033,8 @@ export class GameScene extends Phaser.Scene {
           if (distPillar <= hitbox.radius + 40) {
             this.createHitSpark(hitbox.x, hitbox.y);
             this.audioManager.playInteract();
-            const dmg = weaponDef.damage || 12;
+            const dmg = scaledDmg;
+            didHitAny = true;
             pillar.hp = Math.max(0, pillar.hp - dmg);
 
             // Rung giật nhẹ trụ khi trúng đòn
@@ -3052,7 +3073,8 @@ export class GameScene extends Phaser.Scene {
         const allPillarsShattered = this.runePillarTargets.length > 0 && this.runePillarTargets.every(p => p.isShattered);
         if (this.mireWardenBoss.isShieldBroken || allPillarsShattered) {
           // V15-46: Boss đã vỡ khiên: nhận sát thương thực tế từ vũ khí!
-          const dmg = weaponDef.damage || 15;
+          const dmg = scaledDmg;
+          didHitAny = true;
           const hitOk = this.mireWardenBoss.takeDamage(dmg, hitbox.playerX, hitbox.playerY);
           if (hitOk && this.uiScene) {
             this.uiScene.showPopupMessage(`⚔️ Chém trúng Kẻ Nuốt Tiếng Chuông! (-${dmg} HP, Boss còn ${this.mireWardenBoss.bossHp}/${this.mireWardenBoss.maxBossHp} HP)`);
@@ -3081,7 +3103,8 @@ export class GameScene extends Phaser.Scene {
           const distToWolf = Math.hypot(wolf.x - hitbox.x, wolf.y - hitbox.y);
           if (distToWolf <= hitbox.radius + 28) {
             this.createHitSpark(hitbox.x, hitbox.y);
-            const dmg = weaponDef.damage || 1;
+            const dmg = scaledDmg;
+            didHitAny = true;
             wolf.takeDamage(dmg, hitbox.playerX, hitbox.playerY);
             if (this.uiScene) {
               if (wolf.currentHp <= 0) {
@@ -3103,7 +3126,8 @@ export class GameScene extends Phaser.Scene {
           const distToCrow = Math.hypot(crow.x - hitbox.x, crow.y - hitbox.y);
           if (distToCrow <= hitbox.radius + 24) {
             this.createHitSpark(hitbox.x, hitbox.y);
-            crow.takeDamage(weaponDef.damage || 1);
+            didHitAny = true;
+            crow.takeDamage(scaledDmg);
             if (this.uiScene) {
               this.uiScene.showPopupMessage('⚔ Đánh trúng Quạ Bóng Tối! Tiếng rít vang vọng màn sương!');
             }
@@ -3119,7 +3143,8 @@ export class GameScene extends Phaser.Scene {
         const distToBoss = Math.hypot(behemoth.x - hitbox.x, behemoth.y - hitbox.y);
         if (distToBoss <= hitbox.radius + 45) {
           this.createHitSpark(hitbox.x, hitbox.y);
-          const dmg = weaponDef.damage || 1;
+          const dmg = scaledDmg;
+          didHitAny = true;
           behemoth.takeDamage(dmg);
           if (this.uiScene) {
             if (behemoth.isVulnerable) {
@@ -3142,13 +3167,8 @@ export class GameScene extends Phaser.Scene {
           const distToFk = Math.hypot(fk.x - hitbox.x, fk.y - hitbox.y);
           if (distToFk <= hitbox.radius + 26) {
             this.createHitSpark(hitbox.x, hitbox.y);
-            const baseDmg = weaponDef.damage || 1;
-            let dmg = baseDmg;
-            if (hitbox.isHeavy) {
-              dmg = Math.round(baseDmg * (hitbox.damageMultiplier || 2.2));
-            } else if (hitbox.isWeaponArt) {
-              dmg = Math.round(baseDmg * (hitbox.damageMultiplier || 2.8));
-            }
+            didHitAny = true;
+            const dmg = scaledDmg;
             fk.takeDamage(dmg, this.player.x, this.player.y);
 
             // Phá poise / Stagger nếu là Heavy Attack hoặc Weapon Art
@@ -3184,7 +3204,8 @@ export class GameScene extends Phaser.Scene {
           const distToDh = Math.hypot(dh.x - hitbox.x, dh.y - hitbox.y);
           if (distToDh <= hitbox.radius + 34) {
             this.createHitSpark(hitbox.x, hitbox.y);
-            const dmg = weaponDef.damage || 1;
+            const dmg = scaledDmg;
+            didHitAny = true;
             dh.takeDamage(dmg, this.player.x, this.player.y);
             if (this.uiScene) {
               if (dh.isVulnerable) {
@@ -3207,7 +3228,8 @@ export class GameScene extends Phaser.Scene {
         const distToBoss = Math.hypot(hoodedBoss.x - hitbox.x, hoodedBoss.y - hitbox.y);
         if (distToBoss <= hitbox.radius + 48) {
           this.createHitSpark(hitbox.x, hitbox.y);
-          const dmg = weaponDef.damage || 1;
+          const dmg = scaledDmg;
+          didHitAny = true;
           hoodedBoss.takeDamage(dmg);
           if (this.uiScene) {
             if (hoodedBoss.isVulnerable) {
@@ -3230,7 +3252,8 @@ export class GameScene extends Phaser.Scene {
           const distToBat = Math.hypot(bat.x - hitbox.x, bat.y - hitbox.y);
           if (distToBat <= hitbox.radius + 24) {
             this.createHitSpark(hitbox.x, hitbox.y);
-            bat.takeDamage(weaponDef.damage || 1);
+            didHitAny = true;
+            bat.takeDamage(scaledDmg);
             if (this.uiScene) {
               this.uiScene.showPopupMessage('🦇 Đòn đánh trúng Dơi Sương Mù! Đàn dơi thét lên rồi bay tán loạn!');
             }
@@ -3247,7 +3270,8 @@ export class GameScene extends Phaser.Scene {
           const distToShade = Math.hypot(shade.x - hitbox.x, shade.y - hitbox.y);
           if (distToShade <= hitbox.radius + 24) {
             this.createHitSpark(hitbox.x, hitbox.y);
-            shade.takeDamage(weaponDef.damage || 1);
+            didHitAny = true;
+            shade.takeDamage(scaledDmg);
             if (this.uiScene) {
               this.uiScene.showPopupMessage('✨ Vũ khí xua tan Hồn Ma! Linh hồn bốc hơi vào làn sương!');
             }
@@ -3264,7 +3288,8 @@ export class GameScene extends Phaser.Scene {
           const distToScout = Math.hypot(scout.x - hitbox.x, scout.y - hitbox.y);
           if (distToScout <= hitbox.radius + 26) {
             this.createHitSpark(hitbox.x, hitbox.y);
-            scout.takeDamage(weaponDef.damage || 1);
+            didHitAny = true;
+            scout.takeDamage(scaledDmg);
             if (this.uiScene) {
               this.uiScene.showPopupMessage('🗡 Kẻ Rình Mập Vô Diện trúng đòn, lập tức ném bom khói lẩn mất!');
             }
@@ -3272,19 +3297,57 @@ export class GameScene extends Phaser.Scene {
         }
       }
     }
+
+    if (didHitAny) {
+      this.audioManager.playArmorClank();
+      this.cameraSystem?.shake(
+        hitbox.isWeaponArt ? 140 : hitbox.isHeavy ? 95 : 55,
+        hitbox.isWeaponArt ? 0.005 : hitbox.isHeavy ? 0.003 : 0.0018
+      );
+    }
+  }
+
+  private createSlashArc(hitbox: { x: number; y: number; facing: string; playerX: number; playerY: number; isHeavy?: boolean; isWeaponArt?: boolean }): void {
+    const color = hitbox.isWeaponArt ? 0xf5b041 : hitbox.isHeavy ? 0xf39c12 : 0xe8dfc8;
+    const radius = hitbox.isWeaponArt ? 74 : hitbox.isHeavy ? 34 : 26;
+    const cx = hitbox.isWeaponArt ? hitbox.playerX : hitbox.x;
+    const cy = hitbox.isWeaponArt ? hitbox.playerY - 14 : hitbox.y - 14;
+    const g = this.add.graphics({ x: cx, y: cy });
+    g.setDepth(9998);
+    g.lineStyle(hitbox.isWeaponArt ? 3 : 2, color, 0.72);
+    if (hitbox.isWeaponArt) {
+      g.strokeCircle(0, 0, radius * 0.75);
+    } else {
+      let startAng = -0.8;
+      let endAng = 0.8;
+      if (hitbox.facing === 'left') { startAng = Math.PI - 0.85; endAng = Math.PI + 0.85; }
+      else if (hitbox.facing === 'up') { startAng = -Math.PI / 2 - 0.85; endAng = -Math.PI / 2 + 0.85; }
+      else if (hitbox.facing === 'down') { startAng = Math.PI / 2 - 0.85; endAng = Math.PI / 2 + 0.85; }
+      g.beginPath();
+      g.arc(0, 0, radius, startAng, endAng, false);
+      g.strokePath();
+    }
+    this.tweens.add({
+      targets: g,
+      alpha: 0,
+      scaleX: 1.25,
+      scaleY: 1.25,
+      duration: hitbox.isWeaponArt ? 240 : 150,
+      onComplete: () => g.destroy()
+    });
   }
 
   private createHitSpark(x: number, y: number): void {
-    const spark = this.add.graphics();
+    const spark = this.add.graphics({ x, y });
     spark.setDepth(9999);
     spark.fillStyle(0xffffff, 1);
-    spark.fillCircle(x, y, 4);
+    spark.fillCircle(0, 0, 4);
     spark.lineStyle(2, 0xffd700, 1);
     spark.beginPath();
-    spark.moveTo(x - 14, y); spark.lineTo(x + 14, y);
-    spark.moveTo(x, y - 14); spark.lineTo(x, y + 14);
-    spark.moveTo(x - 10, y - 10); spark.lineTo(x + 10, y + 10);
-    spark.moveTo(x - 10, y + 10); spark.lineTo(x + 10, y - 10);
+    spark.moveTo(-14, 0); spark.lineTo(14, 0);
+    spark.moveTo(0, -14); spark.lineTo(0, 14);
+    spark.moveTo(-10, -10); spark.lineTo(10, 10);
+    spark.moveTo(-10, 10); spark.lineTo(10, -10);
     spark.strokePath();
 
     this.tweens.add({
@@ -3292,7 +3355,7 @@ export class GameScene extends Phaser.Scene {
       alpha: 0,
       scaleX: 1.8,
       scaleY: 1.8,
-      duration: 250,
+      duration: 240,
       ease: 'Quad.easeOut',
       onComplete: () => spark.destroy(),
       onStop: () => spark.destroy()
