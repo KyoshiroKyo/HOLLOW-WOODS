@@ -9,8 +9,7 @@ import {
   SCENE_PRELOAD, 
   SCENE_MAIN_MENU, 
   SATYR_PORTRAIT_KEY, 
-  BLACK_KNIGHT_ARMED_IDLE_KEY,
-  BLACK_KNIGHT_MOVEMENT_KEY,
+  MELIODAS_LOCOMOTION_KEY,
   BLACK_KNIGHT_CORE_COMBAT_KEY,
   BLACK_KNIGHT_DEFENSE_KEY,
   BLACK_KNIGHT_EXTENDED_SKILLS_KEY,
@@ -493,14 +492,9 @@ export class PreloadScene extends Phaser.Scene {
     });
 
     this.load.atlas(
-      BLACK_KNIGHT_ARMED_IDLE_KEY,
-      'assets/characters/black_knight/black_knight_armed_idle.png',
-      'assets/characters/black_knight/black_knight_armed_idle.json'
-    );
-    this.load.atlas(
-      BLACK_KNIGHT_MOVEMENT_KEY,
-      'assets/characters/black_knight/black_knight_movement.png',
-      'assets/characters/black_knight/black_knight_movement.json'
+      MELIODAS_LOCOMOTION_KEY,
+      'assets/characters/black_knight/meliodas_locomotion.png',
+      'assets/characters/black_knight/meliodas_locomotion.json'
     );
     this.load.atlas(
       BLACK_KNIGHT_CORE_COMBAT_KEY,
@@ -947,8 +941,7 @@ export class PreloadScene extends Phaser.Scene {
     // BUG-025 & BUG-059: Thiết lập NEAREST Filter cho Item Icons & toàn bộ Black Knight V2 atlases chống nội suy làm nhòe pixel
     const nearestTextureKeys = [
       ATLAS_ITEM_ICONS_KEY,
-      BLACK_KNIGHT_ARMED_IDLE_KEY,
-      BLACK_KNIGHT_MOVEMENT_KEY,
+      MELIODAS_LOCOMOTION_KEY,
       BLACK_KNIGHT_CORE_COMBAT_KEY,
       BLACK_KNIGHT_DEFENSE_KEY,
       BLACK_KNIGHT_EXTENDED_SKILLS_KEY,

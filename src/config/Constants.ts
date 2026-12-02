@@ -39,8 +39,9 @@ export const SATYR_ROWS = 4;
 // The Mossbound Wayfarer (Protagonist V1.2 & V1.5.2) Sprite Sheet & Portrait Keys
 // Apply verified artist-based atlases to the animation groups that have all four directions.
 export const WAYFARER_USE_PURE_ARTIST_SPRITES = true;
-export const BLACK_KNIGHT_ARMED_IDLE_KEY = 'black_knight_armed_idle';
-export const BLACK_KNIGHT_MOVEMENT_KEY = 'black_knight_movement';
+export const MELIODAS_LOCOMOTION_KEY = 'meliodas_locomotion';
+export const BLACK_KNIGHT_ARMED_IDLE_KEY = MELIODAS_LOCOMOTION_KEY;
+export const BLACK_KNIGHT_MOVEMENT_KEY = MELIODAS_LOCOMOTION_KEY;
 export const BLACK_KNIGHT_CORE_COMBAT_KEY = 'black_knight_core_combat';
 export const BLACK_KNIGHT_DEFENSE_KEY = 'black_knight_defense';
 export const BLACK_KNIGHT_EXTENDED_SKILLS_KEY = 'black_knight_extended_skills';

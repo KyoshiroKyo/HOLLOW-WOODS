@@ -1,7 +1,6 @@
 import * as Phaser from 'phaser';
 import {
-  BLACK_KNIGHT_ARMED_IDLE_KEY,
-  BLACK_KNIGHT_MOVEMENT_KEY,
+  MELIODAS_LOCOMOTION_KEY,
   BLACK_KNIGHT_CORE_COMBAT_KEY,
   BLACK_KNIGHT_DEFENSE_KEY,
   BLACK_KNIGHT_EXTENDED_SKILLS_KEY,
@@ -14,7 +13,6 @@ import {
 import conversionClips from './BlackKnightConversion.json';
 
 const DIRECTIONS = ['down', 'up', 'left', 'right'] as const;
-const ARMED_IDLE_FRAMES_PER_DIRECTION = 6;
 const ARMED_IDLE_FRAME_MS = 160; // HW-TASK-3: 160ms (~6.25 FPS) for natural idle bobbing
 
 export const CORE_COMBAT_FRAMES = 6;
@@ -65,11 +63,12 @@ interface ArtistAction {
 }
 
 const MOVEMENT_CLIPS: Readonly<Record<string, Clip>> = {
-  walk: { prefix: 'armed_walk', frameMs: 170 },
-  run: { prefix: 'armed_run', frameMs: 140 },
-  unarmed_idle: { frameMs: 160 }, // HW-TASK-3: 160ms (~6.25 FPS) matching armed idle
-  unarmed_walk: { frameMs: 170 },
-  unarmed_run: { frameMs: 140 },
+  idle: { prefix: 'armed_idle', frameMs: ARMED_IDLE_FRAME_MS },
+  walk: { prefix: 'armed_walk', frameMs: 155 },
+  run: { prefix: 'armed_run', frameMs: 110 },
+  unarmed_idle: { frameMs: ARMED_IDLE_FRAME_MS },
+  unarmed_walk: { frameMs: 155 },
+  unarmed_run: { frameMs: 110 },
 };
 
 const COMPATIBILITY_ACTIONS = {
@@ -96,14 +95,7 @@ export function registerWayfarerAnimations(anims: Phaser.Animations.AnimationMan
     }
   };
 
-  const armedIdle = DIRECTIONS.map(dir => anims.generateFrameNames(
-    dir === 'right' ? BLACK_KNIGHT_MOVEMENT_KEY : BLACK_KNIGHT_ARMED_IDLE_KEY,
-    { prefix: `armed_idle_${dir}_`, end: ARMED_IDLE_FRAMES_PER_DIRECTION - 1 }
-  ));
-  if (armedIdle.every(frames => frames.length === ARMED_IDLE_FRAMES_PER_DIRECTION)) {
-    actions.set('idle', { frames: armedIdle, frameMs: ARMED_IDLE_FRAME_MS, repeat: -1 });
-  }
-  collect(BLACK_KNIGHT_MOVEMENT_KEY, MOVEMENT_CLIPS, -1);
+  collect(MELIODAS_LOCOMOTION_KEY, MOVEMENT_CLIPS, -1);
   collect(BLACK_KNIGHT_CORE_COMBAT_KEY, CORE_COMBAT_CLIPS);
   collect(BLACK_KNIGHT_DEFENSE_KEY, DEFENSE_CLIPS);
   collect(BLACK_KNIGHT_DEFENSE_KEY, conversionClips.references);
@@ -113,13 +105,6 @@ export function registerWayfarerAnimations(anims: Phaser.Animations.AnimationMan
   collect(BLACK_KNIGHT_CONVERSION_COMBAT_KEY, conversionClips.combat);
   collect(BLACK_KNIGHT_CONVERSION_STATES_KEY, conversionClips.states);
   collect(BLACK_KNIGHT_CONVERSION_MOTION_KEY, conversionClips.motion);
-  for (const [action, sequence] of [
-    ['run', 'armed_run_sequence'], ['unarmed_run', 'unarmed_run_sequence'],
-  ]) {
-    const clip = actions.get(sequence);
-    // Preserve the 840 ms running cycle while showing all 12 source phases.
-    if (clip) actions.set(action, { ...clip, repeat: -1 });
-  }
   for (const [alias, action] of Object.entries(COMPATIBILITY_ACTIONS)) {
     const clip = actions.get(action);
     if (clip) actions.set(alias, clip);
@@ -127,7 +112,7 @@ export function registerWayfarerAnimations(anims: Phaser.Animations.AnimationMan
 
   for (const [action, clip] of actions) {
     for (const [row, dir] of DIRECTIONS.entries()) {
-      for (const prefix of ['wayfarer', 'satyr']) {
+      for (const prefix of ['wayfarer', 'satyr', 'meliodas']) {
         const base = `${prefix}_${action}`;
         const isMovement = ['idle', 'walk', 'run', 'unarmed_walk', 'unarmed_run'].includes(action);
         const keys = row === 0 && !isMovement ? [base, `${base}_${dir}`] : [`${base}_${dir}`];

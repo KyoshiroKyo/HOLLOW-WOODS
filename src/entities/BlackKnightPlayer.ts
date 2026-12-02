@@ -2,9 +2,8 @@ import * as Phaser from 'phaser';
 import { CORE_COMBAT_CLIPS, CORE_COMBAT_FRAMES, EXTENDED_SKILL_CLIPS, type CoreCombatAction, type DefenseAction } from '../animation/BlackKnightAnimations';
 import { DeveloperModeManager } from '../debug/DeveloperModeManager';
 import { 
-  BLACK_KNIGHT_MOVEMENT_KEY,
+  MELIODAS_LOCOMOTION_KEY,
   BLACK_KNIGHT_CONVERSION_MOTION_KEY,
-  BLACK_KNIGHT_ARMED_IDLE_KEY,
   BLACK_KNIGHT_CORE_COMBAT_KEY,
   BLACK_KNIGHT_DEFENSE_KEY,
   BLACK_KNIGHT_EXTENDED_SKILLS_KEY,
@@ -216,7 +215,7 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
   }
 
   constructor(scene: Phaser.Scene, x: number, y: number) {
-    super(scene, x, y, BLACK_KNIGHT_ARMED_IDLE_KEY, 'armed_idle_down_0');
+    super(scene, x, y, MELIODAS_LOCOMOTION_KEY, 'armed_idle_down_0');
 
     // Thêm sprite vào Scene và bật Arcade Physics
     scene.add.existing(this);
@@ -1546,7 +1545,7 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
 
     const targetAnim = this.scene.anims.get(targetKey);
     const texture = targetAnim?.frames[0]?.textureKey;
-    if (!targetAnim || (texture !== BLACK_KNIGHT_MOVEMENT_KEY && texture !== BLACK_KNIGHT_CONVERSION_MOTION_KEY)) {
+    if (!targetAnim || texture !== MELIODAS_LOCOMOTION_KEY) {
       // Keep physical movement when a clip is missing. An idle pose of the
       // matching weapon state avoids displaying a different character mid-step.
       this.playIdleAnim();
@@ -1558,7 +1557,7 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     const previousFrame = state.currentFrame;
     if (state.isPlaying && previousAnim && previousFrame && /_(walk|run)_/.test(previousAnim.key)) {
       // Phaser play() resets its clock even with startFrame. Transfer the elapsed
-      // cycle time as well as the pose, including between 6-frame Walk and 12-frame Run.
+      // cycle phase cleanly between 6-frame Walk and 6-frame Run cycles.
       let previousCycleMs = 0;
       let previousElapsedMs = Math.min(state.accumulator, state.nextTick);
       for (const frame of previousAnim.frames) {
@@ -1964,7 +1963,7 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
       // apply the existing attack through scene time without a legacy sprite.
       const idle = this.getIdleAnimationKey();
       const texture = idle ? this.scene.anims.get(idle)?.frames[0]?.textureKey : undefined;
-      if (idle && (texture === BLACK_KNIGHT_ARMED_IDLE_KEY || texture === BLACK_KNIGHT_MOVEMENT_KEY)) {
+      if (idle && texture === MELIODAS_LOCOMOTION_KEY) {
         this.play(idle, true);
       }
       endTimer = this.scene.time.delayedCall(duration, () => resolve(false));
