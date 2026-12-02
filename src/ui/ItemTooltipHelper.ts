@@ -53,7 +53,7 @@ export class ItemTooltipHelper {
     eqp_moss_cloak: 'Chế tạo tại Bàn Chế Tạo hoặc phần thưởng kết giao làng Bellhollow',
     eqp_trail_boots: 'Quà tặng quý giá từ Người Canh Cổng Garth sau khi soi chiếu Cột Bia',
     eqp_field_backpack: 'Chế tạo từ Dây Thừng Rừng tại Bàn Chế Tạo [I] (mở rộng túi đồ)',
-    eqp_bell_ward_charm: 'Bà Lão Edda ban tặng khi người chơi thức tỉnh ký ức Đại Hồng Chung',
+    eqp_bell_ward_charm: 'Bà Edda ban tặng khi người chơi thức tỉnh ký ức Đại Hồng Chung',
     wpn_walking_staff: 'Vũ khí tự vệ cơ bản ban đầu của người lữ khách',
     wpn_iron_spear: 'Rèn đúc từ Gỗ Khô và Sắt Cổ Ngữ tại Lò Rèn Thợ Rèn Bram',
     wpn_hunting_hatchet: 'Tìm thấy cắm trên khúc gỗ mục tại Xưởng Chuông Bỏ Hoang',

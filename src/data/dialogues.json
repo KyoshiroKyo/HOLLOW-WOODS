@@ -39,7 +39,7 @@
       "opensEastGate": true,
       "lines": [
         "Ta đã bảo mau đến gặp bà Edda tại Tháp Chuông ở quảng trường làng rồi cơ mà!",
-        "Bà lão là người duy nhất nắm giữ Ba Quy Tắc Bằng Máu để sống sót trong khu rừng này!",
+        "Bà Edda là người duy nhất nắm giữ Ba Quy Tắc Bằng Máu để sống sót trong khu rừng này!",
         "Ta sẽ mở Cổng Đông cho ngươi. Hãy ghé Tháp Chuông gặp bà Edda nếu ngươi muốn học Ba Quy Tắc Bằng Máu."
       ]
     },
@@ -213,7 +213,7 @@
       "speaker": "Edda – Người Giữ Chuông",
       "portrait": "portrait_edda",
       "lines": [
-        "(Bà lão Edda ngước nhìn đỉnh Tháp Chuông cổ kính, ánh mắt u hoài xa xăm)...",
+        "(Bà Edda ngước nhìn đỉnh Tháp Chuông cổ kính, ánh mắt u hoài xa xăm)...",
         "Đó là đêm kinh hoàng nhất trong lịch sử Bellhollow... Màn Sương The Veil đen đặc tràn qua hàng rào làng, và những nhánh Mạch Rễ khổng lồ bò ngoằn ngoèo trồi lên bóp nghẹt giếng nước trung tâm.",
         "Dân làng gào khóc trong tuyệt vọng. Trước bờ vực diệt vong, vị Giữ Chuông tiền nhiệm đã trèo lên đỉnh tháp, gióng liên tiếp 7 hồi chuông cực đại vượt quá ngưỡng chịu đựng của khối đồng cổ.",
         "Tiếng ngân vang rền trời đất tạo nên làn sóng xung kích xua tan sương mù và chấn động đẩy lùi Mạch Rễ... Nhưng cái giá phải trả quá đắt: Đại Hồng Chung nứt toác làm đôi, và Lưỡi Chuông Đồng rơi xuống bị dòng bùn đen cuốn sâu vào Đầm Lầy.",
@@ -496,7 +496,7 @@
       "lines": [
         "Chào anh Lữ Khách! Anh vừa từ trong sương mù bước ra thật sao?!",
         "Em là Finn, người chuyển tin tức và chạy việc quanh quảng trường làng Bellhollow.",
-        "Bà lão Edda dặn đừng đi lang thang ra Cổng Đông khi trời tối, sương mù ngoài đó nuốt chửng mọi thanh âm đấy!"
+        "Bà Edda dặn đừng đi lang thang ra Cổng Đông khi trời tối, sương mù ngoài đó nuốt chửng mọi thanh âm đấy!"
       ],
       "choices": [
         {

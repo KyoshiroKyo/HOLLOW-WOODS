@@ -208,7 +208,7 @@
         },
         {
           "id": "t2",
-          "text": "Gặp bà lão Edda dưới chân Tháp Chuông",
+          "text": "Gặp bà Edda dưới chân Tháp Chuông",
           "done": false
         }
       ]
@@ -364,7 +364,7 @@
       "act": 2,
       "category": "side",
       "title": "NHIỆM VỤ PHỤ: KÝ ỨC QUẢ CHUÔNG CŨ",
-      "description": "Thu hồi Khuôn Đúc Chuông Cũ từ Xưởng Chuông và trao đổi với bà lão Edda.",
+      "description": "Thu hồi Khuôn Đúc Chuông Cũ từ Xưởng Chuông và trao đổi với bà Edda.",
       "tasks": [
         {
           "id": "t1",
@@ -373,7 +373,7 @@
         },
         {
           "id": "t2",
-          "text": "Mang khuôn đúc về cho bà lão Edda dưới chân tháp chuông",
+          "text": "Mang khuôn đúc về cho bà Edda dưới chân tháp chuông",
           "done": false
         }
       ]

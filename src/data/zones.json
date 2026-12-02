@@ -189,7 +189,7 @@
         {
           "id": "npc_edda",
           "name": "Edda",
-          "title": "Bà lão giữ chuông",
+          "title": "Người Giữ Chuông",
           "x": 1160,
           "y": 160,
           "dialogueKey": "edda_intro"

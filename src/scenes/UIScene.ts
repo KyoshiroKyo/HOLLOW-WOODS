@@ -323,10 +323,10 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
       this.statCardSprite.setAlpha(0.65);
     }
 
-    const statCardTexKey = this.ensureBakedUITexture('ui_hw_stat_card_bg_v1', 376, 80, (g, pad) => {
-      g.fillStyle(0x140f0c, 0.88);
+    const statCardTexKey = this.ensureBakedUITexture('ui_hw_stat_card_bg_v2', 376, 80, (g, pad) => {
+      g.fillStyle(0x141712, 0.91);
       g.fillRoundedRect(pad, pad, 376, 80, 6);
-      g.lineStyle(1.5, 0x6e5228, 0.85);
+      g.lineStyle(1.5, 0xc8963e, 0.82);
       g.strokeRoundedRect(pad, pad, 376, 80, 6);
       g.lineStyle(1, 0x8c6d3b, 0.35);
       g.strokeRoundedRect(pad + 2, pad + 2, 372, 76, 5);
@@ -458,7 +458,7 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
     const initQuestKey = this.ensureBakedUITexture(`ui_hw_quest_bg_${questBoxW}x86_v1`, questBoxW, 86, (g, pad) => {
       g.fillStyle(0x0e1118, 0.85);
       g.fillRoundedRect(pad, pad, questBoxW, 86, 6);
-      g.lineStyle(1.5, 0x6e5228, 0.85);
+      g.lineStyle(1.5, 0xc8963e, 0.82);
       g.strokeRoundedRect(pad, pad, questBoxW, 86, 6);
       g.lineStyle(1, 0x8a6d3b, 0.3);
       g.strokeRoundedRect(pad + 2, pad + 2, questBoxW - 4, 82, 5);
@@ -2619,7 +2619,7 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
       // Nền bán trong suốt dịu mắt, hòa nhịp với bối cảnh rừng sương
       g.fillStyle(0x0e1118, 0.85);
       g.fillRoundedRect(pad, pad, questBoxW, questBoxH, 6);
-      g.lineStyle(1.5, 0x6e5228, 0.85);
+      g.lineStyle(1.5, 0xc8963e, 0.82);
       g.strokeRoundedRect(pad, pad, questBoxW, questBoxH, 6);
       g.lineStyle(1, 0x8a6d3b, 0.3);
       g.strokeRoundedRect(pad + 2, pad + 2, questBoxW - 4, questBoxH - 4, 5);
@@ -3779,12 +3779,12 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
 
     // Nền hộp thoại giấy da cổ sẫm màu viền đồng cổ kính (V15-25)
     const bg = this.add.graphics();
-    bg.fillStyle(0x140e0a, 0.96);
+    bg.fillStyle(0x141712, 0.96);
     bg.fillRoundedRect(-halfW, -halfH, boxWidth, boxHeight, 8);
     // Viền đồng kép cổ kính
-    bg.lineStyle(2, 0x6e5228, 1);
+    bg.lineStyle(2, 0xc8963e, 0.92);
     bg.strokeRoundedRect(-halfW, -halfH, boxWidth, boxHeight, 8);
-    bg.lineStyle(1, 0x8c6d3b, 0.85);
+    bg.lineStyle(1, 0x464b37, 0.78);
     bg.strokeRoundedRect(-halfW + 3, -halfH + 3, boxWidth - 6, boxHeight - 6, 6);
 
     // 4 Đinh tán đồng tại 4 góc

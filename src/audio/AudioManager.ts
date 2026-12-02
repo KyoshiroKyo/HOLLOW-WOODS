@@ -2692,15 +2692,16 @@ export class AudioManager {
     this.fadeOutSampledChannel('intro_bell');
   }
 
-  public playBronzeBellToll(tail?: { end: number; fadeFrom: number }): void {
+  public playBronzeBellToll(tail?: { end: number; fadeFrom: number; fadeIn?: number; smooth?: boolean }): void {
     if (!this.ctx || this.isMuted || !this.masterGain) return;
-    if (!this.checkCooldown('bronze_bell', 800)) return;
+    if (!this.checkCooldown('bronze_bell', 4000)) return;
     this.resumeAudio();
     this.stopIntroBell();
     this.fadeOutSampledChannel('bell_toll_low');
 
-    // Giới hạn maxPolyphony = 1 để không chồng 2 lượt chuông dài 11.22s mà không cắt file âm thanh gốc
-    if (this.playSampled('bronze_bell', 0.9, 1.0, false, 1, tail)) {
+    // M5: Kiểm soát thời lượng & âm lượng chuông đồng Bellhollow (3.4s ngân vang êm ái, không chói tai)
+    const effectiveTail = tail ?? { end: 3.4, fadeFrom: 1.8, fadeIn: 0.015, smooth: true };
+    if (this.playSampled('bronze_bell', 0.62, 1.0, false, 1, effectiveTail)) {
       return;
     }
 
@@ -2734,13 +2735,13 @@ export class AudioManager {
    */
   public playCrackedBellToll(): void {
     if (!this.ctx || this.isMuted || !this.masterGain || this.isSanctuaryMusicOnly) return;
-    if (!this.checkCooldown('cracked_bell', 1500)) return;
+    if (!this.checkCooldown('cracked_bell', 4500)) return;
     this.resumeAudio();
     this.stopIntroBell();
     this.fadeOutSampledChannel('bronze_bell');
 
-    // Giới hạn maxPolyphony = 1 để không chồng 2 lượt chuông nứt dài 11.22s mà không cắt file âm thanh gốc
-    if (this.playSampled('bell_toll_low', 0.95, 0.85, false, 1)) {
+    // M5: Chuông nứt ngân trầm kiểm soát thời lượng 3.8s & âm lượng 0.68
+    if (this.playSampled('bell_toll_low', 0.68, 0.85, false, 1, { end: 3.8, fadeFrom: 1.9, fadeIn: 0.015, smooth: true })) {
       return;
     }
 
