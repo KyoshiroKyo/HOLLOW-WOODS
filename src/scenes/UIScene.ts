@@ -881,6 +881,7 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
 
       const hasBlockingOverlayModal = (): boolean => Boolean(
         this.isDialogueActive ||
+        this.cinematicPilot?.isActive() ||
         (this.gameOverModal && this.gameOverModal.isOpen) ||
         (this.pauseModal && this.pauseModal.isOpen) ||
         (this.tornPageModal && this.tornPageModal.isOpen) ||
@@ -3060,6 +3061,7 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
 
   public get isAnyModalOpen(): boolean {
     return this.isDialogueActive ||
+      Boolean(this.cinematicPilot?.isActive()) ||
       (!!this.craftingModal && this.craftingModal.isOpen) ||
       (!!this.journalModal && this.journalModal.isOpen) ||
       (!!this.pauseModal && this.pauseModal.isOpen) ||
@@ -3205,6 +3207,7 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
       ...config,
       onComplete: (wasSkipped) => {
         this.cinematicPilot = undefined;
+        this.lastModalCloseTime = Date.now();
         this.setDialogueActive(false);
         config.onComplete?.(wasSkipped);
       },

@@ -1215,6 +1215,7 @@ export class GameScene extends Phaser.Scene {
       (this.craftingModal && this.craftingModal.isOpen) ||
       (this.journalModal && this.journalModal.isOpen) ||
       this.isCinematicPilotActive ||
+      Boolean(this.uiScene?.cinematicPilot?.isActive?.()) ||
       (this.uiScene && this.uiScene.isAnyModalOpen)
     );
   }
@@ -1238,7 +1239,7 @@ export class GameScene extends Phaser.Scene {
     this.act0TutorialDone = true;
     const hearthX = 860;
     const hearthY = 310;
-    this.player.resetAllInputState();
+    this.player.beginCinematicInputShield();
     this.player.setPosition(hearthX - 38, hearthY + 10);
     if (this.player.body) (this.player.body as Phaser.Physics.Arcade.Body).reset(hearthX - 38, hearthY + 10);
     this.player.setVelocity(0, 0);
@@ -1276,7 +1277,8 @@ export class GameScene extends Phaser.Scene {
         }
         cam.zoomTo(2.2, 420, 'Sine.easeOut', true);
         this.cameraSystem.follow(this.player);
-        this.player.resetAllInputState();
+        this.lastModalCloseTime = Date.now();
+        this.player.endCinematicInputShield(650);
         this.player.playIdle();
         this.isCinematicPilotActive = false;
         this.worldBuilder.updateCameraCulling(cam);
@@ -2069,8 +2071,10 @@ export class GameScene extends Phaser.Scene {
       this.farmingSystem.update();
     }
 
-    // Khóa điều khiển nếu Ending đang chạy hoặc UI modal mở
+    // Khóa điều khiển nếu Ending đang chạy, Pilot điện ảnh đang phát, hoặc UI modal mở
+    const isPilotActive = this.isCinematicPilotActive || Boolean(this.uiScene?.cinematicPilot?.isActive?.());
     const isUIBusy =
+      isPilotActive ||
       this.endingSystem.isEndingActive ||
       this.dialogueSystem.isActive ||
       this.craftingModal.isOpen ||
@@ -2165,6 +2169,9 @@ export class GameScene extends Phaser.Scene {
         (this.player.body as Phaser.Physics.Arcade.Body).setVelocity(0, 0);
         this.player.playIdle();
 
+        if (isPilotActive) {
+          this.player.resetAllInputState();
+        } else {
         // V15-44: Xử lý phím toggle giao diện TRƯỚC KHI reset state
         const isPauseReq = this.player.isPauseRequested();
         const isCraftReq = this.player.isCraftingRequested();
@@ -2214,6 +2221,7 @@ export class GameScene extends Phaser.Scene {
         }
 
         this.player.resetAllInputState();
+        }
       }
     }
 
@@ -2236,7 +2244,7 @@ export class GameScene extends Phaser.Scene {
     );
 
     // C4-132-02: Thông báo phản hồi nhẹ nhàng khi người chơi đứng sưởi ấm bên lửa trại hồi phục
-    if (this.survivalSystem.isNearWarmth(this.player.x, this.player.y)) {
+    if (!this.isCinematicPilotActive && this.survivalSystem.isNearWarmth(this.player.x, this.player.y)) {
       const now = Date.now();
       if (!this.lastWarmthFeedbackTime || now - this.lastWarmthFeedbackTime > 12000) {
         this.lastWarmthFeedbackTime = now;

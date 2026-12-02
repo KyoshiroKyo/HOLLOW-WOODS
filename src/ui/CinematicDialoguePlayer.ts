@@ -44,6 +44,7 @@ export class CinematicDialoguePlayer {
   private config: CinematicDialogueConfig;
 
   private rootContainer?: Phaser.GameObjects.Container;
+  private screenBlocker?: Phaser.GameObjects.Zone;
   private topBar?: Phaser.GameObjects.Rectangle;
   private bottomBar?: Phaser.GameObjects.Rectangle;
   private titleGroup?: Phaser.GameObjects.Container;
@@ -134,14 +135,25 @@ export class CinematicDialoguePlayer {
 
     this.rootContainer = this.scene.add.container(0, 0).setDepth(9200);
 
-    // Dải khung điện ảnh thanh mảnh (24px trên / 20px dưới, không che trung tâm bản đồ Bellhollow)
-    this.topBar = this.scene.add.rectangle(w / 2, 12, w, 24, 0x090b09, 0.86);
-    this.bottomBar = this.scene.add.rectangle(w / 2, h - 10, w, 20, 0x090b09, 0.86);
+    // Lớp chặn chuột toàn màn hình ngăn click rơi xuống gameplay (đồng thời click ngoài khung vẫn tiếp tục thoại)
+    this.screenBlocker = this.scene.add
+      .zone(w / 2, h / 2, w, h)
+      .setInteractive({ useHandCursor: false });
+    this.screenBlocker.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
+      pointer.event?.stopPropagation?.();
+      if (pointer.rightButtonDown()) return;
+      this.handleAdvanceInput();
+    });
+    this.rootContainer.add(this.screenBlocker);
+
+    // Dải khung điện ảnh thanh mảnh (30px trên / 24px dưới, ôm trọn góc màn hình không che Bellhollow)
+    this.topBar = this.scene.add.rectangle(w / 2, 15, w, 30, 0x080a08, 0.90);
+    this.bottomBar = this.scene.add.rectangle(w / 2, h - 12, w, 24, 0x080a08, 0.90);
     this.rootContainer.add([this.topBar, this.bottomBar]);
 
     // Nhãn chương mờ dịu ở mép trên
     if (this.config.titleVi) {
-      this.titleGroup = this.scene.add.container(w / 2, 40).setAlpha(0);
+      this.titleGroup = this.scene.add.container(w / 2, 44).setAlpha(0);
       const pill = this.scene.add.graphics();
       pill.fillStyle(0x10130f, 0.72);
       pill.fillRoundedRect(-190, -16, 380, 32, 4);
@@ -231,7 +243,11 @@ export class CinematicDialoguePlayer {
     const hitZone = this.scene.add
       .zone(0, 0, boxW, boxH)
       .setInteractive({ useHandCursor: true });
-    hitZone.on('pointerdown', () => this.handleAdvanceInput());
+    hitZone.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
+      pointer.event?.stopPropagation?.();
+      if (pointer.rightButtonDown()) return;
+      this.handleAdvanceInput();
+    });
 
     this.speakerBadgeGfx = this.scene.add.graphics();
     this.speakerText = HDTextHelper.createText(this.scene, -boxW / 2 + 34, -boxH / 2 - 2, '', {
@@ -331,11 +347,14 @@ export class CinematicDialoguePlayer {
     shadow.fillRoundedRect(-cardW / 2 + 5, -cardH / 2 + 8, cardW, cardH, 8);
 
     const panel = this.scene.add.graphics();
-    panel.fillStyle(0x131612, 0.90);
+    panel.fillStyle(0x151813, 0.92);
     panel.fillRoundedRect(-cardW / 2, -cardH / 2, cardW, cardH, 8);
-    panel.lineStyle(1.8, 0x8c6d3b, 0.92);
+    // Hắt sáng ấm nhẹ phía sau chân dung giúp silhouette giáp sắt & nét vẽ nổi bật trên nền tối
+    panel.fillStyle(pixelArtMode ? 0x221d15 : 0x2c2419, 0.56);
+    panel.fillRoundedRect(-cardW / 2 + 12, -cardH / 2 + 14, cardW - 24, cardH - 28, 6);
+    panel.lineStyle(1.8, 0x9b7a43, 0.95);
     panel.strokeRoundedRect(-cardW / 2, -cardH / 2, cardW, cardH, 8);
-    panel.lineStyle(0.8, 0xc8963e, 0.45);
+    panel.lineStyle(0.9, 0xd8a84e, 0.52);
     panel.strokeRoundedRect(-cardW / 2 + 5, -cardH / 2 + 5, cardW - 10, cardH - 10, 5);
 
     const img = this.scene.add.image(0, 6, portraitKey);
@@ -497,22 +516,22 @@ export class CinematicDialoguePlayer {
     const rightActive = side === 'right';
 
     if (this.leftCard && this.leftImg && this.leftHalo) {
-      const cardAlpha = isStageNote ? 0.90 : leftActive ? 1.0 : 0.86;
-      const imgAlpha = isStageNote ? 0.85 : leftActive ? 1.0 : 0.68;
+      const cardAlpha = isStageNote ? 0.92 : leftActive ? 1.0 : 0.88;
+      const imgAlpha = isStageNote ? 0.88 : leftActive ? 1.0 : 0.82;
       const scale = isStageNote ? 0.99 : leftActive ? 1.03 : 0.97;
       const targetY = isStageNote ? 420 : leftActive ? 410 : 422;
-      this.leftImg.setTint(leftActive || isStageNote ? 0xffffff : 0xbcc0cd);
+      this.leftImg.setTint(leftActive || isStageNote ? 0xffffff : 0xd6d2c8);
       this.scene.tweens.add({ targets: this.leftCard, alpha: cardAlpha, scale, y: targetY, duration: dur, ease: 'Sine.easeOut' });
       this.scene.tweens.add({ targets: this.leftImg, alpha: imgAlpha, duration: dur, ease: 'Sine.easeOut' });
       this.scene.tweens.add({ targets: this.leftHalo, alpha: leftActive ? 1 : 0, duration: dur });
     }
 
     if (this.rightCard && this.rightImg && this.rightHalo) {
-      const cardAlpha = isStageNote ? 0.90 : rightActive ? 1.0 : 0.86;
-      const imgAlpha = isStageNote ? 0.85 : rightActive ? 1.0 : 0.56;
+      const cardAlpha = isStageNote ? 0.92 : rightActive ? 1.0 : 0.88;
+      const imgAlpha = isStageNote ? 0.88 : rightActive ? 1.0 : 0.62;
       const scale = isStageNote ? 0.99 : rightActive ? 1.03 : 0.97;
       const targetY = isStageNote ? 420 : rightActive ? 410 : 422;
-      this.rightImg.setTint(rightActive || isStageNote ? 0xffffff : 0x9aa0ae);
+      this.rightImg.setTint(rightActive || isStageNote ? 0xffffff : 0xa5aab8);
       this.scene.tweens.add({ targets: this.rightCard, alpha: cardAlpha, scale, y: targetY, duration: dur, ease: 'Sine.easeOut' });
       this.scene.tweens.add({ targets: this.rightImg, alpha: imgAlpha, duration: dur, ease: 'Sine.easeOut' });
       this.scene.tweens.add({ targets: this.rightHalo, alpha: rightActive ? 1 : 0, duration: dur });
@@ -569,10 +588,14 @@ export class CinematicDialoguePlayer {
     if (!kb) return;
 
     const onAdvance = (e: KeyboardEvent) => {
+      if (e.repeat) return;
+      e.preventDefault?.();
       e.stopPropagation?.();
       this.handleAdvanceInput();
     };
     const onSkip = (e: KeyboardEvent) => {
+      if (e.repeat) return;
+      e.preventDefault?.();
       e.stopPropagation?.();
       AudioManager.getInstance().playUICancel();
       this.destroy(true);

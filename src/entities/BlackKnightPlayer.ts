@@ -79,6 +79,10 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
   private physicalKeyHeldForOneShot: Set<string> = new Set();
   private pendingOneShotActions: Set<OneShotAction> = new Set();
   private readonly movementHolds = new Map<string, { expiresAt: number; confirmed: boolean }>();
+  private rawHeldPhysicalCodes: Set<string> = new Set();
+  private heldCodesDuringCinematicExit: Set<string> = new Set();
+  private cinematicInputShieldActive: boolean = false;
+  private postCinematicSuppressUntil: number = 0;
   private lastWindowFocusTime: number = 0;
   private lastExhaustPopupTime: number = 0;
   private isComposingInTextInput: boolean = false;
@@ -98,11 +102,15 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
   private readonly boundCompositionEnd = (e: CompositionEvent) => this.handleDOMCompositionEnd(e);
   private readonly boundWindowBlur = () => {
     this.isComposingInTextInput = false;
+    this.rawHeldPhysicalCodes.clear();
+    this.heldCodesDuringCinematicExit.clear();
     this.resetAllInputState();
   };
   private readonly boundWindowFocus = () => {
     this.lastWindowFocusTime = Date.now();
     this.syncTextInputFocusState();
+    this.rawHeldPhysicalCodes.clear();
+    this.heldCodesDuringCinematicExit.clear();
     this.resetAllInputState();
   };
   private readonly boundVisibilityChange = () => {
@@ -118,6 +126,9 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     this.syncTextInputFocusState(event.relatedTarget);
   };
   private readonly boundPointerDown = (pointer: Phaser.Input.Pointer) => {
+    if (this.isCinematicInputBlocked() || this.isPostCinematicSuppressActive()) {
+      return;
+    }
     if (pointer.leftButtonDown()) {
       // C4-132-01: Bỏ qua click chuột khi vừa lấy lại focus trong 350ms đầu
       if (Date.now() - this.lastWindowFocusTime < 350) {
@@ -128,7 +139,7 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
         return;
       }
       const uiScene = this.scene.scene.get('UIScene') as any;
-      if (uiScene && (uiScene.isAnyModalOpen || Date.now() - (uiScene.lastModalCloseTime || 0) < 250)) {
+      if (uiScene && (uiScene.isAnyModalOpen || uiScene.cinematicPilot?.isActive?.() || Date.now() - (uiScene.lastModalCloseTime || 0) < 250)) {
         return;
       }
       const gameScene = this.scene as any;
@@ -146,7 +157,7 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
       if (Date.now() - this.lastWindowFocusTime < 350) return;
       if (pointer.y > 640 || (pointer.x < 340 && pointer.y < 160)) return;
       const uiScene = this.scene.scene.get('UIScene') as any;
-      if (uiScene && (uiScene.isAnyModalOpen || Date.now() - (uiScene.lastModalCloseTime || 0) < 250)) return;
+      if (uiScene && (uiScene.isAnyModalOpen || uiScene.cinematicPilot?.isActive?.() || Date.now() - (uiScene.lastModalCloseTime || 0) < 250)) return;
       const gameScene = this.scene as any;
       if (gameScene && (gameScene.isGameplayInputLocked?.() || Date.now() - (gameScene.lastModalCloseTime || 0) < 250)) return;
       if (gameScene.dialogueSystem && gameScene.dialogueSystem.isActive) return;
@@ -869,6 +880,68 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     }
   }
 
+  public isCinematicInputBlocked(): boolean {
+    if (this.cinematicInputShieldActive) return true;
+    const gameScene = this.scene as any;
+    const uiScene = this.scene?.scene ? (this.scene.scene.get('UIScene') as any) : null;
+    return Boolean(gameScene?.isGameplayInputLocked?.() || uiScene?.cinematicPilot?.isActive?.());
+  }
+
+  public isPostCinematicSuppressActive(): boolean {
+    return Date.now() < this.postCinematicSuppressUntil || this.heldCodesDuringCinematicExit.size > 0;
+  }
+
+  public beginCinematicInputShield(): void {
+    this.cinematicInputShieldActive = true;
+    this.postCinematicSuppressUntil = 0;
+    this.heldCodesDuringCinematicExit.clear();
+    this.resetAllInputState();
+    this._isWeaponDrawn = false;
+    this._isTogglingWeapon = false;
+    this._isAttacking = false;
+    this._isHeavyAttacking = false;
+    this._isWeaponArting = false;
+    this._isParrying = false;
+    this._isRolling = false;
+    this._actionLockTimestamp = 0;
+  }
+
+  public endCinematicInputShield(suppressMs: number = 650): void {
+    this.cinematicInputShieldActive = false;
+    this.postCinematicSuppressUntil = Date.now() + suppressMs;
+    for (const c of this.rawHeldPhysicalCodes) {
+      this.heldCodesDuringCinematicExit.add(c);
+    }
+    for (const c of this.activePhysicalCodes) {
+      this.heldCodesDuringCinematicExit.add(c);
+    }
+    for (const c of this.physicalKeyHeldForOneShot) {
+      this.heldCodesDuringCinematicExit.add(c);
+    }
+    this.resetAllInputState();
+  }
+
+  private static isCombatOrDialogueSuppressCode(code: string): boolean {
+    return (
+      code === 'Space' ||
+      code === 'Enter' ||
+      code === 'NumpadEnter' ||
+      code === 'Escape' ||
+      code === 'KeyE' ||
+      code === 'KeyK' ||
+      code === 'KeyR' ||
+      code === 'KeyV' ||
+      code === 'KeyZ' ||
+      code === 'KeyX' ||
+      code === 'KeyC' ||
+      code === 'KeyI' ||
+      code === 'KeyJ' ||
+      code === 'Tab' ||
+      code === 'ControlLeft' ||
+      code === 'ControlRight'
+    );
+  }
+
   private handleDOMCompositionStart(event: CompositionEvent): void {
     if (this.isEditableTextContext(event.target)) {
       this.isComposingInTextInput = true;
@@ -903,14 +976,18 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     // B04-07A: Khi bất kỳ Modal nào đang mở hoặc Gameplay Input bị khóa, chặn hoàn toàn input rơi xuống gameplay
     const gameScene = this.scene as any;
     const uiScene = this.scene.scene ? (this.scene.scene.get('UIScene') as any) : null;
+    const isCinematicBlocked = this.isCinematicInputBlocked();
     const isUIBusy = Boolean(
-      (uiScene && uiScene.isAnyModalOpen) ||
-      (gameScene && gameScene.isGameplayInputLocked && gameScene.isGameplayInputLocked()) ||
+      isCinematicBlocked ||
+      (uiScene && (uiScene.isAnyModalOpen || uiScene.cinematicPilot?.isActive?.())) ||
       (gameScene && gameScene.dialogueSystem && gameScene.dialogueSystem.isActive)
     );
 
     const code = BlackKnightPlayer.resolvePhysicalCode(event);
     const hasHardwareCode = BlackKnightPlayer.hasHardwarePhysicalCode(event, code);
+    if (code) {
+      this.rawHeldPhysicalCodes.add(code);
+    }
 
     if (gameScene.isTransitioning) {
       event.stopImmediatePropagation();
@@ -921,6 +998,12 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
       if (code && this.isMovementOrSprintCode(code)) {
         this.releasePhysicalCode(code);
       }
+      this.pendingOneShotActions.clear();
+      return;
+    }
+
+    if (code && (this.heldCodesDuringCinematicExit.has(code) || (Date.now() < this.postCinematicSuppressUntil && BlackKnightPlayer.isCombatOrDialogueSuppressCode(code)))) {
+      this.pendingOneShotActions.clear();
       return;
     }
 
@@ -1021,6 +1104,10 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     }
 
     const code = BlackKnightPlayer.resolvePhysicalCode(event);
+    if (code) {
+      this.rawHeldPhysicalCodes.delete(code);
+      this.heldCodesDuringCinematicExit.delete(code);
+    }
     if ((this.scene as { isTransitioning?: boolean }).isTransitioning) {
       if (code) this.releasePhysicalCode(code);
       return;
@@ -1125,6 +1212,16 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
       return;
     }
 
+    if (this.isCinematicInputBlocked()) {
+      this.pendingOneShotActions.clear();
+      this.setVelocity(0, 0);
+      if (this.body) {
+        (this.body as Phaser.Physics.Arcade.Body).setVelocity(0, 0);
+      }
+      this.playIdleAnim();
+      return;
+    }
+
     // V1.5 (BƯỚC V15-02): BỘ ĐẾM BẢO HIỂM TỰ GIẢI PHÓNG HÀNH ĐỘNG (SAFETY WATCHDOG TIMEOUT 600ms)
     // Nếu nhân vật bị kẹt ở bất kỳ trạng thái khóa hành động nào (tấn công, nhặt đồ [E], dùng vật phẩm, trúng đòn)
     // vượt quá 600ms mà animation không tự hoàn tất (do frame drop, timer trôi, đóng hộp thoại hoặc chuyển cảnh),
@@ -1165,45 +1262,47 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
       this.toggleLantern();
     }
 
+    const suppressCombatAfterCinematic = this.isPostCinematicSuppressActive();
+
     // Xử lý tấn công cận chiến bằng [SPACE] (tách biệt hoàn toàn khỏi phím [J] Sổ Tay)
     const phaserSpace = this.keySpace ? Phaser.Input.Keyboard.JustDown(this.keySpace) : false;
     const physicalSpace = this.consumeOneShotAction('attack');
-    if (!this.isActionLocked() && (phaserSpace || physicalSpace)) {
+    if (!suppressCombatAfterCinematic && !this.isActionLocked() && (phaserSpace || physicalSpace)) {
       this.attack();
     }
 
     // Xử lý Trọng Kích [K] / Chuột phải
     const phaserK = this.keyK ? Phaser.Input.Keyboard.JustDown(this.keyK) : false;
     const physicalK = this.consumeOneShotAction('heavy_attack');
-    if (!this.isActionLocked() && (phaserK || physicalK)) {
+    if (!suppressCombatAfterCinematic && !this.isActionLocked() && (phaserK || physicalK)) {
       this.heavyAttack();
     }
 
     // Xử lý Tuyệt Kỹ Kiếm Khí [R]
     const phaserR = this.keyR ? Phaser.Input.Keyboard.JustDown(this.keyR) : false;
     const physicalR = this.consumeOneShotAction('weapon_art');
-    if (!this.isActionLocked() && (phaserR || physicalR)) {
+    if (!suppressCombatAfterCinematic && !this.isActionLocked() && (phaserR || physicalR)) {
       this.weaponArt();
     }
 
     // Xử lý Đỡ Đòn Phản Công (Parry) [V]
     const phaserV = this.keyV ? Phaser.Input.Keyboard.JustDown(this.keyV) : false;
     const physicalV = this.consumeOneShotAction('parry');
-    if (!this.isActionLocked() && (phaserV || physicalV)) {
+    if (!suppressCombatAfterCinematic && !this.isActionLocked() && (phaserV || physicalV)) {
       this.parry();
     }
 
     // Xử lý Lăn Né (Roll) [Ctrl] / [Z]
     const phaserZ = this.keyZ ? Phaser.Input.Keyboard.JustDown(this.keyZ) : false;
     const physicalRoll = this.consumeOneShotAction('roll');
-    if (!this.isActionLocked() && (phaserZ || physicalRoll)) {
+    if (!suppressCombatAfterCinematic && !this.isActionLocked() && (phaserZ || physicalRoll)) {
       this.roll();
     }
 
     // Xử lý Rút / Tra kiếm thủ công [X]
     const phaserX = this.keyX ? Phaser.Input.Keyboard.JustDown(this.keyX) : false;
     const physicalX = this.consumeOneShotAction('weapon_toggle');
-    if (!this.isActionLocked() && (phaserX || physicalX)) {
+    if (!suppressCombatAfterCinematic && !this.isActionLocked() && (phaserX || physicalX)) {
       this.toggleWeapon();
     }
 
@@ -1826,6 +1925,7 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
    * Tiêu hao 8 Thể Lực, cooldown 0.35s
    */
   public attack(): boolean {
+    if (this.isCinematicInputBlocked() || this.isPostCinematicSuppressActive()) return false;
     this.cancelAutoWeaponToggleIfBusy();
     if (this.isActionLocked()) return false;
 
@@ -1859,6 +1959,7 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
    * Tiêu hao 20 Thể Lực, cooldown 1.2s, phá poise Hiệp Sĩ Sa Ngã
    */
   public heavyAttack(): boolean {
+    if (this.isCinematicInputBlocked() || this.isPostCinematicSuppressActive()) return false;
     this.cancelAutoWeaponToggleIfBusy();
     if (this.isActionLocked()) return false;
 
@@ -2022,6 +2123,7 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
    * AoE knockback + stun, tiêu hao 35 Thể Lực, cooldown 5.0s
    */
   public weaponArt(): boolean {
+    if (this.isCinematicInputBlocked() || this.isPostCinematicSuppressActive()) return false;
     this.cancelAutoWeaponToggleIfBusy();
     if (this.isActionLocked()) return false;
 
@@ -2051,6 +2153,7 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
    * Tiêu hao 12 Thể Lực, cooldown 1.5s, i-frame parry window 0.45s làm choáng quái cận chiến
    */
   public parry(): boolean {
+    if (this.isCinematicInputBlocked() || this.isPostCinematicSuppressActive()) return false;
     this.cancelAutoWeaponToggleIfBusy();
     if (this.isActionLocked()) return false;
 
@@ -2106,6 +2209,7 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
    * Tiêu hao 16 Thể Lực, cooldown 0.75s, i-frame 0.35s né 100% sát thương
    */
   public roll(): boolean {
+    if (this.isCinematicInputBlocked() || this.isPostCinematicSuppressActive()) return false;
     this.cancelAutoWeaponToggleIfBusy();
     if (this.isActionLocked()) return false;
 
@@ -2177,6 +2281,7 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
    * Rút hoặc tra kiếm — Phím X hoặc tự động theo vùng
    */
   public toggleWeapon(forceState?: boolean, passiveAuto: boolean = false): boolean {
+    if (this.isCinematicInputBlocked() || this.isPostCinematicSuppressActive()) return false;
     if (this.isActionLocked() && !this._isTogglingWeapon) return false;
 
     const target = forceState !== undefined ? forceState : !this._isWeaponDrawn;
