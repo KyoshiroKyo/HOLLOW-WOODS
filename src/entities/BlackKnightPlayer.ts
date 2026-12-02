@@ -222,7 +222,7 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     scene.add.existing(this);
     scene.physics.add.existing(this);
 
-    // Cấu hình điểm neo bàn chân (foot anchor origin: 0.5, 0.90625 -> y=58 trong ô 64x64)
+    // The sprite origin is the world anchor. Atlas pivots place artwork around it.
     this.setOrigin(WAYFARER_ORIGIN_X, WAYFARER_ORIGIN_Y);
     this.setFlipX(false);
 
@@ -296,21 +296,14 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
   private getLocomotionArtworkScale(): number {
     const base = WAYFARER_BASE_SCALE;
     if (this.texture.key !== BLACK_KNIGHT_CONVERSION_MOTION_KEY) return base;
-    const key = this.anims.currentAnim?.key ?? '';
     const frameName = this.frame?.name ?? '';
-    if (/^(wayfarer|satyr)_(run|armed_run_sequence)_(down|up|left|right)$/.test(key) ||
-      frameName.startsWith('armed_run_sequence_')) {
+    if (frameName.startsWith('armed_run_sequence_')) {
       return base * WAYFARER_ARMED_RUN_SCALE_RATIO;
     }
-    if (/^(wayfarer|satyr)_(unarmed_run|unarmed_run_sequence)_(down|up|left|right)$/.test(key) ||
-      frameName.startsWith('unarmed_run_sequence_')) {
+    if (frameName.startsWith('unarmed_run_sequence_')) {
       // The two six-frame unarmed passes were authored at different sizes; match both to walk/idle height.
-      let frameIndex = this.anims.currentFrame?.index ?? 0;
-      if (frameIndex <= 0) {
-        const match = /_(\d+)$/.exec(frameName);
-        frameIndex = match ? Number(match[1]) + 1 : 1;
-      }
-      return frameIndex <= 6
+      const frameIndex = Number(frameName.slice(frameName.lastIndexOf('_') + 1));
+      return frameIndex < 6
         ? base * WAYFARER_UNARMED_RUN_PASS1_SCALE_RATIO
         : base * WAYFARER_UNARMED_RUN_PASS2_SCALE_RATIO;
     }
@@ -1384,8 +1377,8 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
       }
     }
 
-    // HW-STAB-34: Khi đang chạy nước rút hợp lệ, duy trì watchdog Shift không bị timeout giữa chừng
-    if (canSprint && this.isPhysicalShiftHeld) {
+    // A sustained collision pauses the gait, not an already-held Shift.
+    if (wantsToSprint && (canSprint || isBlockedLongEnough) && this.isPhysicalShiftHeld) {
       this.shiftExpiresAt = nowPerf + BlackKnightPlayer.SHIFT_WATCHDOG_TIMEOUT_MS;
     }
 
@@ -1407,17 +1400,14 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
 
     // Chuẩn hóa vector di chuyển (tránh đi chéo chạy nhanh hơn và chống vọt lố vào vật cản)
     if (dev.isEnabled) body.checkCollision.none = dev.isNoclip;
-    if (moveX !== 0 || moveY !== 0) {
+    if (isMoving) {
       if (moveX !== 0 && moveY !== 0) {
         // V15-03: Cơ chế Trượt Tiếp Tuyến (Tangent Corner Slide):
         // Khi đi chéo mà 1 trục bị chặn bởi tường/vật cản vuông góc (blocked hoặc touching),
         // tự động chuyển hướng và truyền 100% vận tốc sang trục còn lại thay vì khựng cứng tại chỗ
-        const isXBlocked = (moveX < 0 && (body.blocked.left || body.touching.left)) || (moveX > 0 && (body.blocked.right || body.touching.right));
-        const isYBlocked = (moveY < 0 && (body.blocked.up || body.touching.up)) || (moveY > 0 && (body.blocked.down || body.touching.down));
-
-        if (isXBlocked && !isYBlocked) {
+        if (isBlockedX && !isBlockedY) {
           body.setVelocity(0, moveY * currentSpeed);
-        } else if (isYBlocked && !isXBlocked) {
+        } else if (isBlockedY && !isBlockedX) {
           body.setVelocity(moveX * currentSpeed, 0);
         } else {
           // Chuẩn hóa bằng hệ số chia căn bậc 2 (Math.SQRT1_2 = 1 / Math.SQRT2 ≈ 0.70710678)
@@ -1428,17 +1418,11 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
         // Đi thẳng 1 hướng duy nhất:
         body.setVelocity(moveX * currentSpeed, moveY * currentSpeed);
       }
-
-      // Cập nhật hướng nhìn với Direction Buffer 40ms và Direction Persistence
-      this.updateFacingDirection(moveX, moveY);
-
-      // Cập nhật hoạt ảnh di chuyển
-      this.playWalkOrRunAnim();
     } else {
       body.setVelocity(0, 0);
-      this.updateFacingDirection(0, 0);
-      this.playIdleAnim();
     }
+    this.updateFacingDirection(moveX, moveY);
+    this.playLocomotion(!isMoving || isBlockedLongEnough ? 'idle' : canSprint ? 'run' : 'walk');
   }
 
   /**
@@ -1538,29 +1522,22 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
   }
 
   /**
-   * Phát hoạt ảnh Walk hoặc Run theo 4 hướng.
+   * Đồng bộ Idle, Walk và Run theo quyết định di chuyển của frame hiện tại.
    * Ưu tiên khóa wayfarer_* và tương thích với satyr_*.
    * Giữ pha bước khi đổi tốc độ hoặc hướng giữa các clip di chuyển,
    * kể cả khi hai clip có số frame khác nhau.
    */
-  private playWalkOrRunAnim(): void {
+  private playLocomotion(gait: 'idle' | 'walk' | 'run'): void {
+    if (gait === 'idle') {
+      this.playIdleAnim();
+      return;
+    }
     if (this.isActionLocked()) return;
 
-    const isRunning = this.stats.isSprinting;
-    const gait = isRunning ? 'run' : 'walk';
     const action = this._isWeaponDrawn ? gait : `unarmed_${gait}`;
     const wayfarerKey = `wayfarer_${action}_${this.facing}`;
     const satyrKey = `satyr_${action}_${this.facing}`;
     const targetKey = this.scene.anims.exists(wayfarerKey) ? wayfarerKey : satyrKey;
-
-    // HW-BUG-26B: Bất biến locomotion - Nếu isSprinting = false, TUYỆT ĐỐI KHÔNG phát hoạt ảnh run
-    if (!isRunning && targetKey.includes('_run_')) {
-      const walkTarget = targetKey.replace('_run_', '_walk_');
-      if (this.scene.anims.exists(walkTarget)) {
-        this.safePlayAnim(walkTarget, true);
-        return;
-      }
-    }
 
     const state = this.anims;
     if (state.currentAnim?.key === targetKey && state.isPlaying) {
