@@ -26,6 +26,7 @@ import { AudioManager } from '../audio/AudioManager';
 import { PlayerState } from '../state/PlayerState';
 import { SafeSpawnResolver } from '../systems/SafeSpawnResolver';
 import { createSteeringTracker, steerAroundObstacles, type SteeringTracker } from './EnemyNavigationHelper';
+import { BALANCE_CONFIG } from '../config/BalanceConfig';
 
 // Hợp đồng cam kết tách bạch tài nguyên giữa quái vật hiệp sĩ tà ác và NPC thân thiện
 export const EVIL_KNIGHTS_ASSET_CONTRACT = {
@@ -71,7 +72,7 @@ export class FallenKnightEntity extends Phaser.Physics.Arcade.Sprite {
   private footShadowGfx: Phaser.GameObjects.Graphics | null = null;
   private darkAuraGfx: Phaser.GameObjects.Graphics | null = null;
 
-  constructor(scene: Phaser.Scene, x: number, y: number, maxHp = 4) {
+  constructor(scene: Phaser.Scene, x: number, y: number, maxHp = BALANCE_CONFIG.enemies.fallen_knight.maxHp) {
     super(scene, x, y, SPRITE_FALLEN_KNIGHT);
     this.maxHp = maxHp;
     this.hp = maxHp;
@@ -393,8 +394,8 @@ export type HorsemanState = 'patrol' | 'rear_prep' | 'charge' | 'cooldown' | 'hu
 
 export class DreadHorsemanEntity extends Phaser.Physics.Arcade.Sprite {
   public horseState: HorsemanState = 'patrol';
-  public hp: number = 5;
-  public maxHp: number = 5;
+  public hp: number = BALANCE_CONFIG.enemies.dread_horseman.maxHp;
+  public maxHp: number = BALANCE_CONFIG.enemies.dread_horseman.maxHp;
   public isDefeated: boolean = false;
   public isVulnerable: boolean = false;
   public hasHitPlayerInCurrentCharge: boolean = false;
@@ -698,7 +699,7 @@ export type HoodedKnightState = 'idle' | 'walk' | 'powerup' | 'attack' | 'stagge
 
 export class HoodedKnightBoss extends Phaser.Physics.Arcade.Sprite {
   public bossState: HoodedKnightState = 'idle';
-  public readonly maxHp = 300;
+  public readonly maxHp = BALANCE_CONFIG.enemies.hooded_knight.maxHp;
   public currentHp = this.maxHp;
   public isDefeated: boolean = false;
   public isVulnerable: boolean = false;

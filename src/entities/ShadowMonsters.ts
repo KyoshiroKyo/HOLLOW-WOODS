@@ -8,6 +8,7 @@
  */
 
 import * as Phaser from 'phaser';
+import { BALANCE_CONFIG } from '../config/BalanceConfig';
 import {
   SPRITE_SHADOW_CROW,
   SPRITE_SHADOW_EYES,
@@ -33,7 +34,7 @@ export type ShadowCrowState = 'perch' | 'caw_alarm' | 'dive_attack' | 'hurt' | '
 
 export class ShadowCrowEntity extends Phaser.Physics.Arcade.Sprite {
   public crowState: ShadowCrowState = 'perch';
-  public hp: number = 1;
+  public hp: number = BALANCE_CONFIG.enemies.shadow_crow.maxHp;
   public isDefeated: boolean = false;
 
   private perchX: number;
@@ -387,8 +388,8 @@ export type BehemothState = 'idle' | 'walk' | 'combo_slam' | 'vulnerable_miss' |
 
 export class ShadowBehemothBoss extends Phaser.Physics.Arcade.Sprite {
   public bossState: BehemothState = 'idle';
-  public maxHp: number = 8;
-  public currentHp: number = 8;
+  public maxHp: number = BALANCE_CONFIG.enemies.shadow_behemoth.maxHp;
+  public currentHp: number = this.maxHp;
   public isDefeated: boolean = false;
   public isVulnerable: boolean = false;
 

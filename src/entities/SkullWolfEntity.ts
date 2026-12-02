@@ -3,6 +3,7 @@ import { SPRITE_SKULL_WOLF } from '../config/Constants';
 import { AudioManager } from '../audio/AudioManager';
 import { PlayerState } from '../state/PlayerState';
 import { createSteeringTracker, steerAroundObstacles, type SteeringTracker } from './EnemyNavigationHelper';
+import { BALANCE_CONFIG } from '../config/BalanceConfig';
 
 export type SkullWolfState = 'patrol' | 'stalk' | 'fear_light' | 'lunge_prep' | 'lunge' | 'hurt' | 'dissolve' | 'den_rest';
 
@@ -22,7 +23,7 @@ export interface SkullWolfContext {
 
 export class SkullWolfEntity extends Phaser.Physics.Arcade.Sprite {
   public wolfState: SkullWolfState = 'patrol';
-  public maxHp: number = 30;
+  public maxHp: number = BALANCE_CONFIG.enemies.skull_wolf.maxHp;
   public currentHp: number = this.maxHp;
   public isDefeated: boolean = false;
   public hasHitPlayerInCurrentLunge: boolean = false;

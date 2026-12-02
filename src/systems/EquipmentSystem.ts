@@ -9,6 +9,7 @@
  */
 
 import { PlayerState } from '../state/PlayerState';
+import { BALANCE_CONFIG } from '../config/BalanceConfig';
 import { EquipmentSlot, EquipmentItemDef, WeaponId, WeaponDef } from '../types';
 
 export interface StatComparisonEntry {
@@ -82,15 +83,8 @@ export class EquipmentSystem {
     wpn_walking_staff: {
       id: 'wpn_walking_staff',
       name: 'Gậy Gỗ',
-      reach: 42, // Nâng cấp chuẩn hóa V1.4-P8-03 (cũ: reach: 28, knockback: 130)
-      radius: 42,
-      knockback: 20,
-      knockbackDistance: 20,
-      damage: 10,
-      staggerDuration: 500,
-      attackCooldown: 600,
-      staminaCost: 14,
-      noiseRadius: 120,
+      ...BALANCE_CONFIG.weapons.wpn_walking_staff,
+      knockbackDistance: BALANCE_CONFIG.weapons.wpn_walking_staff.knockback,
       attackDuration: 350,
       woodcuttingMultiplier: 1.0,
       canTriggerWeakness: false
@@ -98,15 +92,8 @@ export class EquipmentSystem {
     wpn_iron_spear: {
       id: 'wpn_iron_spear',
       name: 'Giáo Gỗ Bịt Sắt',
-      reach: 72, // Nâng cấp chuẩn hóa V1.4-P8-03 (cũ: reach: 56)
-      radius: 54,
-      knockback: 45,
-      knockbackDistance: 45,
-      damage: 25,
-      staggerDuration: 850,
-      attackCooldown: 900,
-      staminaCost: 26,
-      noiseRadius: 120,
+      ...BALANCE_CONFIG.weapons.wpn_iron_spear,
+      knockbackDistance: BALANCE_CONFIG.weapons.wpn_iron_spear.knockback,
       attackDuration: 500,
       woodcuttingMultiplier: 1.0,
       canTriggerWeakness: true
@@ -114,15 +101,8 @@ export class EquipmentSystem {
     wpn_hunting_hatchet: {
       id: 'wpn_hunting_hatchet',
       name: 'Rìu Đi Rừng',
-      reach: 36,
-      radius: 38,
-      knockback: 25,
-      knockbackDistance: 25,
-      damage: 18,
-      staggerDuration: 600,
-      attackCooldown: 550,
-      staminaCost: 16,
-      noiseRadius: 120,
+      ...BALANCE_CONFIG.weapons.wpn_hunting_hatchet,
+      knockbackDistance: BALANCE_CONFIG.weapons.wpn_hunting_hatchet.knockback,
       attackDuration: 380,
       woodcuttingMultiplier: 2.0,
       canTriggerWeakness: false

@@ -1,5 +1,6 @@
 import { isVillageSanctuary } from '../world/ZoneSafety';
 import * as Phaser from 'phaser';
+import { BALANCE_CONFIG } from '../config/BalanceConfig';
 import {
   SCENE_GAME,
   SCENE_MAIN_MENU,
@@ -485,25 +486,26 @@ export class GameScene extends Phaser.Scene {
         this.uiScene.showPopupMessage('🛡️ PHẢN ĐÒN HOÀN HẢO! (+15 Thể Lực) Làm choáng kẻ địch cận chiến!');
       }
       if (this.wildlifeSystem) {
+        const parryCfg = BALANCE_CONFIG.combat.parry;
         for (const fk of this.wildlifeSystem.getFallenKnights()) {
-          if (fk.active && !fk.isDefeated && Math.hypot(fk.x - data.x, fk.y - data.y) < 95) {
-            fk.takeDamage(2, this.player.x, this.player.y);
-            if (typeof (fk as any).stagger === 'function') (fk as any).stagger(2000);
+          if (fk.active && !fk.isDefeated && Math.hypot(fk.x - data.x, fk.y - data.y) < parryCfg.radius) {
+            fk.takeDamage(parryCfg.counterDamage, this.player.x, this.player.y);
+            if (typeof (fk as any).stagger === 'function') (fk as any).stagger(parryCfg.staggerDurationMs);
           }
         }
         for (const wolf of this.wildlifeSystem.getSkullWolves()) {
-          if (wolf.active && !wolf.isDefeated && wolf.wolfState !== 'dissolve' && Math.hypot(wolf.x - data.x, wolf.y - data.y) < 95) {
-            wolf.takeDamage(2, this.player.x, this.player.y);
+          if (wolf.active && !wolf.isDefeated && wolf.wolfState !== 'dissolve' && Math.hypot(wolf.x - data.x, wolf.y - data.y) < parryCfg.radius) {
+            wolf.takeDamage(parryCfg.counterDamage, this.player.x, this.player.y);
           }
         }
         for (const dh of this.wildlifeSystem.getDreadHorsemen()) {
-          if (dh.active && !dh.isDefeated && dh.horseState !== 'death' && Math.hypot(dh.x - data.x, dh.y - data.y) < 105) {
-            dh.takeDamage(2, this.player.x, this.player.y);
+          if (dh.active && !dh.isDefeated && dh.horseState !== 'death' && Math.hypot(dh.x - data.x, dh.y - data.y) < parryCfg.horseRadius) {
+            dh.takeDamage(parryCfg.counterDamage, this.player.x, this.player.y);
           }
         }
         const hooded = this.wildlifeSystem.getHoodedKnight();
-        if (hooded && hooded.active && !hooded.isDefeated && Math.hypot(hooded.x - data.x, hooded.y - data.y) < 110) {
-          hooded.takeDamage(3);
+        if (hooded && hooded.active && !hooded.isDefeated && Math.hypot(hooded.x - data.x, hooded.y - data.y) < parryCfg.bossRadius) {
+          hooded.takeDamage(parryCfg.bossCounterDamage);
         }
       }
     });
@@ -2387,8 +2389,8 @@ export class GameScene extends Phaser.Scene {
               wolf.onLungeHitPlayer();
 
               // Gây 15 sát thương HP và 15 sát thương Composure
-              this.playerState.stats.health = Math.max(0, this.playerState.stats.health - 15);
-              this.playerState.stats.composure = Math.max(5, this.playerState.stats.composure - 15);
+              this.playerState.stats.health = Math.max(0, this.playerState.stats.health - BALANCE_CONFIG.enemies.skull_wolf.contactHpDamage);
+              this.playerState.stats.composure = Math.max(5, this.playerState.stats.composure - BALANCE_CONFIG.enemies.skull_wolf.contactComposureDamage);
               this.cameraSystem.shake(220, 0.012);
               this.cameraSystem.flash(180, 160, 20, 20);
 
@@ -2413,8 +2415,8 @@ export class GameScene extends Phaser.Scene {
           if (crow.active && !crow.isDefeated && crow.crowState === 'dive_attack') {
             const dist = Math.hypot(this.player.x - crow.x, this.player.y - crow.y);
             if (dist <= 30 && !this.player.isHurt()) {
-              this.playerState.stats.health = Math.max(0, this.playerState.stats.health - 8);
-              this.playerState.stats.composure = Math.max(5, this.playerState.stats.composure - 10);
+              this.playerState.stats.health = Math.max(0, this.playerState.stats.health - BALANCE_CONFIG.enemies.shadow_crow.contactHpDamage);
+              this.playerState.stats.composure = Math.max(5, this.playerState.stats.composure - BALANCE_CONFIG.enemies.shadow_crow.contactComposureDamage);
               this.cameraSystem.shake(160, 0.008);
               this.player.playHurt();
               if (this.uiScene) {
@@ -2430,8 +2432,8 @@ export class GameScene extends Phaser.Scene {
         if (behemoth && behemoth.active && !behemoth.isDefeated && behemoth.bossState === 'combo_slam') {
           const dist = Math.hypot(this.player.x - behemoth.x, this.player.y - behemoth.y);
           if (dist <= 90 && !this.player.isHurt()) {
-            this.playerState.stats.health = Math.max(0, this.playerState.stats.health - 25);
-            this.playerState.stats.composure = Math.max(5, this.playerState.stats.composure - 20);
+            this.playerState.stats.health = Math.max(0, this.playerState.stats.health - BALANCE_CONFIG.enemies.shadow_behemoth.contactHpDamage);
+            this.playerState.stats.composure = Math.max(5, this.playerState.stats.composure - BALANCE_CONFIG.enemies.shadow_behemoth.contactComposureDamage);
             this.cameraSystem.shake(350, 0.02);
             this.cameraSystem.flash(200, 160, 0, 40);
             const pushAngle = Math.atan2(this.player.y - behemoth.y, this.player.x - behemoth.x);
@@ -2453,8 +2455,8 @@ export class GameScene extends Phaser.Scene {
             const dist = Math.hypot(this.player.x - fk.x, this.player.y - fk.y);
             if (dist <= 36 && !this.player.isHurt()) {
               fk.hasHitPlayerInCurrentAttack = true;
-              this.playerState.stats.health = Math.max(0, this.playerState.stats.health - 14);
-              this.playerState.stats.composure = Math.max(5, this.playerState.stats.composure - 8);
+              this.playerState.stats.health = Math.max(0, this.playerState.stats.health - BALANCE_CONFIG.enemies.fallen_knight.contactHpDamage);
+              this.playerState.stats.composure = Math.max(5, this.playerState.stats.composure - BALANCE_CONFIG.enemies.fallen_knight.contactComposureDamage);
               this.cameraSystem.shake(200, 0.01);
               this.player.playHurt();
               if (this.playerState.stats.health <= 0) {
@@ -2475,8 +2477,8 @@ export class GameScene extends Phaser.Scene {
             const dist = Math.hypot(this.player.x - dh.x, this.player.y - dh.y);
             if (dist <= 44 && !this.player.isHurt()) {
               dh.hasHitPlayerInCurrentCharge = true;
-              this.playerState.stats.health = Math.max(0, this.playerState.stats.health - 18);
-              this.playerState.stats.composure = Math.max(5, this.playerState.stats.composure - 12);
+              this.playerState.stats.health = Math.max(0, this.playerState.stats.health - BALANCE_CONFIG.enemies.dread_horseman.contactHpDamage);
+              this.playerState.stats.composure = Math.max(5, this.playerState.stats.composure - BALANCE_CONFIG.enemies.dread_horseman.contactComposureDamage);
               this.cameraSystem.shake(260, 0.015);
               const pushDir = dh.x < this.player.x ? 1 : -1;
               this.player.playHurt(pushDir * 190, 0);

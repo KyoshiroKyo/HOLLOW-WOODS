@@ -1,5 +1,6 @@
 import * as Phaser from 'phaser';
 import { SPRITE_BOSS_WETLANDS_IDLE } from '../config/Constants';
+import { BALANCE_CONFIG } from '../config/BalanceConfig';
 
 export type MireWardenState =
   | 'DORMANT'
@@ -75,8 +76,8 @@ export class MireWardenBoss extends Phaser.GameObjects.Container {
 
   // V15-46: Lớp khiên phong ấn và Sinh Lực thực chiến của Boss
   public isShieldBroken: boolean = false;
-  public bossHp: number = 500;
-  public readonly maxBossHp: number = 500;
+  public bossHp: number = BALANCE_CONFIG.enemies.mire_warden.maxHp;
+  public readonly maxBossHp: number = BALANCE_CONFIG.enemies.mire_warden.maxHp;
 
   // V15-47: Bán kính vùng cộng hưởng bóng tối (Dark Resonance Aura)
   public darkResonanceRadius: number = 110;

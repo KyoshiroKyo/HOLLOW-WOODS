@@ -2,21 +2,23 @@
  * HOLLOW WOODS V3.0 – HẰNG SỐ TOÀN CỤC (GLOBAL CONSTANTS)
  */
 
+import { BALANCE_CONFIG } from './BalanceConfig';
+
 export const VIRTUAL_WIDTH = 640;
 export const VIRTUAL_HEIGHT = 360;
 
 export const TILE_SIZE = 16;
 
 // Tốc độ di chuyển của Meliodas (đồng bộ nhịp bước chân 6-frame Walk/Run)
-export const PLAYER_WALK_SPEED = 86;
-export const PLAYER_SPRINT_SPEED = 142;
-export const STAMINA_DRAIN_RATE = 22; // tốn thể lực mỗi giây khi chạy
-export const STAMINA_RECOVERY_RATE = 15; // hồi thể lực mỗi giây khi đi hoặc đứng
+export const PLAYER_WALK_SPEED = BALANCE_CONFIG.player.walkSpeed;
+export const PLAYER_SPRINT_SPEED = BALANCE_CONFIG.player.sprintSpeed;
+export const STAMINA_DRAIN_RATE = BALANCE_CONFIG.player.staminaDrainPerSec; // tốn thể lực mỗi giây khi chạy
+export const STAMINA_RECOVERY_RATE = BALANCE_CONFIG.player.staminaRecoveryPerSec; // hồi thể lực mỗi giây khi đi hoặc đứng
 
 // Dầu đèn lồng (Lantern Oil)
-export const LANTERN_OIL_DRAIN_RATE = 0.8; // tiêu hao dầu mỗi giây khi bật
-export const LANTERN_RADIUS_NORMAL = 120; // bán kính ánh sáng
-export const LANTERN_RADIUS_DIM = 45; // bán kính khi tắt đèn (ánh sáng yếu ớt của bóng tối)
+export const LANTERN_OIL_DRAIN_RATE = BALANCE_CONFIG.survival.lanternOilDrainPerSec; // tiêu hao dầu mỗi giây khi bật
+export const LANTERN_RADIUS_NORMAL = BALANCE_CONFIG.survival.lanternRadiusNormal; // bán kính ánh sáng
+export const LANTERN_RADIUS_DIM = BALANCE_CONFIG.survival.lanternRadiusDim; // bán kính khi tắt đèn (ánh sáng yếu ớt của bóng tối)
 
 // Tọa độ tương đối của Đèn Lồng Hổ Phách trên cây gậy gỗ (gốc neo chân 32, 58 trong ô 64x64 - C4-13-04)
 export const LANTERN_OFFSET_DOWN = { x: -5, y: -16 };
@@ -25,8 +27,8 @@ export const LANTERN_OFFSET_LEFT = { x: -9, y: -16 };
 export const LANTERN_OFFSET_RIGHT = { x: 9, y: -16 };
 
 // Tâm lý bình tâm (Composure)
-export const COMPOSURE_DRAIN_IN_DARK = 1.2; // giảm bình tâm khi ở trong bóng tối không đèn
-export const COMPOSURE_RECOVERY_NEAR_LIGHT = 2.0;
+export const COMPOSURE_DRAIN_IN_DARK = BALANCE_CONFIG.survival.composureDrainDarkPerSec; // giảm bình tâm khi ở trong bóng tối không đèn
+export const COMPOSURE_RECOVERY_NEAR_LIGHT = BALANCE_CONFIG.survival.composureRecoveryLightPerSec;
 
 // Satyr / The Mossbound Wayfarer Sprite Sheet Specs
 export const SATYR_SHEET_KEY = 'satyr_sheet';

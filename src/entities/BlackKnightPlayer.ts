@@ -1,6 +1,7 @@
 import * as Phaser from 'phaser';
 import { CORE_COMBAT_CLIPS, CORE_COMBAT_FRAMES, EXTENDED_SKILL_CLIPS, type CoreCombatAction, type DefenseAction } from '../animation/BlackKnightAnimations';
 import { DeveloperModeManager } from '../debug/DeveloperModeManager';
+import { BALANCE_CONFIG } from '../config/BalanceConfig';
 import { 
   MELIODAS_LOCOMOTION_KEY,
   BLACK_KNIGHT_CONVERSION_MOTION_KEY,
@@ -1827,15 +1828,14 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     const equipSys = EquipmentSystem.getInstance();
     const weaponDef = equipSys.getActiveWeaponDef();
 
-    // V152-05: Cooldown Light Attack 0.35s (350ms)
     const now = Date.now();
-    const attackCd = Math.min(350, weaponDef.attackCooldown || 350) / DeveloperModeManager.getInstance().getCombatSpeedMultiplier();
+    const lightCfg = BALANCE_CONFIG.combat.light;
+    const attackCd = Math.min(lightCfg.cooldownMs, weaponDef.attackCooldown || lightCfg.cooldownMs) / DeveloperModeManager.getInstance().getCombatSpeedMultiplier();
     if (now - this._lastAttackTime < attackCd) {
       return false;
     }
 
-    // Tiêu hao Thể Lực (8 STA)
-    const staminaCost = 8;
+    const staminaCost = lightCfg.staminaCost;
     const dev = DeveloperModeManager.getInstance();
     if (!dev.isEnabled || !dev.isInfiniteStamina) {
       if (this.stats.stamina < staminaCost) return false;
@@ -1862,11 +1862,12 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     const weaponDef = equipSys.getActiveWeaponDef();
 
     const now = Date.now();
-    if (now - this._lastHeavyAttackTime < 1200 / DeveloperModeManager.getInstance().getCombatSpeedMultiplier()) {
+    const heavyCfg = BALANCE_CONFIG.combat.heavy;
+    if (now - this._lastHeavyAttackTime < heavyCfg.cooldownMs / DeveloperModeManager.getInstance().getCombatSpeedMultiplier()) {
       return false;
     }
 
-    const staminaCost = 20;
+    const staminaCost = heavyCfg.staminaCost;
     const dev = DeveloperModeManager.getInstance();
     if (!dev.isEnabled || !dev.isInfiniteStamina) {
       if (this.stats.stamina < staminaCost) return false;
@@ -1909,10 +1910,11 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
       struck = true;
       AudioManager.getInstance().playAttackSwing();
       if (weaponArt) {
+        const artCfg = BALANCE_CONFIG.combat.weaponArt;
         this.emit('player_attack', {
           x: this.x,
           y: this.y,
-          radius: 96,
+          radius: artCfg.aoeRadius,
           reach: 0,
           facing,
           playerX: this.x,
@@ -1920,9 +1922,10 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
           weapon,
           isWeaponArt: true,
           isAoE: true,
-          knockback: 220,
-          stunDuration: 2.0,
-          damageMultiplier: 2.8
+          knockback: artCfg.knockback,
+          stunDuration: artCfg.stunDurationSec,
+          poiseDamage: artCfg.poiseDamage,
+          damageMultiplier: artCfg.damageMultiplier
         });
       } else {
         this.emitCoreAttackHit(facing, weapon, heavy);
@@ -1987,7 +1990,8 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
   }
 
   private emitCoreAttackHit(facing: FacingDirection, weapon: WeaponDef, heavy: boolean): void {
-    const reach = (weapon.reach || 42) + (heavy ? 12 : 0);
+    const strikeCfg = heavy ? BALANCE_CONFIG.combat.heavy : BALANCE_CONFIG.combat.light;
+    const reach = (weapon.reach || 42) + strikeCfg.reachBonus;
     let x = this.x;
     let y = this.y;
     switch (facing) {
@@ -1999,11 +2003,13 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
 
     this.emit('player_attack', {
       x, y, reach, facing, weapon,
-      radius: (weapon.radius || 42) + (heavy ? 8 : 0),
+      radius: (weapon.radius || 42) + strikeCfg.radiusBonus,
       playerX: this.x,
       playerY: this.y,
       isHeavy: heavy,
-      ...(heavy ? { poiseDamage: 50, damageMultiplier: 2.2 } : { isLight: true }),
+      poiseDamage: strikeCfg.poiseDamage,
+      damageMultiplier: strikeCfg.damageMultiplier,
+      ...(heavy ? {} : { isLight: true }),
     });
   }
 
@@ -2019,11 +2025,12 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     const weaponDef = equipSys.getActiveWeaponDef();
 
     const now = Date.now();
-    if (now - this._lastWeaponArtTime < 5000 / DeveloperModeManager.getInstance().getCombatSpeedMultiplier()) {
+    const artCfg = BALANCE_CONFIG.combat.weaponArt;
+    if (now - this._lastWeaponArtTime < artCfg.cooldownMs / DeveloperModeManager.getInstance().getCombatSpeedMultiplier()) {
       return false;
     }
 
-    const staminaCost = 35;
+    const staminaCost = artCfg.staminaCost;
     const dev = DeveloperModeManager.getInstance();
     if (!dev.isEnabled || !dev.isInfiniteStamina) {
       if (this.stats.stamina < staminaCost) return false;
@@ -2044,11 +2051,12 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     if (this.isActionLocked()) return false;
 
     const now = Date.now();
-    if (now - this._lastParryTime < 1200) {
+    const parryCfg = BALANCE_CONFIG.combat.parry;
+    if (now - this._lastParryTime < parryCfg.cooldownMs) {
       return false;
     }
 
-    const staminaCost = 10;
+    const staminaCost = parryCfg.staminaCost;
     const dev = DeveloperModeManager.getInstance();
     if (!dev.isEnabled || !dev.isInfiniteStamina) {
       if (this.stats.stamina < staminaCost) return false;
@@ -2063,7 +2071,7 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     (this.body as Phaser.Physics.Arcade.Body).setVelocity(0, 0);
 
     this.playDefenseOrStance('parry');
-    this.endDefenseAfter(450, () => {
+    this.endDefenseAfter(parryCfg.windowMs, () => {
       this._isParrying = false;
     });
 
@@ -2081,8 +2089,8 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     this._actionLockTimestamp = 0;
     this.clearTint();
     // Thưởng Thể Lực & khung bất tử ngắn sau phản đòn chuẩn xác
-    this.stats.stamina = Math.min(this.stats.maxStamina, this.stats.stamina + 15);
-    this.scene.time.delayedCall(350, () => {
+    this.stats.stamina = Math.min(this.stats.maxStamina, this.stats.stamina + BALANCE_CONFIG.combat.parry.rewardStamina);
+    this.scene.time.delayedCall(BALANCE_CONFIG.combat.parry.iFrameAfterSuccessMs, () => {
       if (this.active && !this._isRolling) this._isInvulnerable = false;
     });
     this.emit('parry_success', { x: this.x, y: this.y, facing: this.facing });
@@ -2098,11 +2106,12 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     if (this.isActionLocked()) return false;
 
     const now = Date.now();
-    if (now - this._lastRollTime < 750) {
+    const rollCfg = BALANCE_CONFIG.combat.roll;
+    if (now - this._lastRollTime < rollCfg.cooldownMs) {
       return false;
     }
 
-    const staminaCost = 16;
+    const staminaCost = rollCfg.staminaCost;
     const dev = DeveloperModeManager.getInstance();
     if (!dev.isEnabled || !dev.isInfiniteStamina) {
       if (this.stats.stamina < staminaCost) return false;
@@ -2146,12 +2155,12 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     }
 
     const body = this.body as Phaser.Physics.Arcade.Body;
-    const rollSpeed = 225;
+    const rollSpeed = rollCfg.speed;
     const norm = rx !== 0 && ry !== 0 ? Math.SQRT1_2 : 1;
     body.setVelocity(rx * norm * rollSpeed, ry * norm * rollSpeed);
 
     this.playDefenseOrStance(this._isWeaponDrawn ? 'roll' : 'unarmed_roll');
-    this.endDefenseAfter(350, () => {
+    this.endDefenseAfter(rollCfg.durationMs, () => {
       this._isInvulnerable = false;
       this._isRolling = false;
       if (this.body) this.setVelocity(0, 0);

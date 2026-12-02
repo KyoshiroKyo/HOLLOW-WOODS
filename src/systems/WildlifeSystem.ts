@@ -1,5 +1,6 @@
 import { DeveloperModeManager } from '../debug/DeveloperModeManager';
 import * as Phaser from 'phaser';
+import { BALANCE_CONFIG } from '../config/BalanceConfig';
 import { WildlifeSpec } from '../types';
 import { WildlifeEntity } from '../entities/WildlifeEntity';
 import { SkullWolfEntity } from '../entities/SkullWolfEntity';
@@ -507,9 +508,10 @@ export class WildlifeSystem {
       const bossSpot = WildlifeSystem.HOODED_KNIGHT_HABITATS[this.currentZoneId];
       if (bossSpot) {
         this.hoodedKnight = new HoodedKnightBoss(this.scene, bossSpot.x, bossSpot.y);
+        const guardHp = BALANCE_CONFIG.enemies.hooded_knight.guardMaxHp;
         this.fallenKnights.push(
-          new FallenKnightEntity(this.scene, bossSpot.x - 110, bossSpot.y + 15, 100),
-          new FallenKnightEntity(this.scene, bossSpot.x + 110, bossSpot.y + 15, 100)
+          new FallenKnightEntity(this.scene, bossSpot.x - 110, bossSpot.y + 15, guardHp),
+          new FallenKnightEntity(this.scene, bossSpot.x + 110, bossSpot.y + 15, guardHp)
         );
       }
     }
