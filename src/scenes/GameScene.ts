@@ -15,7 +15,7 @@ import { registerBlackKnightAnimations } from '../animation/BlackKnightAnimation
 import { WorldBuilder } from '../world/WorldBuilder';
 import { CameraSystem } from '../systems/camera/CameraSystem';
 import { DebugOverlay } from '../utils/DebugOverlay';
-import { QA_BUILD } from '../debug/DevSessionPolicy';
+import { QA_BUILD, isPilotPreviewSession } from '../debug/DevSessionPolicy';
 import { HitboxDebugInspector } from '../utils/HitboxDebugInspector';
 import { focusGameCanvasSafely } from '../utils/focusHelper';
 import { UIScene } from './UIScene';
@@ -552,21 +552,18 @@ export class GameScene extends Phaser.Scene {
     this.dialogueSystem.onDialogueStart = () => {
       for (const npc of this.npcs) {
         npc.hideAmbientWhisper(true);
+        npc.setNearby(false);
       }
       if (this.player) {
-        this.player.resetAllInputState();
+        this.player.beginCinematicInputShield(false);
       }
       if (this.uiScene) {
         this.uiScene.setDialogueActive(true);
       }
-      for (const npc of this.npcs) {
-        npc.setNearby(false);
-      }
     };
     this.dialogueSystem.onDialogueEnd = () => {
       if (this.player) {
-        this.player.forceUnlockActionState();
-        this.player.resetAllInputState();
+        this.player.endCinematicInputShield(450);
       }
       if (this.uiScene) {
         this.uiScene.setDialogueActive(false);
@@ -1201,7 +1198,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   public scheduleDebouncedCloudSave(): void {
-    if (!this.player || this.player.isDead() || this.isGameOverPending) return;
+    if (!this.player || this.player.isDead() || this.isGameOverPending || isPilotPreviewSession()) return;
     scheduleDebouncedSave(this.captureCurrentSaveState());
   }
 
@@ -2473,8 +2470,7 @@ export class GameScene extends Phaser.Scene {
       }
     } else {
       if (this.player) {
-        (this.player.body as Phaser.Physics.Arcade.Body).setVelocity(0, 0);
-        this.player.playIdle();
+        this.player.forceIdleSync();
 
         if (isPilotActive) {
           this.player.resetAllInputState();

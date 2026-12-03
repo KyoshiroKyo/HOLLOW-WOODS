@@ -105,6 +105,7 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     this.rawHeldPhysicalCodes.clear();
     this.heldCodesDuringCinematicExit.clear();
     this.resetAllInputState();
+    this.forceIdleSync();
   };
   private readonly boundWindowFocus = () => {
     this.lastWindowFocusTime = Date.now();
@@ -891,12 +892,14 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     return Date.now() < this.postCinematicSuppressUntil || this.heldCodesDuringCinematicExit.size > 0;
   }
 
-  public beginCinematicInputShield(): void {
+  public beginCinematicInputShield(stowWeapon: boolean = true): void {
     this.cinematicInputShieldActive = true;
     this.postCinematicSuppressUntil = 0;
     this.heldCodesDuringCinematicExit.clear();
     this.resetAllInputState();
-    this._isWeaponDrawn = false;
+    if (stowWeapon) {
+      this._isWeaponDrawn = false;
+    }
     this._isTogglingWeapon = false;
     this._isAttacking = false;
     this._isHeavyAttacking = false;
@@ -904,6 +907,30 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     this._isParrying = false;
     this._isRolling = false;
     this._actionLockTimestamp = 0;
+    this.attackCombo = undefined;
+    this.forceIdleSync();
+  }
+
+  /**
+   * M2: Đưa vận tốc, trạng thái khóa ngắn và hoạt ảnh về Idle ổn định ngay lập tức
+   * để tránh tiếp tục phát Walk/Run hoặc trượt trên mặt đất khi bắt đầu/thoát hội thoại hoặc mất focus.
+   */
+  public forceIdleSync(): void {
+    if (!this.anims || !this.scene || !this.active || this._isDead) return;
+    this.setVelocity(0, 0);
+    const body = this.body as Phaser.Physics.Arcade.Body | undefined;
+    if (body && typeof body.setVelocity === 'function') {
+      body.setVelocity(0, 0);
+    }
+    this.stats.isSprinting = false;
+    this._wasMoving = false;
+    if (!this.isActionLocked() || (this.anims.currentAnim?.key && /_(walk|run)_/.test(this.anims.currentAnim.key))) {
+      this.forceUnlockActionState();
+      const idleKey = this.getIdleAnimationKey();
+      if (idleKey && (this.anims.currentAnim?.key !== idleKey || !this.anims.isPlaying)) {
+        this.safePlayAnim(idleKey, true);
+      }
+    }
   }
 
   public endCinematicInputShield(suppressMs: number = 650): void {
@@ -919,6 +946,7 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
       this.heldCodesDuringCinematicExit.add(c);
     }
     this.resetAllInputState();
+    this.forceIdleSync();
   }
 
   private static isCombatOrDialogueSuppressCode(code: string): boolean {
@@ -1214,11 +1242,7 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
 
     if (this.isCinematicInputBlocked()) {
       this.pendingOneShotActions.clear();
-      this.setVelocity(0, 0);
-      if (this.body) {
-        (this.body as Phaser.Physics.Arcade.Body).setVelocity(0, 0);
-      }
-      this.playIdleAnim();
+      this.forceIdleSync();
       return;
     }
 
@@ -1638,7 +1662,9 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
    * kể cả khi hai clip có số frame khác nhau.
    */
   private playLocomotion(gait: 'idle' | 'walk' | 'run'): void {
-    if (gait === 'idle') {
+    const body = this.body as Phaser.Physics.Arcade.Body | undefined;
+    const bodySpeedSq = body ? (body.velocity.x * body.velocity.x + body.velocity.y * body.velocity.y) : 0;
+    if (gait === 'idle' || bodySpeedSq < 4) {
       this.playIdleAnim();
       return;
     }
