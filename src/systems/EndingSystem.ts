@@ -749,7 +749,7 @@ export class EndingSystem {
     const cx = 180;
     const cy = 360;
     const cw = 920;
-    const ch = 150;
+    const ch = 176;
 
     // Nền hộp thông tin sinh tồn bo góc mờ sang trọng
     cardBg.fillStyle(0x0a0e17, 0.92);
@@ -757,10 +757,11 @@ export class EndingSystem {
     cardBg.lineStyle(2, config.borderTint, 0.65);
     cardBg.strokeRoundedRect(cx, cy, cw, ch, 8);
 
-    // Dải phân cách mờ giữa 3 cột
+    // Dải phân cách mờ giữa 3 cột & đường ngăn Dấu Ấn Hành Trình (M7)
     cardBg.lineStyle(1, 0x34495e, 0.5);
-    cardBg.lineBetween(cx + 300, cy + 30, cx + 300, cy + ch - 12);
-    cardBg.lineBetween(cx + 610, cy + 30, cx + 610, cy + ch - 12);
+    cardBg.lineBetween(cx + 300, cy + 30, cx + 300, cy + 124);
+    cardBg.lineBetween(cx + 610, cy + 30, cx + 610, cy + 124);
+    cardBg.lineBetween(cx + 24, cy + 128, cx + cw - 24, cy + 128);
 
     this.endingTextContainer.add(cardBg);
     cardBg.setAlpha(0);
@@ -832,7 +833,7 @@ export class EndingSystem {
 
     const renderColumn = (texts: string[], startColX: number) => {
       texts.forEach((txt, idx) => {
-        const textObj = HDTextHelper.createText(target, startColX, cy + 38 + (idx * 26), txt, {
+        const textObj = HDTextHelper.createText(target, startColX, cy + 38 + (idx * 22), txt, {
           fontSize: '12px',
           color: '#ecf0f1',
           stroke: '#000000',
@@ -846,6 +847,67 @@ export class EndingSystem {
     renderColumn(col1Texts, cx + 18);
     renderColumn(col2Texts, cx + 318);
     renderColumn(col3Texts, cx + 628);
+
+    // M7: Tóm tắt hệ quả lựa chọn & tình đồng hành (Narrative Consequences)
+    const emberVow = this.playerState.hasStoryFlag('narrative_002_vow_steady')
+      ? 'Giữ Vững Ánh Lửa Cùng Vaelen'
+      : this.playerState.hasStoryFlag('narrative_002_confession_doubt')
+        ? 'Thú Nhận Nỗi Lo Trước Sương Mù'
+        : 'Bước Đi Lặng Lẽ Bên Ngọn Lửa';
+    const bondedNames: string[] = [];
+    const companionChecks: Array<[string, string]> = [
+      ['npc_edda', 'Edda'],
+      ['npc_campfire_knight', 'Vaelen'],
+      ['npc_neris', 'Neris'],
+      ['npc_bram', 'Bram'],
+      ['npc_garth', 'Garth'],
+      ['npc_finn', 'Finn']
+    ];
+    for (const [id, name] of companionChecks) {
+      if (this.playerState.getNpcBondTier(id) >= 2) {
+        bondedNames.push(name);
+      }
+    }
+    const bondSummary = bondedNames.length > 0 ? bondedNames.join(', ') : 'Độc Hành';
+    const marks: string[] = [];
+    if (this.playerState.hasStoryFlag('narrative_seen:hw_narrative_001')) marks.push('Lời Hẹn Cổng Đông');
+    if (this.playerState.hasStoryFlag('choice_finn_sketch_treasured')) marks.push('Ký Họa Của Finn');
+    if (this.playerState.hasStoryFlag('narrative_seen:hw_narrative_003')) marks.push('Dư Âm Trước Giờ Ngân');
+    const markSummary = marks.length > 0 ? marks.join(' · ') : 'Chứng Nhân Thầm Lặng';
+
+    const consequenceTitle = HDTextHelper.createText(
+      target,
+      640,
+      cy + 141,
+      `✦ DẤU ẤN LỰA CHỌN: ${emberVow}  |  GẮN KẾT: ${bondSummary}`,
+      {
+        fontSize: '11.5px',
+        fontStyle: 'bold',
+        color: '#e5d4b3',
+        align: 'center',
+        stroke: '#000000',
+        strokeThickness: 2
+      }
+    ).setOrigin(0.5, 0.5).setAlpha(0);
+    if (consequenceTitle.width > 880) consequenceTitle.setScale(880 / consequenceTitle.width, 1);
+
+    const consequenceMarks = HDTextHelper.createText(
+      target,
+      640,
+      cy + 160,
+      `Ký ức lưu dấu: ${markSummary}`,
+      {
+        fontSize: '11px',
+        fontStyle: 'italic',
+        color: '#9db4c4',
+        align: 'center',
+        stroke: '#000000',
+        strokeThickness: 2
+      }
+    ).setOrigin(0.5, 0.5).setAlpha(0);
+    if (consequenceMarks.width > 880) consequenceMarks.setScale(880 / consequenceMarks.width, 1);
+
+    textElements.push(consequenceTitle, consequenceMarks);
 
     this.endingTextContainer.add(textElements);
 
