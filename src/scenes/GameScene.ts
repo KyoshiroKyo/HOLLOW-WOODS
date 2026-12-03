@@ -1,7 +1,7 @@
 import { isVillageSanctuary } from '../world/ZoneSafety';
 import * as Phaser from 'phaser';
 import { BALANCE_CONFIG } from '../config/BalanceConfig';
-import { HW_NARRATIVE_001_PILOT_CONFIG } from '../ui/CinematicDialoguePlayer';
+import { HW_NARRATIVE_001_PILOT_CONFIG, buildNarrative003Config } from '../ui/CinematicDialoguePlayer';
 import {
   SCENE_GAME,
   SCENE_MAIN_MENU,
@@ -1293,6 +1293,9 @@ export class GameScene extends Phaser.Scene {
         this.player.playIdle();
         this.isCinematicPilotActive = false;
         this.worldBuilder.updateCameraCulling(cam);
+        this.playerState.setStoryFlag('narrative_seen:hw_narrative_001');
+        this.playerState.promoteNpcBond('npc_edda', 2);
+        this.playerState.unlockLore('lore_bellhollow_return_promise');
         if (this.uiScene) {
           this.uiScene.showPopupMessage(
             wasSkipped
@@ -1302,6 +1305,152 @@ export class GameScene extends Phaser.Scene {
         }
       },
     });
+  }
+
+  /**
+   * M4 — HW-NARRATIVE-002 ("Bên Tro Tàn Lời Thề"):
+   * Cảnh Type B tập trung camera bên Sir Vaelen tại Trạm Lửa Rừng Tĩnh Lặng (tôn trọng thiếu portrait high-res).
+   */
+  public playNarrative002Ember(): void {
+    if (this.isCinematicPilotActive || this.dialogueSystem.isActive || this.uiScene?.isAnyModalOpen) return;
+    this.playerState.setStoryFlag('narrative_seen:hw_narrative_002');
+    const cam = this.cameras.main;
+    cam.stopFollow();
+    cam.pan(1455, 710, 480, 'Sine.easeInOut', true);
+    CampSanctuarySystem.getInstance().onDialogueStart(this.player?.x);
+    this.player?.resetAllInputState();
+    this.dialogueSystem.startDialogue('hw_narrative_002_comrade_ember');
+    this.playerState.unlockLore('lore_vaelen_quiet_ember');
+    this.playerState.promoteNpcBond('npc_campfire_knight', 3);
+    const onEnd = () => {
+      this.events.off('dialogue_completed', onEnd);
+      if (this.player) {
+        this.cameraSystem.follow(this.player);
+      }
+    };
+    this.events.on('dialogue_completed', onEnd);
+  }
+
+  /**
+   * M4 — HW-NARRATIVE-003 ("Trước Giờ Ngân Chuông"):
+   * Cảnh Type C chuẩn PILOT-R3 bên ánh lửa Bellhollow trước khi gắn Lưỡi Chuông Đồng (bảo toàn Identity Reveal Gate).
+   */
+  public playNarrative003BeforeToll(): void {
+    if (this.isCinematicPilotActive || !this.uiScene || !this.player || this.dialogueSystem.isActive) return;
+    this.isCinematicPilotActive = true;
+    this.playerState.setStoryFlag('narrative_seen:hw_narrative_003');
+
+    this.worldBuilder.ensureZoneRendered('bellhollow');
+    this.worldBuilder.setActiveZone('bellhollow');
+    this.currentZoneId = 'bellhollow';
+    this.applyCameraBoundsForZone('bellhollow');
+
+    const hearthX = 860;
+    const hearthY = 310;
+    this.player.beginCinematicInputShield();
+    this.player.setPosition(hearthX - 38, hearthY + 10);
+    if (this.player.body) (this.player.body as Phaser.Physics.Arcade.Body).reset(hearthX - 38, hearthY + 10);
+    this.player.setVelocity(0, 0);
+    this.player.setFacing('right');
+    this.player.playIdle();
+
+    for (const npc of this.npcs) {
+      npc.setCinematicSuppressed(true);
+    }
+    const eddaNpc = this.npcs.find((n) => n.spec.id === 'npc_edda');
+    const eddaOrig = eddaNpc ? { x: eddaNpc.x, y: eddaNpc.y, flipX: eddaNpc.npcSprite?.flipX ?? false } : null;
+    if (eddaNpc) {
+      eddaNpc.setPosition(hearthX + 38, hearthY + 10);
+      eddaNpc.npcSprite?.setFlipX(true);
+    }
+
+    const cam = this.cameras.main;
+    cam.stopFollow();
+    cam.pan(hearthX, hearthY + 24, 680, 'Sine.easeInOut', true);
+    cam.zoomTo(2.42, 760, 'Sine.easeInOut', true);
+
+    const cfg = buildNarrative003Config(this.playerState.canRevealPlayerIdentity());
+    this.uiScene.playCinematicDialogue({
+      ...cfg,
+      onBeatChange: (_idx, beat) => {
+        if (eddaNpc?.npcSprite && beat.eddaLookEast !== undefined) {
+          eddaNpc.npcSprite.setFlipX(!beat.eddaLookEast);
+        }
+      },
+      onComplete: () => {
+        for (const npc of this.npcs) {
+          npc.setCinematicSuppressed(false);
+        }
+        if (eddaNpc && eddaOrig) {
+          eddaNpc.setPosition(eddaOrig.x, eddaOrig.y);
+          eddaNpc.npcSprite?.setFlipX(eddaOrig.flipX);
+        }
+        cam.zoomTo(2.2, 420, 'Sine.easeOut', true);
+        this.cameraSystem.follow(this.player);
+        this.lastModalCloseTime = Date.now();
+        this.player.endCinematicInputShield(650);
+        this.player.playIdle();
+        this.isCinematicPilotActive = false;
+        this.playerState.unlockLore('lore_before_the_first_toll');
+        this.playerState.promoteNpcBond('npc_edda', 3);
+        if (this.uiScene) {
+          this.uiScene.showPopupMessage('🔔 Hãy tiến về Tháp Chuông phía Bắc quảng trường để gắn Lưỡi Chuông Đồng.');
+        }
+      },
+    });
+  }
+
+  private evaluateCanonicalNarrativeTriggers(): void {
+    if (
+      !this.player ||
+      !this.uiScene ||
+      this.isCinematicPilotActive ||
+      this.dialogueSystem.isActive ||
+      this.uiScene.isAnyModalOpen ||
+      this.isTransitioning ||
+      this.isAct5ChaseActive ||
+      this.isBossFightActive ||
+      this.endingSystem?.isEndingActive
+    ) {
+      return;
+    }
+
+    const px = this.player.x;
+    const py = this.player.y;
+
+    // HW-NARRATIVE-003: Mang Lưỡi Chuông Đồng trở về quảng trường Bellhollow trước khi rung chuông
+    if (
+      this.currentZoneId === 'bellhollow' &&
+      (this.playerState.getItemCount('quest_bronze_clapper') > 0 || this.playerState.hasFlag('clapper_collected')) &&
+      !this.playerState.hasFlag('bell_rung') &&
+      !this.playerState.hasStoryFlag('narrative_seen:hw_narrative_003') &&
+      Math.hypot(px - 860, py - 310) <= 175
+    ) {
+      this.playNarrative003BeforeToll();
+      return;
+    }
+
+    // HW-NARRATIVE-001: Tích hợp vào mạch chính khi chuẩn bị rời Bellhollow sau khi Cổng Đông đã mở
+    if (
+      this.currentZoneId === 'bellhollow' &&
+      this.playerState.isEastGateUnlocked() &&
+      !this.playerState.hasStoryFlag('narrative_seen:hw_narrative_001') &&
+      (Math.hypot(px - 860, py - 310) <= 145 || px >= 1150)
+    ) {
+      this.playerState.setStoryFlag('narrative_seen:hw_narrative_001');
+      this.playNarrativePilot001();
+      return;
+    }
+
+    // HW-NARRATIVE-002: Gặp Sir Vaelen bên Tro Tàn Lời Thề sau khi nhận manh mối Khuôn Chuông / xong Q2
+    if (
+      this.currentZoneId === 'outer_woods' &&
+      (this.playerState.hasFlag('vaelen_mold_quest_assigned') || this.playerState.hasFlag('campfire_knight_q2_completed')) &&
+      !this.playerState.hasStoryFlag('narrative_seen:hw_narrative_002') &&
+      Math.hypot(px - 1470, py - 710) <= 120
+    ) {
+      this.playNarrative002Ember();
+    }
   }
 
   /**
@@ -2375,6 +2524,7 @@ export class GameScene extends Phaser.Scene {
     // Resolve the foot position before survival and the HUD consume the zone.
     this.checkZoneTransitions(delta);
     this.handleZoneLogic();
+    this.evaluateCanonicalNarrativeTriggers();
 
     // Cập nhật hệ thống sinh tồn (PlayerState.stats là nguồn dữ liệu duy nhất)
     const inDeepFog = this.currentZoneId === 'fog_crossing' || this.currentZoneId === 'silent_mire' || this.currentZoneId === 'deep_forest' || this.isAct5ChaseActive;

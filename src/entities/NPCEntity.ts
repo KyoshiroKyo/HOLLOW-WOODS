@@ -709,7 +709,8 @@ export class NPCEntity extends Phaser.GameObjects.Container {
       }
     }
     if (this.whisperContainer && this.whisperContainer.visible) {
-      this.whisperContainer.setPosition(this.x, this.y - this.headOffsetY - 14);
+      const yClear = this.questIndicator?.visible ? 36 : 16;
+      this.whisperContainer.setPosition(this.x, this.y - this.headOffsetY - yClear);
     }
 
     // Nếu người chơi đang đứng trong tầm trò chuyện, dừng di chuyển
@@ -818,9 +819,10 @@ export class NPCEntity extends Phaser.GameObjects.Container {
     this.lastAmbientWhisperAt = Date.now();
     this.hideAmbientWhisper();
 
+    const yClearance = this.questIndicator?.visible ? 36 : 16;
     if (!this.whisperContainer) {
-      this.whisperContainer = this.scene.add.container(this.x, this.y - this.headOffsetY - 14);
-      this.whisperContainer.setDepth(4950);
+      this.whisperContainer = this.scene.add.container(this.x, this.y - this.headOffsetY - yClearance);
+      this.whisperContainer.setDepth(5010);
       this.whisperBg = this.scene.add.graphics();
       this.whisperText = HDTextHelper.createText(this.scene, 0, 0, '', {
         fontFamily: "'Palatino Linotype', 'Book Antiqua', Georgia, 'Hollow Woods UI', serif",
@@ -843,7 +845,7 @@ export class NPCEntity extends Phaser.GameObjects.Container {
     this.whisperBg.lineStyle(1, 0x8f8062, 0.72);
     this.whisperBg.strokeRoundedRect(-padW / 2, -padH / 2, padW, padH, 5);
 
-    this.whisperContainer.setPosition(this.x, this.y - this.headOffsetY - 14);
+    this.whisperContainer.setPosition(this.x, this.y - this.headOffsetY - yClearance);
     this.whisperContainer.setAlpha(0);
     this.whisperContainer.setVisible(true);
     this.whisperTween = this.scene.tweens.add({

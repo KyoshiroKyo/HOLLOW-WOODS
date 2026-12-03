@@ -990,6 +990,32 @@
       "rewardItem": "quest_purification_key",
       "rewardCount": 1,
       "onCompleteFlag": "purification_key_received"
+    },
+    "hw_narrative_002_comrade_ember": {
+      "speaker": "Sir Vaelen — Kỵ Sĩ Trầm Mặc",
+      "portrait": "portrait_campfire_knight",
+      "lines": [
+        "Lại đây hơ tay một lát đi, người anh em. Ngọn lửa này không hỏi tên thật của kẻ tìm đến nó.",
+        "Ngoài kia lớp sương mù càng lúc càng đặc. Nhiều người tưởng hiệp sĩ không biết mỏi mệt...",
+        "Nhưng ta thấy cách cậu siết cán giáo mỗi khi tiếng chuông gãy vọng về từ phía Đầm Lầy."
+      ],
+      "onCompleteFlag": "narrative_seen:hw_narrative_002",
+      "choices": [
+        {
+          "choiceId": "narrative_002_doubt",
+          "text": "\"Tôi chỉ sợ một ngày sương mù sẽ xóa sạch cả lý do tôi cầm kiếm.\"",
+          "setFlag": "narrative_002_confession_doubt",
+          "trustDelta": 3,
+          "responseLine": "Vậy hãy nhớ lấy ngọn lửa này. Chừng nào cậu còn quay về Bellhollow để bảo vệ ai đó, màn sương không bao giờ thắng nổi cậu."
+        },
+        {
+          "choiceId": "narrative_002_steady",
+          "text": "\"Dù ký ức có vỡ vụn, tay tôi vẫn nhớ cách đứng trước ngọn lửa này.\"",
+          "setFlag": "narrative_002_vow_steady",
+          "trustDelta": 3,
+          "responseLine": "Khá lắm. Tiếng kim loại va vào nhau không làm nên một kỵ sĩ — chính lời thề giữ gìn ánh sáng mới làm nên điều đó."
+        }
+      ]
     }
   }
 }

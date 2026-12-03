@@ -698,6 +698,34 @@ export class CinematicDialoguePlayer {
   }
 }
 
+export function buildNarrative003Config(isIdentityRevealed: boolean): Omit<CinematicDialogueConfig, 'onBeatChange' | 'onComplete'> {
+  return {
+    id: 'hw_narrative_003',
+    mode: 'dialogue',
+    titleEn: 'BEFORE THE FIRST TOLL',
+    titleVi: 'TRƯỚC GIỜ NGÂN CHUÔNG',
+    leftSpeakerName: isIdentityRevealed ? 'Meliodas Blackwood' : 'Kỵ sĩ lữ hành',
+    leftPortraitKey: PORTRAIT_PILOT_WAYFARER,
+    rightSpeakerName: 'Edda',
+    rightPortraitKey: PORTRAIT_PILOT_EDDA,
+    rightPortraitIsPixelArt: true,
+    beats: [
+      { speaker: 'Edda', side: 'right', text: 'Ánh đồng trong tay cậu... Lưỡi Chuông thực sự đã trở về rồi sao?', eddaLookEast: false },
+      { speaker: isIdentityRevealed ? 'Meliodas Blackwood' : 'Kỵ sĩ lữ hành', side: 'left', text: 'Đầm lầy đã mở lối. Chỉ còn Tháp Chuông trên quảng trường kia.', eddaLookEast: false },
+      { speaker: '', side: 'none', isStageNote: true, pauseMs: 1450, eddaLookEast: true, text: '[Edda ngước nhìn Tháp Chuông cổ.]' },
+      {
+        speaker: 'Edda',
+        side: 'right',
+        text: isIdentityRevealed
+          ? 'Dù người ta gọi cậu là Kỵ Sĩ Đen hay Hắc Lang... với Bellhollow, cậu vẫn là người đã giữ lời hứa trở về.'
+          : 'Dù ký ức xưa còn phủ màn sương... với Bellhollow, cậu vẫn là người đã giữ lời hứa trở về.',
+        eddaLookEast: false,
+      },
+      { speaker: isIdentityRevealed ? 'Meliodas Blackwood' : 'Kỵ sĩ lữ hành', side: 'left', text: 'Hãy đứng lùi lại sau ánh lửa. Lần này, tiếng chuông sẽ vang lên.', eddaLookEast: false },
+    ],
+  };
+}
+
 export const HW_NARRATIVE_001_PILOT_CONFIG: Omit<CinematicDialogueConfig, 'onBeatChange' | 'onComplete'> = {
   id: 'hw_narrative_001',
   titleEn: 'A PLACE TO RETURN',

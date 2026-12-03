@@ -174,6 +174,27 @@
       "title": "MANH MỐI: LỐI VÒNG ĐẾN THÁP CHUÔNG",
       "author": "Đội Tuần Tra Bellhollow",
       "content": "Ghi chép từ Biển Chỉ Đường Tuyến Vòng tại Lối Mòn Quanh Co:\n\n• Cầu đá thẳng tới tháp chuông đã sập hoàn toàn xuống vực sương mù The Veil.\n• Tuyến đường khả dĩ duy nhất để tiếp cận Tháp Chuông là rẽ theo hướng Đông Nam, băng qua Đầm Lầy Tĩnh Lặng (Silent Mire) và kích hoạt bệ đá giải trừ phong ấn tại Miếu Chuông Cổ."
+    },
+    {
+      "id": "lore_bellhollow_return_promise",
+      "act": 1,
+      "title": "LỜI HẸN BÊN ÁNH LỬA BELLHOLLOW",
+      "author": "Ghi chép Lữ Khách",
+      "content": "Trước khi bước qua Cổng Đông vào màn sương rừng thẳm, Edda chỉ dặn một câu giản dị bên ánh lửa ấm: lần tới khi trở về, hãy ghé qua đây trước. Với một kẻ không còn nhớ rõ tên mình, biết còn có người đợi mình bình an là đủ để bước tiếp."
+    },
+    {
+      "id": "lore_vaelen_quiet_ember",
+      "act": 2,
+      "title": "NHỮNG ĐỐM THAN KHÔNG TẮT",
+      "author": "Sir Vaelen & Lữ Khách",
+      "content": "Giữa ranh giới Rừng Ngoài và Đường Mòn Quanh Co, Sir Vaelen vẫn giữ ngọn lửa đá cổ cháy suốt những mùa sương. Ngồi xuống vài nhịp bên đồng đội cũ không làm thanh kiếm nhẹ đi, nhưng giúp bàn tay khỏi run trước đêm tối."
+    },
+    {
+      "id": "lore_before_the_first_toll",
+      "act": 3,
+      "title": "TRƯỚC GIỜ NGÂN CHUÔNG",
+      "author": "Edda — Người Giữ Chuông",
+      "content": "Khi Lưỡi Chuông Đồng trở về trên tay lữ khách, ánh lửa quảng trường như sáng ấm hơn thường lệ. Chặng đường sâu nhất sắp khép lại tại Tháp Chuông cổ — nơi mọi ký ức, tội lỗi và lời thề cuối cùng sẽ được phán xét bằng hồi chuông đầu tiên."
     }
   ],
   "questLog": [
