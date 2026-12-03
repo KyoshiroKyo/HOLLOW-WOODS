@@ -92,6 +92,12 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
   public shiftExpiresAt: number = 0;
   public lastModifierShift: boolean = false;
   private blockedMovementStartTime: number = 0;
+  private lastPostPhysicsX: number = Number.NaN;
+  private lastPostPhysicsY: number = Number.NaN;
+  private hasMovementIntentThisFrame: boolean = false;
+  private wantsSprintThisFrame: boolean = false;
+  private stationaryBlockedFrames: number = 0;
+  private cornerAssistNudgedThisFrame: boolean = false;
   private static readonly SHIFT_WATCHDOG_TIMEOUT_MS = 600;
   private static readonly BLOCKED_MOVEMENT_GUARDRAIL_MS = 250;
 
@@ -924,6 +930,11 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     }
     this.stats.isSprinting = false;
     this._wasMoving = false;
+    this.hasMovementIntentThisFrame = false;
+    this.wantsSprintThisFrame = false;
+    this.stationaryBlockedFrames = 0;
+    this.lastPostPhysicsX = this.x;
+    this.lastPostPhysicsY = this.y;
     if (!this.isActionLocked() || (this.anims.currentAnim?.key && /_(walk|run)_/.test(this.anims.currentAnim.key))) {
       this.forceUnlockActionState();
       const idleKey = this.getIdleAnimationKey();
@@ -1383,6 +1394,52 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
 
   private syncFootShadow(): void {
     // Arcade applies movement to the sprite in the scene's post-update.
+    const actualDx = Number.isFinite(this.lastPostPhysicsX) ? (this.x - this.lastPostPhysicsX) : 0;
+    const actualDy = Number.isFinite(this.lastPostPhysicsY) ? (this.y - this.lastPostPhysicsY) : 0;
+    this.lastPostPhysicsX = this.x;
+    this.lastPostPhysicsY = this.y;
+
+    const body = this.body as Phaser.Physics.Arcade.Body | undefined;
+    if (
+      body &&
+      this.active &&
+      !this._isDead &&
+      !this.stats.isHiding &&
+      !this.isActionLocked() &&
+      !this._isRolling &&
+      this.anims
+    ) {
+      const actualDisp = Math.hypot(actualDx, actualDy);
+      const bodySpeed = Math.hypot(body.velocity.x, body.velocity.y);
+      const currKey = this.anims.currentAnim?.key || '';
+      const isLocomotionAnim = /_(walk|run)_/.test(currKey);
+      const isIdleAnim = /_idle_/.test(currKey);
+
+      if (isLocomotionAnim) {
+        if (bodySpeed < 1) {
+          this.forceIdleSync();
+        } else if (actualDisp < 0.15 && !this.cornerAssistNudgedThisFrame) {
+          this.stationaryBlockedFrames++;
+          if (this.stationaryBlockedFrames >= 2 && this.blockedMovementStartTime > 0 &&
+              performance.now() - this.blockedMovementStartTime > BlackKnightPlayer.BLOCKED_MOVEMENT_GUARDRAIL_MS) {
+            body.setVelocity(0, 0);
+            this.stats.isSprinting = false;
+            this.playLocomotion('idle');
+          }
+        } else {
+          this.stationaryBlockedFrames = 0;
+        }
+      } else if (isIdleAnim) {
+        if (this.hasMovementIntentThisFrame && actualDisp >= 0.45 && actualDisp < 28 && !this.isCinematicInputBlocked()) {
+          this.stationaryBlockedFrames = 0;
+          this.playLocomotion(this.wantsSprintThisFrame ? 'run' : 'walk');
+        } else if (bodySpeed > 0.5 && actualDisp < 0.15 && !this.cornerAssistNudgedThisFrame && this.blockedMovementStartTime > 0) {
+          body.setVelocity(0, 0);
+        }
+      }
+    }
+    this.cornerAssistNudgedThisFrame = false;
+
     if (this.footShadowGfx) {
       this.footShadowGfx.setPosition(this.x, this.y);
       const targetShadowDepth = this.depth - 1;
@@ -1532,9 +1589,12 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     // Ngưỡng Bất An (25 đến 40/100): Tốc độ di chuyển bình thường (100%)
     const currentSpeed = baseSpeed * speedMultiplier * (dev.isEnabled ? dev.speedMultiplier : 1);
 
+    this.hasMovementIntentThisFrame = isMoving;
+    this.wantsSprintThisFrame = canSprint;
+
     // Chuẩn hóa vector di chuyển (tránh đi chéo chạy nhanh hơn và chống vọt lố vào vật cản)
     if (dev.isEnabled) body.checkCollision.none = dev.isNoclip;
-    if (isMoving) {
+    if (isMoving && !isBlockedLongEnough) {
       if (moveX !== 0 && moveY !== 0) {
         // V15-03: Cơ chế Trượt Tiếp Tuyến (Tangent Corner Slide):
         // Khi đi chéo mà 1 trục bị chặn bởi tường/vật cản vuông góc (blocked hoặc touching),
@@ -1549,7 +1609,7 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
           body.setVelocity(moveX * Math.SQRT1_2 * currentSpeed, moveY * Math.SQRT1_2 * currentSpeed);
         }
       } else {
-        // Đi thẳng 1 hướng duy nhất:
+        // Giữ velocity ngắn trong 250ms đầu để applyCornerAssistWith hỗ trợ trượt mép vật cản
         body.setVelocity(moveX * currentSpeed, moveY * currentSpeed);
       }
     } else {
@@ -1876,10 +1936,14 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     if (nudgeX !== 0 && Math.abs(pBody.velocity.x) < 1) {
       this.x += nudgeX;
       pBody.x += nudgeX;
+      this.cornerAssistNudgedThisFrame = true;
+      this.blockedMovementStartTime = 0;
     }
     if (nudgeY !== 0 && Math.abs(pBody.velocity.y) < 1) {
       this.y += nudgeY;
       pBody.y += nudgeY;
+      this.cornerAssistNudgedThisFrame = true;
+      this.blockedMovementStartTime = 0;
     }
   }
 
@@ -2826,6 +2890,7 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
    * C4-13-01 / V15-34: Thoát khỏi trạng thái ẩn nấp, đưa nhân vật về vị trí an toàn ngoài rìa collider, bật hiển thị và mở khóa điều khiển
    */
   public exitHiding(targetExitPos?: { x: number; y: number }): void {
+    if (!this.stats.isHiding) return;
     this.stats.isHiding = false;
     this.hidingTimestamp = 0;
     this.setVisible(true);

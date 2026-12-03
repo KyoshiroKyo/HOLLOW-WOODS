@@ -4835,7 +4835,7 @@ export class GameScene extends Phaser.Scene {
         const retPoint = trans.returnPoint || { x: this.player.x, y: this.player.y };
         this.player.setPosition(retPoint.x, retPoint.y);
       }
-      this.player.setVelocity(0, 0);
+      this.player.forceIdleSync();
 
       const reason = evaluation.reason || 'Khu vực này hiện đang bị phong ấn hoặc chưa hoàn thiện lối đi!';
       const hint = evaluation.hint ? `\n💡 ${evaluation.hint}` : '';
@@ -4929,9 +4929,9 @@ export class GameScene extends Phaser.Scene {
     if (this.player.body) {
       (this.player.body as Phaser.Physics.Arcade.Body).reset(destination.x, destination.y);
     }
-    this.player.setVelocity(0, 0);
     const targetFacing = this.resolveTransitionFacing(trans);
     this.player.setFacing(targetFacing);
+    this.player.forceIdleSync();
 
     // C4-13-02: Canh giữa camera ngay lập tức vào vị trí nhân vật tại vùng mới
     this.cameraSystem.centerOn(destination.x, destination.y);
@@ -6979,11 +6979,12 @@ export class GameScene extends Phaser.Scene {
         }
       } else {
         // C4-13-01 & V15-34: Thoát ẩn nấp — Tìm vector thoát an toàn hướng về mặt đường thông thoáng, tránh xa cổng sắt/tường đá
+        const wasHiding = this.player.stats.isHiding && this.player.hidingTimestamp > 0;
         const moveDir = this.player.getMovementInputDirection();
         const safeExitPos = SafeSpawnResolver.findSafeExitFromHiding(this, this.player.x, this.player.y, moveDir);
         this.player.exitHiding(safeExitPos);
         this.unstuckPlayerFromColliders();
-        if (this.uiScene) {
+        if (wasHiding && this.uiScene) {
           this.uiScene.showPopupMessage('Đã bước ra khỏi chỗ trốn.');
           this.uiScene.setInteractionPrompt(null);
         }
