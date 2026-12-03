@@ -789,6 +789,51 @@ export class JournalModal {
       taskY += t.height + 8;
     }
 
+    // M6: Bảng tóm tắt Mối Gắn Kết & Danh Tính Cư Dân Bellhollow (dữ liệu thực từ storyFlags)
+    const bondY = Math.min(Math.max(taskY + 12, my + mh - 102), my + mh - 86);
+    const bondW = mw / 2 - 50;
+    const bondBox = this.scene.add.graphics();
+    bondBox.fillStyle(0x16120e, 0.92);
+    bondBox.fillRoundedRect(mx + 30, bondY, bondW, 68, 5);
+    bondBox.lineStyle(1, 0x6b532e, 0.75);
+    bondBox.strokeRoundedRect(mx + 30, bondY, bondW, 68, 5);
+    this.contentContainer.add(bondBox);
+
+    const trustScore = this.playerState.villageTrustScore;
+    const trustTier = trustScore >= 65 ? 'Đồng Tâm' : trustScore >= 40 ? 'Tin Tưởng' : 'Thận Trọng';
+    const bondHeader = HDTextHelper.createText(
+      this.scene,
+      mx + 40,
+      bondY + 7,
+      `🤝 MỐI GẮN KẾT BELLHOLLOW (${trustTier} · ${trustScore}/100):`,
+      { fontSize: '11px', fontStyle: 'bold', color: '#e2c179' }
+    );
+    this.contentContainer.add(bondHeader);
+
+    const companions: Array<{ id: string; name: string }> = [
+      { id: 'npc_edda', name: 'Edda' },
+      { id: 'npc_campfire_knight', name: 'Vaelen' },
+      { id: 'npc_neris', name: 'Neris' },
+      { id: 'npc_bram', name: 'Bram' },
+      { id: 'npc_garth', name: 'Garth' },
+      { id: 'npc_finn', name: 'Finn' }
+    ];
+    companions.forEach((comp, idx) => {
+      const col = idx % 2;
+      const row = Math.floor(idx / 2);
+      const tier = this.playerState.getNpcBondTier(comp.id);
+      const label = this.playerState.getNpcBondLabel(comp.id) || 'Xa Lạ';
+      const tierColor = tier >= 3 ? '#f1c40f' : tier === 2 ? '#7bed9f' : tier === 1 ? '#83c6f0' : '#7f8c8d';
+      const lineText = HDTextHelper.createText(
+        this.scene,
+        mx + 40 + col * 182,
+        bondY + 24 + row * 14,
+        `• ${comp.name}: ${label}`,
+        { fontSize: '10.5px', color: tierColor }
+      );
+      this.contentContainer.add(lineText);
+    });
+
     // Cột bên phải: Danh mục các Hồi đã mở khóa
     const histTitle = HDTextHelper.createText(this.scene, mx + mw / 2 + 30, my + 64, 'DANH SÁCH CÁC HỒI:', {
       fontSize: '15px',

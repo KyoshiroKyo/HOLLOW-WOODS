@@ -1322,16 +1322,24 @@ export class GameScene extends Phaser.Scene {
     cam.pan(1455, 710, 480, 'Sine.easeInOut', true);
     CampSanctuarySystem.getInstance().onDialogueStart(this.player?.x);
     this.player?.resetAllInputState();
+    for (const npc of this.npcs) {
+      npc.setCinematicSuppressed(true);
+    }
     this.dialogueSystem.startDialogue('hw_narrative_002_comrade_ember');
     this.playerState.unlockLore('lore_vaelen_quiet_ember');
     this.playerState.promoteNpcBond('npc_campfire_knight', 3);
-    const onEnd = () => {
-      this.events.off('dialogue_completed', onEnd);
+    const cleanupNarrative002Focus = () => {
+      this.events.off('dialogue_completed', cleanupNarrative002Focus);
+      this.events.off('dialogue_cancelled', cleanupNarrative002Focus);
+      for (const npc of this.npcs) {
+        npc.setCinematicSuppressed(false);
+      }
       if (this.player) {
         this.cameraSystem.follow(this.player);
       }
     };
-    this.events.on('dialogue_completed', onEnd);
+    this.events.on('dialogue_completed', cleanupNarrative002Focus);
+    this.events.on('dialogue_cancelled', cleanupNarrative002Focus);
   }
 
   /**
@@ -4878,6 +4886,7 @@ export class GameScene extends Phaser.Scene {
       // V14-P8-15A: Tự động nâng memoryAwakeningStage lên 1 khi khám phá Xưởng Chuông Bỏ Hoang
       if (trans.toZone === 'sub_bell_workshop' && this.playerState.memoryAwakeningStage < 1) {
         this.playerState.setMemoryAwakeningStage(1);
+        this.audioManager.playWorldInteractSFX('bell');
         this.events.emit('memory_awakening_stage_changed', 1);
         if (this.uiScene) {
           this.uiScene.showPopupMessage('🗡️ [THỨC TỈNH KÝ ỨC - GIAI ĐOẠN 1]: Khám phá Xưởng Chuông Bỏ Hoang gợi lại dư ảnh về một lời thề cổ xưa!');
@@ -4978,6 +4987,7 @@ export class GameScene extends Phaser.Scene {
     // V14-P8-15A: Tự động nâng memoryAwakeningStage lên 1 khi khám phá Xưởng Chuông Bỏ Hoang
     if (trans.toZone === 'sub_bell_workshop' && this.playerState.memoryAwakeningStage < 1) {
       this.playerState.setMemoryAwakeningStage(1);
+      this.audioManager.playWorldInteractSFX('bell');
       this.events.emit('memory_awakening_stage_changed', 1);
       if (this.uiScene) {
         this.uiScene.showPopupMessage('🗡️ [THỨC TỈNH KÝ ỨC - GIAI ĐOẠN 1]: Khám phá Xưởng Chuông Bỏ Hoang gợi lại dư ảnh về một lời thề cổ xưa!');
@@ -8087,6 +8097,7 @@ export class GameScene extends Phaser.Scene {
     this.playerState.setMemoryAwakeningStage(3);
     const advanced = prevStage < 3 && this.playerState.memoryAwakeningStage >= 3;
     if (advanced) {
+      this.audioManager.playWorldInteractSFX('bell');
       this.events.emit('memory_awakening_stage_changed', 3);
       this.events.emit('memory_awakening_completed');
     }
