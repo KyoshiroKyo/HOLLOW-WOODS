@@ -3822,12 +3822,11 @@ export class WorldBuilder {
     // 3. V152-03: Đã giải phóng hoàn toàn lối đi Nam từ nhà Neris xuống Nông Trại Trú Ẩn (x: 610..710)
     // Xóa bỏ 2 lớp rào gỗ xếp chồng và collider chắn lối, mở thông hành lang rộng >= 80px
 
-    // 4. Hàng rào gỗ dọc lối ra Cổng Đông (x: 1050..1240, phía Bắc đường rừng Đông ở y=236)
-    addFenceSegment(1060, 236);
-    addFenceSegment(1108, 236);
-    addFenceSegment(1156, 236);
-    // V1.5: Gộp 3 đoạn rào thành 1 thanh collider liền mạch dài 142px, không đứt đoạn
-    this.createStaticBoxColliderCentered(1131, 232, 142, 12, 'Hàng Rào Cổng Đông');
+    // 4. Hàng rào gỗ dọc rìa Cổng Đông (chừa hành lang rộng 144px tại x: 1072..1216 dẫn thẳng lên nhà bà Edda)
+    addFenceSegment(1026, 236);
+    this.createStaticBoxColliderCentered(1049, 232, 46, 12, 'Hàng Rào Tây Cổng Đông');
+    addFenceSegment(1216, 236);
+    this.createStaticBoxColliderCentered(1239, 232, 46, 12, 'Hàng Rào Đông Cổng Đông');
 
     // 5. Hàng rào ranh giới Bắc (y = 26) & Nam (y = 532) của ngôi làng trong tầm nhìn camera
     for (let fx = 490; fx < 1540; fx += 92) {
@@ -4379,7 +4378,7 @@ export class WorldBuilder {
       { x: 958, y: 540, v: 'oak1', s: 1.12, t: 0xb0c4aa },
       { x: 1038, y: 556, v: 'oak3', s: 1.00, t: 0xbcccb4 },
       { x: 1118, y: 544, v: 'oak2', s: 1.08, t: 0xb2c6ac },
-      { x: 1198, y: 558, v: 'dead', s: 1.10, t: 0xb4bcb4 },
+      { x: 1308, y: 558, v: 'dead', s: 1.10, t: 0xb4bcb4 },
       { x: 1276, y: 542, v: 'oak1', s: 1.16, t: 0xa6ba9e },
       { x: 1358, y: 556, v: 'oak2', s: 1.10, t: 0xa2b69a },
       { x: 1436, y: 540, v: 'oak3', s: 1.04, t: 0x9eb296 },
