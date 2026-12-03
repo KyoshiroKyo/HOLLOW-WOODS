@@ -22,8 +22,11 @@ export interface CinematicDialogueBeat {
   eddaLookEast?: boolean;
 }
 
+export type CinematicPresentationMode = 'dialogue' | 'silence';
+
 export interface CinematicDialogueConfig {
   id: string;
+  mode?: CinematicPresentationMode;
   titleEn?: string;
   titleVi?: string;
   leftSpeakerName: string;
@@ -225,32 +228,34 @@ export class CinematicDialoguePlayer {
       this.rootContainer.add(this.titleGroup);
     }
 
-    // 2 Chân dung nền trong suốt hòa trực tiếp vào cảnh (không khung chữ nhật, giữ giáp đen đặc sắc nét)
-    // Meliodas bên trái (438x268 native -> ~315x193, đặt sâu phần vai vào dải gradient tối đáy màn hình)
-    const leftBuilt = this.createBorderlessPortrait(
-      192,
-      524,
-      this.config.leftPortraitKey,
-      0.72,
-      true,
-      false
-    );
-    this.leftCard = leftBuilt.card;
-    this.leftImg = leftBuilt.img;
+    if (this.config.mode !== 'silence') {
+      // 2 Chân dung nền trong suốt hòa trực tiếp vào cảnh (không khung chữ nhật, giữ giáp đen đặc sắc nét)
+      // Meliodas bên trái (438x268 native -> ~315x193, đặt sâu phần vai vào dải gradient tối đáy màn hình)
+      const leftBuilt = this.createBorderlessPortrait(
+        192,
+        524,
+        this.config.leftPortraitKey,
+        0.72,
+        true,
+        false
+      );
+      this.leftCard = leftBuilt.card;
+      this.leftImg = leftBuilt.img;
 
-    // Edda bên phải (96x96 original pixel art -> integer 2x = 192x192, không phóng đại vỡ nét)
-    const rightBuilt = this.createBorderlessPortrait(
-      1084,
-      508,
-      this.config.rightPortraitKey,
-      this.config.rightPortraitIsPixelArt ? 2.0 : 0.72,
-      true,
-      true // Edda ban đầu hướng mắt sang trái nhìn Meliodas
-    );
-    this.rightCard = rightBuilt.card;
-    this.rightImg = rightBuilt.img;
+      // Edda bên phải (96x96 original pixel art -> integer 2x = 192x192, không phóng đại vỡ nét)
+      const rightBuilt = this.createBorderlessPortrait(
+        1084,
+        508,
+        this.config.rightPortraitKey,
+        this.config.rightPortraitIsPixelArt ? 2.0 : 0.72,
+        true,
+        true // Edda ban đầu hướng mắt sang trái nhìn Meliodas
+      );
+      this.rightCard = rightBuilt.card;
+      this.rightImg = rightBuilt.img;
 
-    this.rootContainer.add([this.leftCard, this.rightCard]);
+      this.rootContainer.add([this.leftCard, this.rightCard]);
+    }
 
     // Bố cục thoại Gothic tối giản trên nền gradient tối đáy màn hình
     this.boxGroup = this.scene.add.container(w / 2, 0);
@@ -474,10 +479,38 @@ export class CinematicDialoguePlayer {
     this.applySpeakerFocus(beat.side, Boolean(beat.isStageNote));
     this.renderSpeakerPlate(beat);
 
+    const isSilenceMode = this.config.mode === 'silence';
     if (this.continueHint) {
       this.continueHint.setText(
-        index === this.config.beats.length - 1 ? '[SPACE / CLICK] Kết thúc' : '[SPACE / CLICK] Tiếp tục'
+        isSilenceMode
+          ? '[SPACE / CLICK] Đứng dậy'
+          : index === this.config.beats.length - 1
+            ? '[SPACE / CLICK] Kết thúc'
+            : '[SPACE / CLICK] Tiếp tục'
       );
+    }
+
+    // Khoảnh khắc tĩnh lặng bên ánh lửa (Moments of Silence mode): hiện duy nhất dòng suy tư chữ nghiêng dịu nhẹ rồi tự khép
+    if (isSilenceMode) {
+      this.isTyping = false;
+      this.currentTargetText = beat.text;
+      this.displayedChars = beat.text.length;
+      if (this.speakerText) this.speakerText.setVisible(false);
+      if (this.dividerGroup) this.dividerGroup.setAlpha(0.38);
+      if (this.bodyText) {
+        this.bodyText.setVisible(Boolean(beat.text));
+        this.bodyText.setFontStyle('italic');
+        this.bodyText.setColor('#ddd5c2');
+        this.bodyText.setText(beat.text);
+      }
+      const holdMs = beat.pauseMs && beat.pauseMs > 0 ? beat.pauseMs : 3200;
+      this.pauseTimer = this.scene.time.delayedCall(holdMs, () => {
+        this.pauseTimer = undefined;
+        if (!this.isClosed && this.currentBeatIndex === index) {
+          this.showBeat(index + 1);
+        }
+      });
+      return;
     }
 
     // Show, Don't Tell: Nhịp khoảng lặng ẩn toàn bộ chữ & tên người nói, để Edda ngoái nhìn về phía cổng làng tự nhiên 1.55s rồi tiếp tục

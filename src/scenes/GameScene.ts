@@ -193,6 +193,7 @@ export class GameScene extends Phaser.Scene {
   // C4-132-02: Bộ đệm phím [E] và phản hồi sưởi ấm Lửa Trại
   private lastEKeyPressTime: number = 0;
   private lastWarmthFeedbackTime: number = 0;
+  private lastBellhollowHomecomingTime: number = 0;
   private lastInDeepFog: boolean | null = null;
 
   // C4-14-B04: Điểm hút mở đầu 30-60s & Nhịp độ sinh tồn kinh dị
@@ -1294,6 +1295,111 @@ export class GameScene extends Phaser.Scene {
               ? '🕊️ Đã bỏ qua cảnh hội thoại. Chào mừng trở lại Làng Bellhollow.'
               : '🔥 Khoảnh khắc bên ánh lửa Bellhollow khép lại êm đềm.'
           );
+        }
+      },
+    });
+  }
+
+  /**
+   * M1 — Khoảnh khắc tĩnh lặng bên ánh lửa trại / tháp chuông (Moments of Silence)
+   * Bảo toàn Cinematic Input Shield & NPC suppression, giúp Bellhollow thực sự là nơi để trở về.
+   */
+  public playMomentOfSilence(kind: 'bellhollow_hearth' | 'quiet_bonfire' | 'belltower_gaze' = 'bellhollow_hearth'): void {
+    if (this.isCinematicPilotActive || !this.uiScene || !this.player || this.isAct5ChaseActive) return;
+    this.isCinematicPilotActive = true;
+
+    this.player.beginCinematicInputShield();
+    if (this.player.body) {
+      (this.player.body as Phaser.Physics.Arcade.Body).setVelocity(0, 0);
+    }
+    for (const npc of this.npcs) {
+      npc.setCinematicSuppressed(true);
+    }
+
+    const targets: Record<typeof kind, { x: number; y: number; titleVi: string; lines: string[]; facing: 'left' | 'right' | 'down' | 'up' }> = {
+      bellhollow_hearth: {
+        x: 860,
+        y: 310,
+        titleVi: 'KHOẢNH KHẮC BÊN ÁNH LỬA',
+        facing: 'right',
+        lines: [
+          'Tiếng củi khô nổ khẽ giữa quảng trường đá. Ngoài kia màn sương vẫn đợi, nhưng lúc này ngọn lửa còn ấm.',
+          'Hơi ấm dịu nhẹ thấm qua lớp giáp nặng nề. Ở Bellhollow, ít nhất đêm nay không có kẻ nào rình rập.',
+          'Những tàn lửa bay lên rồi tan vào bầu trời lạnh. Một khoảng lặng hiếm hoi trước khi lại lên đường.',
+        ],
+      },
+      quiet_bonfire: {
+        x: 1470,
+        y: 710,
+        titleVi: 'TRẠM LỬA RỪNG TĨNH LẶNG',
+        facing: 'right',
+        lines: [
+          'Ngọn lửa đá cổ lặng lẽ xua tan lớp sương lạnh quanh trạm gác. Sir Vaelen vẫn quỳ im lìm canh giữ.',
+        ],
+      },
+      belltower_gaze: {
+        x: 900,
+        y: 145,
+        titleVi: 'DƯỚI CHÂN THÁP CHUÔNG CÂM',
+        facing: 'up',
+        lines: [
+          'Đại Hồng Chung treo lặng lẽ trong gió núi, chờ ngày tiếng ngân xưa đánh thức thung lũng.',
+        ],
+      },
+    };
+
+    const cfg = targets[kind];
+    if (kind === 'bellhollow_hearth') {
+      this.player.setPosition(822, 320);
+      if (this.player.body) (this.player.body as Phaser.Physics.Arcade.Body).reset(822, 320);
+    }
+    this.player.setFacing(cfg.facing);
+    this.player.playIdle();
+
+    this.playerState.modifyComposure(12);
+    if (typeof this.playerState.stats.moisture === 'number') {
+      this.playerState.stats.moisture = Math.max(0, this.playerState.stats.moisture - 20);
+    }
+    if (typeof this.playerState.stats.temperature === 'number') {
+      this.playerState.stats.temperature = Math.min(100, this.playerState.stats.temperature + 15);
+    }
+    this.playerState.emit('stats_changed', this.playerState.stats);
+
+    const line = cfg.lines[Math.floor(Math.random() * cfg.lines.length)];
+    const cam = this.cameras.main;
+    cam.stopFollow();
+    cam.pan(cfg.x, cfg.y + 18, 650, 'Sine.easeInOut', true);
+    cam.zoomTo(2.40, 750, 'Sine.easeInOut', true);
+
+    this.uiScene.playCinematicDialogue({
+      id: `moment_silence_${kind}`,
+      mode: 'silence',
+      titleVi: cfg.titleVi,
+      leftSpeakerName: '',
+      leftPortraitKey: 'pilot_wayfarer_bust',
+      rightSpeakerName: '',
+      rightPortraitKey: 'pilot_edda_bust',
+      beats: [
+        {
+          speaker: '',
+          side: 'none',
+          pauseMs: 3200,
+          text: line,
+        },
+      ],
+      onComplete: () => {
+        for (const npc of this.npcs) {
+          npc.setCinematicSuppressed(false);
+        }
+        cam.zoomTo(2.2, 420, 'Sine.easeOut', true);
+        this.cameraSystem.follow(this.player);
+        this.lastModalCloseTime = Date.now();
+        this.player.endCinematicInputShield(650);
+        this.player.playIdle();
+        this.isCinematicPilotActive = false;
+        this.worldBuilder.updateCameraCulling(cam);
+        if (this.uiScene) {
+          this.uiScene.showPopupMessage('🕊️ Hơi ấm ánh lửa giúp tâm trí bình ổn trở lại (+12 Tinh Thần).');
         }
       },
     });
@@ -4816,6 +4922,19 @@ export class GameScene extends Phaser.Scene {
         }
       }
 
+      const dangerousZones = new Set(['outer_woods', 'crooked_path', 'silent_mire', 'deep_forest', 'sub_bell_workshop', 'broken_bell_shrine']);
+      if (this.currentZoneId === 'bellhollow' && dangerousZones.has(this.previousZoneId)) {
+        const nowHome = Date.now();
+        if (nowHome - this.lastBellhollowHomecomingTime > 90000) {
+          this.lastBellhollowHomecomingTime = nowHome;
+          this.playerState.modifyComposure(5);
+          this.playerState.emit('stats_changed', this.playerState.stats);
+          if (this.uiScene && !this.isCinematicPilotActive) {
+            this.uiScene.showPopupMessage('🔥 Ánh lửa Bellhollow đón bạn trở về. Nhịp thở dần lắng lại sau màn sương ngoài kia (+5 Tinh Thần).');
+          }
+        }
+      }
+
       this.previousZoneId = this.currentZoneId;
       if (this.wildlifeSystem) {
         this.wildlifeSystem.switchZone(this.currentZoneId);
@@ -5715,6 +5834,11 @@ export class GameScene extends Phaser.Scene {
     // V1.5 - BƯỚC V15-19: 10 ĐIỂM TƯƠNG TÁC KỂ CHUYỆN MÔI TRƯỜNG (ENVIRONMENTAL STORYTELLING)
     // =========================================================================
     if (actionId === 'warm_quiet_bonfire') {
+      if (!this.playerState.hasStoryFlag('moment_silence_quiet_bonfire_seen')) {
+        this.playerState.setStoryFlag('moment_silence_quiet_bonfire_seen');
+        this.playMomentOfSilence('quiet_bonfire');
+        return;
+      }
       this.audioManager.playInteract();
       this.playerState.modifyComposure(15);
       if (typeof this.playerState.stats.moisture === 'number') {

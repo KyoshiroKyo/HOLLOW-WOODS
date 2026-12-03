@@ -3426,6 +3426,10 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
       this.campfireModal = new CampfireModal(this);
       this.campfireModal.onOpen = () => this.handleModalOpened();
       this.campfireModal.onClose = () => this.handleModalClosed();
+      this.campfireModal.onContemplate = () => {
+        const gs = this.scene.get('GameScene') as any;
+        gs?.playMomentOfSilence?.('bellhollow_hearth');
+      };
     }
     return this.campfireModal;
   }
