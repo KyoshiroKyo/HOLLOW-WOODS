@@ -512,6 +512,28 @@
         {
           "text": "[Hỏi về kho báu bí mật] \"Em có biết nơi nào quanh làng cất giấu rương đồ hay lối đi bí mật không?\"",
           "nextDialogueKey": "finn_secret_caches"
+        },
+        {
+          "text": "[Hỏi về bức vẽ bụi than] \"Finn, tờ giấy vẽ nguệch ngoạc trong túi áo em là vẽ cảnh gì thế?\"",
+          "nextDialogueKey": "finn_village_sketch_story"
+        }
+      ]
+    },
+    "finn_village_sketch_story": {
+      "speaker": "Finn – Cậu Bé Đưa Tin",
+      "portrait": "portrait_finn",
+      "lines": [
+        "(Finn khẽ rút tờ giấy sờn mép ra, vuốt phẳng nếp gấp bằng đôi tay lem bụi than)...",
+        "Đây là quảng trường Bellhollow vào ngày hội chuông năm ngoái đấy anh ạ! Chú Bram đứng cạnh lò rèn đỏ rực, cô Neris treo đầy hoa cỏ trước hiên, còn bà Edda thì ngồi lau chuông đồng từ sáng sớm...",
+        "Em vẽ lại hết vì sợ nếu sương mù kéo dài thêm nữa, tụi nhỏ sau này sẽ quên mất tiếng cười dưới mái tháp chuông từng ấm áp thế nào."
+      ],
+      "onCompleteFlag": "finn_sketch_story_heard",
+      "choices": [
+        {
+          "text": "[Trân trọng] \"Giữ bức vẽ đó thật kỹ nhé, Finn. Tiếng chuông rồi sẽ ngân vang trở lại.\"",
+          "responseLine": "Dạ! Chừng nào còn có người giữ lời hứa trước tháp chuông, ngọn lửa giữa làng sẽ không bao giờ tắt đâu anh ạ!",
+          "trustDelta": 2,
+          "setFlag": "choice_finn_sketch_treasured"
         }
       ]
     },

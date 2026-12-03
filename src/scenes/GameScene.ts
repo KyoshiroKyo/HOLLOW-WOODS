@@ -587,6 +587,9 @@ export class GameScene extends Phaser.Scene {
       } else if (completedPayload?.onCompleteFlag === 'talked_to_finn_rumors') {
         this.playerState.setFlag('finn_talked');
         this.playerState.completeQuestTask('SQ05_FINN_INTEL', 't1');
+      } else if (completedPayload?.onCompleteFlag === 'finn_sketch_story_heard') {
+        this.playerState.unlockLore('lore_finn_village_sketch');
+        this.uiScene?.updateQuestTracker();
       } else if (completedPayload?.onCompleteFlag === 'campfire_knight_q3_completed') {
         const wasRevealed = this.playerState.canRevealPlayerIdentity();
         this.playerState.completeQuestTask('SQ08_PURIFY_FALLEN', 't1');
@@ -6011,6 +6014,9 @@ export class GameScene extends Phaser.Scene {
     // =========================================================================
     if (TORN_PAGES_REGISTRY[actionId]) {
       const tornEntry = TORN_PAGES_REGISTRY[actionId];
+      if (tornEntry.loreId) {
+        this.audioManager.playWorldInteractSFX('rune');
+      }
       if (this.uiScene) {
         this.uiScene.openTornPage(tornEntry, () => {
           if (actionId === 'inspect_knights_memorial_stele') {
@@ -6061,6 +6067,7 @@ export class GameScene extends Phaser.Scene {
       this.playerState.unlockLore('lore_knights_memorial_stele');
       const isFirstTime = !this.playerState.hasFlag('inspected_knights_memorial_stele');
       if (isFirstTime) {
+        this.audioManager.playWorldInteractSFX('rune');
         this.playerState.setFlag('inspected_knights_memorial_stele');
         this.playerState.modifyComposure(15);
         this.uiScene?.showPopupMessage('⚔️ [BIA ĐÁ ĐOÀN KỴ SĨ]: Nơi an nghỉ của 12 hiệp sĩ danh dự... Nhìn vết chém sâu cào mòn tên thủ lĩnh trên đầu văn bia, lòng quả cảm bừng sáng (+15 Tinh Thần)!');
@@ -6075,6 +6082,7 @@ export class GameScene extends Phaser.Scene {
       this.playerState.unlockLore('lore_bellmaker_dew_journal');
       const isFirstTime = !this.playerState.hasFlag('inspected_bellmaker_dew_journal');
       if (isFirstTime) {
+        this.audioManager.playWorldInteractSFX('rune');
         this.playerState.setFlag('inspected_bellmaker_dew_journal');
         this.playerState.addItem('res_tree_resin', 1);
         this.playerState.modifyComposure(10);
@@ -6090,6 +6098,7 @@ export class GameScene extends Phaser.Scene {
       this.playerState.unlockLore('lore_broken_sword_mire');
       const isFirstTime = !this.playerState.hasFlag('inspected_broken_sword_mire');
       if (isFirstTime) {
+        this.audioManager.playWorldInteractSFX('rune');
         this.playerState.setFlag('inspected_broken_sword_mire');
         this.playerState.addItem('mat_runed_iron', 1);
         this.playerState.modifyComposure(15);
@@ -6945,7 +6954,11 @@ export class GameScene extends Phaser.Scene {
         }
         this.endingSystem.triggerTheFirstTollFinale();
       } else {
-        if (this.uiScene) {
+        if (!this.playerState.hasStoryFlag('moment_silence_belltower_seen')) {
+          this.playerState.setStoryFlag('moment_silence_belltower_seen');
+          this.playerState.unlockLore('lore_belltower_silent_vow');
+          this.playMomentOfSilence('belltower_gaze');
+        } else if (this.uiScene) {
           this.uiScene.showPopupMessage('Quả chuông làng câm lặng vì thiếu Lưỡi Chuông Đồng!');
         }
       }
