@@ -468,13 +468,18 @@ export class DialogueSystem {
         state.setFlag(payload.onCompleteFlag);
       }
 
-      // 4. Chuyển quest kế tiếp đúng 1 lần theo dialogueKey
+      // 4. Chuyển quest kế tiếp đúng 1 lần theo dialogueKey (không đẩy ngược chuỗi nhiệm vụ nếu người chơi đã vượt qua)
       if (payload.nextQuestId) {
         const questMarker = `dlg_quest:${dialogueKey}`;
-        if (!state.hasFlag(questMarker) && !state.hasStoryFlag(questMarker)) {
+        const mainOrder = ['Q00_ENTER_BELLHOLLOW', 'Q01_MEET_EDDA', 'Q02_MEET_NERIS', 'Q03_PREPARE_RESOURCES', 'Q04_ANCIENT_RUNES', 'Q05_SOLVE_MIRE', 'Q06_BELL_CLAPPER', 'Q07_RING_THE_BELL'];
+        const targetIdx = mainOrder.indexOf(payload.nextQuestId);
+        const curIdx = mainOrder.indexOf(state.currentQuestId);
+        const qObj = state.quests.get(payload.nextQuestId);
+        const isAheadOrDone = Boolean(qObj && qObj.tasks.length > 0 && qObj.tasks.every(t => t.done)) || (targetIdx >= 0 && curIdx > targetIdx);
+        if (!state.hasFlag(questMarker) && !state.hasStoryFlag(questMarker) && !isAheadOrDone) {
           state.setCurrentQuest(payload.nextQuestId);
-          state.setStoryFlag(questMarker);
         }
+        state.setStoryFlag(questMarker);
       }
 
       // 5. Mở Cổng Đông Bellhollow (tính trạng thái qua WorldGatingSystem + flag)

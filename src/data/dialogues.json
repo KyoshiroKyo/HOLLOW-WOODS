@@ -38,9 +38,8 @@
       "portrait": "portrait_garth",
       "opensEastGate": true,
       "lines": [
-        "Ta đã bảo mau đến gặp bà Edda tại Tháp Chuông ở quảng trường làng rồi cơ mà!",
-        "Bà Edda là người duy nhất nắm giữ Ba Quy Tắc Bằng Máu để sống sót trong khu rừng này!",
-        "Ta sẽ mở Cổng Đông cho ngươi. Hãy ghé Tháp Chuông gặp bà Edda nếu ngươi muốn học Ba Quy Tắc Bằng Máu."
+        "Cổng Đông ta đã cho mở lối rồi, nhưng đừng vội bước vào sương mù tay không!",
+        "Hãy ghé Tháp Chuông ngay phía Đông Bắc quảng trường gặp bà Edda để khắc ghi Ba Quy Tắc Bằng Máu sống sót trong rừng!"
       ]
     },
     "garth_reminder_gate_locked": {

@@ -1438,12 +1438,17 @@ export class GameScene extends Phaser.Scene {
       return;
     }
 
-    // HW-NARRATIVE-001: Tích hợp vào mạch chính khi chuẩn bị rời Bellhollow sau khi Cổng Đông đã mở
+    // HW-NARRATIVE-001: Tách khỏi điều kiện mở cổng OR Gate — chỉ phát khi ĐÃ gặp Edda, Cổng Đông đã mở,
+    // và người chơi thực sự bước ra trục đường rời Cổng Đông (không ngắt quãng giữa quảng trường trước khi gặp Edda).
     if (
       this.currentZoneId === 'bellhollow' &&
+      this.playerState.hasFlag('talked_to_edda') &&
       this.playerState.isEastGateUnlocked() &&
       !this.playerState.hasStoryFlag('narrative_seen:hw_narrative_001') &&
-      (Math.hypot(px - 860, py - 310) <= 145 || px >= 1150)
+      px >= 1240 &&
+      px <= 1520 &&
+      py >= 190 &&
+      py <= 380
     ) {
       this.playerState.setStoryFlag('narrative_seen:hw_narrative_001');
       this.playNarrativePilot001();
@@ -5358,7 +5363,14 @@ export class GameScene extends Phaser.Scene {
               } else if (this.playerState.canRevealPlayerIdentity() && this.playerState.isEastGateUnlocked()) {
                 dKey = 'garth_black_knight_reverence';
               } else if (!this.playerState.hasFlag('talked_to_villagers')) {
-                dKey = 'garth_warning';
+                if (this.playerState.hasFlag('talked_to_edda') && this.playerState.isEastGateUnlocked()) {
+                  this.playerState.setFlag('talked_to_villagers');
+                  dKey = QuestSystem.getInstance().getCurrentStageNumber(this.playerState) === 1
+                    ? 'garth_guide_to_mire'
+                    : 'garth_east_gate_open';
+                } else {
+                  dKey = 'garth_warning';
+                }
               } else if (!this.playerState.hasFlag('talked_to_edda')) {
                 dKey = 'garth_reminder_edda';
               } else if (!this.playerState.isEastGateUnlocked()) {
