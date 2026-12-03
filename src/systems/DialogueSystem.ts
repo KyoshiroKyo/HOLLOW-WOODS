@@ -498,6 +498,33 @@ export class DialogueSystem {
         shouldHealService = true;
       }
 
+      // M2: Cập nhật mức độ gắn bó NPC (lưu an toàn trong storyFlags — bảo toàn Save Schema 3)
+      const npcIdFromKey =
+        dialogueKey.startsWith('edda_') ? 'npc_edda' :
+        dialogueKey.startsWith('garth_') ? 'npc_garth' :
+        dialogueKey.startsWith('neris_') ? 'npc_neris' :
+        dialogueKey.startsWith('bram_') ? 'npc_bram' :
+        dialogueKey.startsWith('finn_') ? 'npc_finn' :
+        (dialogueKey.startsWith('campfire_knight_') || dialogueKey.startsWith('vaelen_')) ? 'npc_campfire_knight' :
+        null;
+      if (npcIdFromKey) {
+        const isDeepBond =
+          dialogueKey.includes('_bell_shatter_secret') ||
+          dialogueKey.includes('_guilt_story') ||
+          dialogueKey.includes('_brother_story') ||
+          dialogueKey.includes('_fog_sickness_story') ||
+          dialogueKey.includes('_q3_complete') ||
+          dialogueKey.includes('_forge_purification_key') ||
+          dialogueKey.includes('_black_knight_reverence');
+        const isQuestBond =
+          Boolean(payload.rewardItem) ||
+          dialogueKey.includes('_complete') ||
+          dialogueKey.includes('_quest_') ||
+          Boolean(selectedChoice?.trustDelta && selectedChoice.trustDelta > 0);
+        const targetTier = isDeepBond ? 3 : isQuestBond ? 2 : 1;
+        state.promoteNpcBond(npcIdFromKey, targetTier);
+      }
+
       // 7. V15-38: Hiệu ứng Lời Chúc Bên Đốm Lửa của Sir Vaelen (cooldown theo ngày vẫn giữ nguyên)
       if (
         payload.onCompleteFlag === 'vaelen_blessing_stage0_2_received' ||

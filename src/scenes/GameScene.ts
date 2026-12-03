@@ -194,6 +194,7 @@ export class GameScene extends Phaser.Scene {
   private lastEKeyPressTime: number = 0;
   private lastWarmthFeedbackTime: number = 0;
   private lastBellhollowHomecomingTime: number = 0;
+  private lastGlobalAmbientWhisperAt: number = 0;
   private lastInDeepFog: boolean | null = null;
 
   // C4-14-B04: Điểm hút mở đầu 30-60s & Nhịp độ sinh tồn kinh dị
@@ -549,6 +550,9 @@ export class GameScene extends Phaser.Scene {
     // 8. Khởi tạo các hệ thống G2 & G4 (Đối thoại, Túi đồ, Chế tạo, Nhật ký, Tạm dừng, Ending)
     this.dialogueSystem = new DialogueSystem(this);
     this.dialogueSystem.onDialogueStart = () => {
+      for (const npc of this.npcs) {
+        npc.hideAmbientWhisper(true);
+      }
       if (this.player) {
         this.player.resetAllInputState();
       }
@@ -1848,6 +1852,37 @@ export class GameScene extends Phaser.Scene {
     }
 
     return 'none';
+  }
+
+  private pickLivingNpcAmbientLine(npcId: string, isDarkEvening: boolean): string | null {
+    const isRevealed = this.playerState.canRevealPlayerIdentity();
+    const eastOpen = this.playerState.isEastGateUnlocked();
+    const bondTier = this.playerState.getNpcBondTier(npcId);
+    const pool: Record<string, string[]> = {
+      npc_edda: isRevealed
+        ? ['"Chuông cổ dường như nhận ra bước chân cậu..."', '"Ánh lửa tối nay bình yên hơn nhiều rồi."']
+        : isDarkEvening
+          ? ['"Đêm xuống rồi... cậu đừng đi quá xa khỏi ánh đèn."', '"Trên tháp chuông gió thổi lạnh lắm..."']
+          : ['"Ngọn lửa giữa sân vẫn cháy đều."', eastOpen ? '"Ngoài cổng Đông sương vẫn dày đặc."' : '"Khách lữ hành nhìn quen quá..."'],
+      npc_garth: isDarkEvening
+        ? ['"Cổng làng khóa kỹ rồi, cứ nghỉ chân đi."', '"Canh gác đêm nay yên ắng hơn mọi khi."']
+        : [eastOpen ? '"Đường ra Rừng Ngoại Vi lắm bẫy rễ cây."' : '"Trời quang thế này nhưng đừng chủ quan."'],
+      npc_neris: isDarkEvening
+        ? ['"Sương đêm dễ nhiễm lạnh, nhớ châm dầu đèn."', '"Nồi thảo dược vừa sắc xong, thơm dịu lắm."']
+        : ['"Mảnh vườn hôm nay nảy thêm vài mầm mới."', '"Có mệt thì ghé qua lấy chén trà ấm."'],
+      npc_bram: isDarkEvening
+        ? ['"Than lò sắp tàn, thêm thanh củi nữa thôi..."', '"Giáp trụ tốt nhất luôn nặng hơn vẻ ngoài."']
+        : [bondTier >= 2 ? '"Cần mài lại giáo hay rèn gì cứ gọi ta."' : '"Tiếng búa đều nhịp giúp lòng người bớt lo."'],
+      npc_finn: isDarkEvening
+        ? ['"Đừng lại gần bìa rừng lúc tối muộn nhé..."', '"Nghe tiếng lá xào xạc phía Đông không?"']
+        : ['"Hôm nay có vài mảnh giấy trôi gần cổng Tây."', '"Người lớn hay giấu chuyện hồi xưa lắm."'],
+      npc_campfire_knight: isRevealed
+        ? ['"Lời thề năm xưa... vẫn cháy trong tro tàn."', '"Đứng bên ngọn lửa này một lát đi, chiến hữu."']
+        : ['"Ngọn lửa còn cháy... ta còn giữ."', '"Sương ngoài kia đặc quánh, đừng để tắt đèn."'],
+    };
+    const list = pool[npcId];
+    if (!list || list.length === 0) return null;
+    return list[Math.floor(Math.random() * list.length)];
   }
 
   private canTakeEncounterDamage(): boolean {
@@ -5108,10 +5143,28 @@ export class GameScene extends Phaser.Scene {
       }
     }
 
+    const nowAmbient = Date.now();
+    const timePhase = this.timeSystem ? this.timeSystem.getCurrentPhase() : 'DAY';
+    const isDarkEvening = timePhase === 'DUSK' || timePhase === 'NIGHT';
     for (const npc of this.npcs) {
+      npc.updateBondLabel(this.playerState.getNpcBondLabel(npc.spec.id));
       const dist = Math.hypot(px - npc.x, py - npc.y);
       const isClosestIn95 = (npc === closestNPC && dist <= 95);
       npc.setNearby(isClosestIn95, px, py, dist, isClosestIn95);
+
+      if (
+        !isClosestIn95 &&
+        dist >= 100 &&
+        dist <= 205 &&
+        nowAmbient - this.lastGlobalAmbientWhisperAt > 11000 &&
+        npc.canShowAmbientWhisper(nowAmbient, 34000)
+      ) {
+        const line = this.pickLivingNpcAmbientLine(npc.spec.id, isDarkEvening);
+        if (line) {
+          this.lastGlobalAmbientWhisperAt = nowAmbient;
+          npc.showAmbientWhisper(line);
+        }
+      }
     }
 
     if (closestNPC && minNpcDist <= 65) {
