@@ -1098,6 +1098,9 @@ export class GameScene extends Phaser.Scene {
         'hooded_knight_interrupted',
         'hooded_knight_defeated',
         'world_event_triggered',
+        'dialogue_completed',
+        'dialogue_cancelled',
+        'memory_awakening_stage_changed',
       ];
       for (const ev of customSceneEvents) {
         this.events.removeAllListeners(ev);

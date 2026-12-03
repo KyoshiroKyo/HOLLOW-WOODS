@@ -8355,13 +8355,28 @@ export class WorldBuilder {
         }
       }
     }
+    CullingOptimizationModule.getInstance().markDirty();
   }
 
   /**
    * C4-13-02: Tự động giảm độ đậm (alpha = 0.35) khi nhân vật đi bên dưới tán cây
    * để người chơi luôn luôn nhìn thấy rõ nhân vật của mình.
    */
+  private lastCanopyPX: number = Number.NaN;
+  private lastCanopyPY: number = Number.NaN;
+  private canopyAlphaSettled: boolean = false;
+
   public updateCanopyTransparency(playerX: number, playerY: number): void {
+    if (
+      this.canopyAlphaSettled &&
+      Math.abs(playerX - this.lastCanopyPX) < 3 &&
+      Math.abs(playerY - this.lastCanopyPY) < 3
+    ) {
+      return;
+    }
+    this.lastCanopyPX = playerX;
+    this.lastCanopyPY = playerY;
+    let allSettled = true;
     const trees = this.treeCanopyGroup.getChildren() as Phaser.GameObjects.Image[];
     for (let i = 0; i < trees.length; i++) {
       const tree = trees[i];
@@ -8382,10 +8397,12 @@ export class WorldBuilder {
       const targetAlpha = isUnderCanopy ? 0.35 : 1.0;
       if (Math.abs(tree.alpha - targetAlpha) > 0.05) {
         tree.alpha = Phaser.Math.Linear(tree.alpha, targetAlpha, 0.2);
+        allSettled = false;
       } else if (tree.alpha !== targetAlpha) {
         tree.alpha = targetAlpha;
       }
     }
+    this.canopyAlphaSettled = allSettled;
   }
 
   /**
