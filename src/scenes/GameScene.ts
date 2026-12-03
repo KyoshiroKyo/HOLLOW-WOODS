@@ -5268,7 +5268,16 @@ export class GameScene extends Phaser.Scene {
     }
     const isEBuffered = (Date.now() - this.lastEKeyPressTime) <= 150;
 
+    const footPos = this.player.getFootPosition();
+    const fx = footPos.x;
+    const fy = footPos.y;
+    const playerFacing = this.player.facing || 'down';
+    const faceVecX = playerFacing === 'left' ? -1 : playerFacing === 'right' ? 1 : 0;
+    const faceVecY = playerFacing === 'up' ? -1 : playerFacing === 'down' ? 1 : 0;
+
+    type CandidateKind = 'boss' | 'npc' | 'station' | 'prop' | 'gather' | 'hiding';
     interface InteractionCandidate {
+      kind: CandidateKind;
       dist: number;
       triggerDist: number;
       promptText: string;
@@ -5280,6 +5289,7 @@ export class GameScene extends Phaser.Scene {
       width?: number;
       height?: number;
       proximityAlpha: number;
+      hasQuestPriority?: boolean;
       targetRef?: any;
       targetSprite?: Phaser.GameObjects.Sprite;
       depth?: number;
@@ -5289,12 +5299,12 @@ export class GameScene extends Phaser.Scene {
 
     const candidates: InteractionCandidate[] = [];
 
-    // 1. Kiểm tra NPC gần (V15-25: tối ưu hóa nhãn tên khoảng cách <= 95px cho đúng 1 NPC gần nhất)
+    // 1. Kiểm tra NPC gần (V15-25: quét nhãn tên <= 95px; đồng bộ nhất quán khoảng cách tương tác = 62px)
     let closestNPC: NPCEntity | null = null;
     let minNpcDist = 999999;
     for (const npc of this.npcs) {
       npc.update(delta);
-      const dist = Math.hypot(px - npc.x, py - npc.y);
+      const dist = Math.min(Math.hypot(px - npc.x, py - npc.y), Math.hypot(fx - npc.x, fy - npc.y));
       npc.setQuestStatus(this.getNPCQuestStatus(npc.spec.id));
       if (dist <= 95 && dist < minNpcDist) {
         minNpcDist = dist;
@@ -5302,45 +5312,23 @@ export class GameScene extends Phaser.Scene {
       }
     }
 
-    const nowAmbient = Date.now();
-    const timePhase = this.timeSystem ? this.timeSystem.getCurrentPhase() : 'DAY';
-    const isDarkEvening = timePhase === 'DUSK' || timePhase === 'NIGHT';
-    for (const npc of this.npcs) {
-      npc.updateBondLabel(this.playerState.getNpcBondLabel(npc.spec.id));
-      const dist = Math.hypot(px - npc.x, py - npc.y);
-      const isClosestIn95 = (npc === closestNPC && dist <= 95);
-      npc.setNearby(isClosestIn95, px, py, dist, isClosestIn95);
-
-      if (
-        !isClosestIn95 &&
-        dist >= 100 &&
-        dist <= 205 &&
-        nowAmbient - this.lastGlobalAmbientWhisperAt > 11000 &&
-        npc.canShowAmbientWhisper(nowAmbient, 34000)
-      ) {
-        const line = this.pickLivingNpcAmbientLine(npc.spec.id, isDarkEvening);
-        if (line) {
-          this.lastGlobalAmbientWhisperAt = nowAmbient;
-          npc.showAmbientWhisper(line);
-        }
-      }
-    }
-
-    if (closestNPC && minNpcDist <= 65) {
+    if (closestNPC && minNpcDist <= 62) {
       const npc = closestNPC;
       const dist = minNpcDist;
-      const triggerDist = 52;
-      const isWithinInteractRange = dist <= triggerDist;
-      const proximityAlpha = isWithinInteractRange ? 0.9 : 0.35;
+      const triggerDist = 62;
+      const npcQuest = this.getNPCQuestStatus(npc.spec.id);
+      const hasQuestPriority = npcQuest === 'new' || npcQuest === 'complete';
       let baseName = `Trò chuyện với ${npc.spec.name}`;
       if (npc.spec.id === 'npc_campfire_knight') {
         baseName = 'Trò chuyện với Kỵ Sĩ Vaelen';
       }
-      const promptText = isWithinInteractRange ? `[E] ${baseName}` : baseName;
+      const promptText = `[E] ${baseName}`;
       candidates.push({
+        kind: 'npc',
         dist,
         triggerDist,
         promptText,
+        hasQuestPriority,
         x: npc.x,
         y: npc.y - 16,
         promptX: npc.x,
@@ -5348,7 +5336,7 @@ export class GameScene extends Phaser.Scene {
         outlineFootY: npc.y,
         width: 24,
         height: 34,
-        proximityAlpha,
+        proximityAlpha: 0.95,
         targetRef: npc,
         targetSprite: npc.npcSprite,
         depth: npc.depth,
@@ -5545,19 +5533,21 @@ export class GameScene extends Phaser.Scene {
         });
     }
 
-    // 2. Kiểm tra mỏ tài nguyên gần (triggerDist: 50px, quét gợi ý: 65px)
-    const nearbyResources = this.inventorySystem.getNearbyAvailableNodes(px, py, 65);
+    // 2. Kiểm tra mỏ tài nguyên gần (triggerDist: 52px thống nhất theo footPos)
+    const nearbyResources = this.inventorySystem.getNearbyAvailableNodes(fx, fy, 60);
     for (const nearbyResource of nearbyResources) {
-      const resDist = nearbyResource.distance;
-      const resTriggerDist = 50;
-      const isWithinHarvestRange = resDist <= resTriggerDist;
-      const proximityAlpha = isWithinHarvestRange ? 0.9 : 0.35;
+      const resDist = Math.min(
+        nearbyResource.distance,
+        Math.hypot(px - nearbyResource.x, py - nearbyResource.y)
+      );
+      const resTriggerDist = 52;
+      if (resDist > resTriggerDist) continue;
       const baseName = `Thu thập ${nearbyResource.itemName} (x${nearbyResource.count})`;
-      const promptText = isWithinHarvestRange ? `[E] ${baseName}` : baseName;
       candidates.push({
+        kind: 'gather',
         dist: resDist,
         triggerDist: resTriggerDist,
-        promptText,
+        promptText: `[E] ${baseName}`,
         x: nearbyResource.x,
         y: nearbyResource.y,
         promptX: nearbyResource.x,
@@ -5565,16 +5555,16 @@ export class GameScene extends Phaser.Scene {
         outlineFootY: nearbyResource.y,
         width: 22,
         height: 22,
-        proximityAlpha,
+        proximityAlpha: 0.95,
         targetRef: nearbyResource,
         depth: nearbyResource.y,
         action: () => {
           const wasQ03T1Done =
             this.playerState.quests.get('Q03_PREPARE_RESOURCES')?.tasks.find(t => t.id === 't1')?.done ?? false;
           const harvestResult = this.inventorySystem.checkHarvestNearby(
-            px,
-            py,
-            resTriggerDist
+            nearbyResource.x,
+            nearbyResource.y,
+            24
           );
           const nowQ03T1Done =
             this.playerState.quests.get('Q03_PREPARE_RESOURCES')?.tasks.find(t => t.id === 't1')?.done ?? false;
@@ -5598,7 +5588,7 @@ export class GameScene extends Phaser.Scene {
     if (this.currentZoneId === 'bellhollow' || this.currentZoneId === 'sanctuary_farm') {
       const nearbyPlot = this.farmingSystem.checkNearbyPlot(px, py, 65);
       if (nearbyPlot) {
-        const plotDist = Math.hypot(px - nearbyPlot.x, py - nearbyPlot.y);
+        const plotDist = Math.hypot(fx - nearbyPlot.x, fy - nearbyPlot.y);
         const plotTriggerDist = 52;
         const isWithinPlotRange = plotDist <= plotTriggerDist;
 
@@ -5609,39 +5599,45 @@ export class GameScene extends Phaser.Scene {
           });
         }
 
-        const rawPrompt = this.farmingSystem.getPlotPrompt(nearbyPlot);
-        const basePlotName = rawPrompt.replace(/^\[E\]\s*/, '');
-        const promptText = isWithinPlotRange ? `[E] ${basePlotName}` : basePlotName;
-        candidates.push({
-          dist: plotDist,
-          triggerDist: plotTriggerDist,
-          promptText,
-          x: nearbyPlot.x,
-          y: nearbyPlot.y,
-          promptX: nearbyPlot.x,
-          promptY: nearbyPlot.y - 20,
-          outlineFootY: nearbyPlot.y,
-          proximityAlpha: isWithinPlotRange ? 0.9 : 0.35,
-          targetRef: nearbyPlot,
-          depth: nearbyPlot.y,
-          action: () => {
-            this.player.playGather();
-            this.farmingSystem.interactWithPlot(nearbyPlot.id, (feedbackMsg: string) => {
-              if (this.uiScene) {
-                this.uiScene.showPopupMessage(feedbackMsg);
-              }
-            });
-          }
-        });
+        if (isWithinPlotRange) {
+          const rawPrompt = this.farmingSystem.getPlotPrompt(nearbyPlot);
+          const basePlotName = rawPrompt.replace(/^\[E\]\s*/, '');
+          candidates.push({
+            kind: 'gather',
+            dist: plotDist,
+            triggerDist: plotTriggerDist,
+            promptText: `[E] ${basePlotName}`,
+            x: nearbyPlot.x,
+            y: nearbyPlot.y,
+            promptX: nearbyPlot.x,
+            promptY: nearbyPlot.y - 20,
+            outlineFootY: nearbyPlot.y,
+            proximityAlpha: 0.95,
+            targetRef: nearbyPlot,
+            depth: nearbyPlot.y,
+            action: () => {
+              this.player.playGather();
+              this.farmingSystem.interactWithPlot(nearbyPlot.id, (feedbackMsg: string) => {
+                if (this.uiScene) {
+                  this.uiScene.showPopupMessage(feedbackMsg);
+                }
+              });
+            }
+          });
+        }
       }
     }
 
-    // 3. Kiểm tra các vật thể, Bàn Chế Tạo và câu đố trên bản đồ (triggerDist: 52px, quét gợi ý: 65px)
-    const nearbyList = this.worldBuilder.getNearbyInteractables(this.player.getFootPosition(), 65);
+    // 3. Kiểm tra các vật thể, Bàn Chế Tạo và câu đố trên bản đồ (chỉ đưa vào ứng viên khi thực sự trong tầm [E])
+    const nearbyList = this.worldBuilder.getNearbyInteractables(footPos, 68);
     for (const { item: nearby, dist } of nearbyList) {
       const worldTriggerDist = nearby.triggerRadius ?? WORLD_INTERACTION_RADIUS;
-      const isWithinActionRange = dist <= worldTriggerDist;
+      if (dist > worldTriggerDist) continue;
       const isHidingSpot = nearby.type === 'hiding_spot' || nearby.actionId === 'hide_player';
+      const isStation = nearby.actionId === 'open_herbal_cauldron' ||
+        nearby.actionId === 'open_crafting_bench' ||
+        nearby.actionId === 'open_camp_chest' ||
+        nearby.actionId === 'interact_camp_fire';
       let rawPrompt = isHidingSpot ? 'Ẩn nấp' : nearby.promptText;
 
       // V15-30 / V15-33: Kiểm tra nếu là mẩu nhật ký / biển báo / văn bia trong TORN_PAGES_REGISTRY
@@ -5663,12 +5659,13 @@ export class GameScene extends Phaser.Scene {
         .replace(/^nhấn\s+/i, '')
         .trim();
       const cleanPrompt = baseWorldName.charAt(0).toUpperCase() + baseWorldName.slice(1);
-      const promptText = isWithinActionRange ? `[E] ${cleanPrompt}` : cleanPrompt;
+      const promptText = `[E] ${cleanPrompt}`;
       // InteractableSpec uses the same world anchor for distance and outline.
       const propW = nearby.width || 28;
       const propH = nearby.height || 24;
 
       candidates.push({
+        kind: isHidingSpot ? 'hiding' : (isStation ? 'station' : 'prop'),
         dist,
         triggerDist: worldTriggerDist,
         promptText,
@@ -5679,7 +5676,7 @@ export class GameScene extends Phaser.Scene {
         outlineFootY: nearby.y,
         width: propW,
         height: propH,
-        proximityAlpha: isWithinActionRange ? 0.9 : 0.35,
+        proximityAlpha: 0.95,
         targetRef: nearby,
         depth: nearby.y,
         isAlreadyRead,
@@ -5696,8 +5693,9 @@ export class GameScene extends Phaser.Scene {
         for (const pillar of this.runePillarTargets) {
           if (!pillar.isShattered) {
             const distPillar = Math.hypot(px - pillar.x, py - pillar.y);
-            if (distPillar <= 100) {
+            if (distPillar <= 75) {
               candidates.push({
+                kind: 'boss',
                 dist: distPillar,
                 triggerDist: 75,
                 promptText: `[E] Phá Giải Phong Ấn Mạch Rễ (${pillar.name})`,
@@ -5720,8 +5718,9 @@ export class GameScene extends Phaser.Scene {
 
       if (this.mireWardenBoss.isStaggered) {
         const distBoss = Math.hypot(px - this.mireWardenBoss.x, py - this.mireWardenBoss.y);
-        if (distBoss <= 85) {
+        if (distBoss <= 70) {
           candidates.push({
+            kind: 'boss',
             dist: distBoss,
             triggerDist: 70,
             promptText: '[E] KÍCH HOẠT ẤN PHONG ẤN!',
@@ -5744,9 +5743,10 @@ export class GameScene extends Phaser.Scene {
         for (const b of this.brazierTargets) {
           if (!b.isLit) {
             const distB = Math.hypot(px - b.x, py - b.y);
-            if (distB <= 65) {
+            if (distB <= 52) {
               const isLanternOn = this.playerState.stats.isLanternOn;
               candidates.push({
+                kind: 'boss',
                 dist: distB,
                 triggerDist: 52,
                 promptText: isLanternOn ? '[E] Thắp sáng Đài Cổ Ngữ (Đèn Lồng [F])' : '[E] Thắp sáng Đài Cổ Ngữ (Cần bật Đèn Lồng [F])',
@@ -5769,8 +5769,9 @@ export class GameScene extends Phaser.Scene {
         const allLit = this.brazierTargets.length > 0 && this.brazierTargets.every(b => b.isLit);
         if (allLit && this.mireWardenBoss.isStaggered) {
           const distAltar = Math.hypot(px - 4500, py - 250);
-          if (distAltar <= 85) {
+          if (distAltar <= 70) {
             candidates.push({
+              kind: 'boss',
               dist: distAltar,
               triggerDist: 70,
               promptText: '[E] HOÀN TẤT KHÓA ẤN MẠCH RỄ TỐI HẬU!',
@@ -5792,8 +5793,9 @@ export class GameScene extends Phaser.Scene {
     // V15-58B: Bẫy tương tác giả "Tiếng Gọi Trong Sương" (Quy Tắc Máu Số 1)
     if (this.whisperTrap && this.whisperTrap.active) {
       const distTrap = Math.hypot(px - this.whisperTrap.x, py - this.whisperTrap.y);
-      if (distTrap <= 70) {
+      if (distTrap <= 55) {
         candidates.push({
+          kind: 'prop',
           dist: distTrap,
           triggerDist: 55,
           promptText: this.whisperTrap.promptText,
@@ -5813,58 +5815,88 @@ export class GameScene extends Phaser.Scene {
       }
     }
 
-    // C4-13-11: Chọn duy nhất ứng viên có khoảng cách gần người chơi nhất (Nearest-Neighbor Candidate)
+    const nowAmbient = Date.now();
+    const timePhase = this.timeSystem ? this.timeSystem.getCurrentPhase() : 'DAY';
+    const isDarkEvening = timePhase === 'DUSK' || timePhase === 'NIGHT';
+
+    const syncNpcNameplatesAndWhispers = (suppressedNpc: NPCEntity | null) => {
+      for (const npc of this.npcs) {
+        npc.updateBondLabel(this.playerState.getNpcBondLabel(npc.spec.id));
+        const dist = Math.min(Math.hypot(px - npc.x, py - npc.y), Math.hypot(fx - npc.x, fy - npc.y));
+        const isClosestIn95 = (npc === closestNPC && dist <= 95);
+        npc.setTargeted(false);
+        npc.setNamePlateSuppressed(npc === suppressedNpc);
+        npc.setNearby(isClosestIn95, px, py, dist, isClosestIn95);
+
+        if (
+          !isClosestIn95 &&
+          dist >= 100 &&
+          dist <= 205 &&
+          nowAmbient - this.lastGlobalAmbientWhisperAt > 11000 &&
+          npc.canShowAmbientWhisper(nowAmbient, 34000)
+        ) {
+          const line = this.pickLivingNpcAmbientLine(npc.spec.id, isDarkEvening);
+          if (line) {
+            this.lastGlobalAmbientWhisperAt = nowAmbient;
+            npc.showAmbientWhisper(line);
+          }
+        }
+      }
+    };
+
     if (candidates.length === 0) {
       if (this.uiScene) {
         this.uiScene.setInteractionPrompt(null);
       }
       this.clearInteractionOutline();
-      for (const npc of this.npcs) {
-        if (typeof (npc as any).setTargeted === 'function') {
-          (npc as any).setTargeted(false);
-        }
-        npc.setNamePlateSuppressed(false);
-      }
+      syncNpcNameplatesAndWhispers(null);
       return;
     }
 
-    // HW-BUG-#6 / BUG-049 & HW-BUG-#8 / BUG-043: Ưu tiên ứng viên đủ điều kiện hành động (dist <= triggerDist).
-    // Nếu cả 2 đều đủ điều kiện hành động, ưu tiên mục tiêu mới/chưa đọc trước mục tiêu đã đọc (BUG-043).
-    // Sau đó chọn mục tiêu có khoảng cách gần nhất. Đảm bảo 2 object gần nhau không bao giờ bị kích hoạt nhầm.
+    // Thống nhất bộ chấm điểm mục tiêu tương tác (khoảng cách + hướng nhìn + ưu tiên NPC trước prop/hiding)
+    const scoreCandidate = (c: InteractionCandidate): number => {
+      let score = c.dist;
+      const dx = c.x - fx;
+      const dy = c.y - fy;
+      const len = Math.hypot(dx, dy);
+      if (len > 4) {
+        const dot = (dx / len) * faceVecX + (dy / len) * faceVecY;
+        if (dot > 0.35) score -= 10;
+        else if (dot < -0.45) score += 8;
+      }
+      if (c.kind === 'boss') score -= 60;
+      else if (c.kind === 'npc') score -= (c.hasQuestPriority ? 28 : 22);
+      else if (c.kind === 'station') score -= 2;
+      else if (c.kind === 'gather') score += 6;
+      else if (c.kind === 'hiding') score += 18;
+      if (c.isAlreadyRead) score += 12;
+      return score;
+    };
+
     candidates.sort((a, b) => {
       const aActionable = a.dist <= a.triggerDist;
       const bActionable = b.dist <= b.triggerDist;
       if (aActionable !== bActionable) {
         return aActionable ? -1 : 1;
       }
-      const aFresh = (a as any).isAlreadyRead !== true;
-      const bFresh = (b as any).isAlreadyRead !== true;
-      if (aActionable && bActionable && aFresh !== bFresh) {
-        return aFresh ? -1 : 1;
-      }
+      const diff = scoreCandidate(a) - scoreCandidate(b);
+      if (Math.abs(diff) > 0.01) return diff;
       return a.dist - b.dist;
     });
     const best = candidates[0];
     const isWithinActionRange = best.dist <= best.triggerDist;
-    // V15-29: Bán kính tương tác viền sáng chuẩn hóa <= 52px
-    const isWithinOutlineRange = best.dist <= Math.min(WORLD_INTERACTION_RADIUS, best.triggerDist);
+    const isWithinOutlineRange = best.dist <= Math.min(Math.max(WORLD_INTERACTION_RADIUS, best.triggerDist), best.triggerDist);
 
-    // V15-29 & BUG-043: Tự động tạm ẩn bảng tên cố định của NPC khi hiện khung nhắc "[E] ..." để không bao giờ chồng 2 khung chữ
-    const activeNPC = (best.targetRef instanceof NPCEntity) ? best.targetRef : null;
-    for (const npc of this.npcs) {
-      const isTargeted = (npc === activeNPC);
-      if (typeof (npc as any).setTargeted === 'function') {
-        (npc as any).setTargeted(isTargeted && !isWithinOutlineRange && !isWithinActionRange);
-      }
-      if (isTargeted && (isWithinOutlineRange || isWithinActionRange)) {
-        npc.setNamePlateSuppressed(true);
-      } else {
-        npc.setNamePlateSuppressed(false);
-      }
-    }
+    const activeNPC = (best.targetRef instanceof NPCEntity && isWithinActionRange) ? best.targetRef : null;
+    syncNpcNameplatesAndWhispers(activeNPC);
 
     if (this.uiScene) {
-      this.uiScene.setInteractionPrompt(best.promptText, best.promptX ?? best.x, best.promptY ?? best.y, best.proximityAlpha);
+      this.uiScene.setInteractionPrompt(
+        isWithinActionRange ? best.promptText : null,
+        best.promptX ?? best.x,
+        best.promptY ?? best.y,
+        best.proximityAlpha
+      );
     }
 
     if (isWithinOutlineRange) {
