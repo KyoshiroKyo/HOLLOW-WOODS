@@ -957,6 +957,17 @@
       "lines": [
         "Lữ khách hãy hướng về phía Đông, tiến vào Đầm Lầy Tĩnh Lặng (E).",
         "Tiếng vọng của quả chuông cổ đang hướng về phía đầm lầy u tối. Hãy tìm kiếm dấu vết của Lưỡi Chuông Đồng bị cướp đoạt!"
+      ],
+      "choices": [
+        {
+          "text": "[Lên đường] \"Ta sẽ tiến về phía Đông hướng tới Đầm Lầy Tĩnh Lặng.\"",
+          "responseLine": "Hãy giữ vững Vòng Sáng Hộ Tâm [F] trong màn sương!",
+          "trustDelta": 1
+        },
+        {
+          "text": "[Hỏi về Cổ Ngữ Runes] \"Ý nghĩa của 3 Cột Đá Cổ Ngữ phong ấn ngoài Đầm Lầy là gì?\"",
+          "nextDialogueKey": "edda_rune_guide"
+        }
       ]
     },
     "vaelen_examine_crest_and_seek_mold": {

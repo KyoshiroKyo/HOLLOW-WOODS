@@ -92,6 +92,9 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
   public shiftExpiresAt: number = 0;
   public lastModifierShift: boolean = false;
   private blockedMovementStartTime: number = 0;
+  private latchedBlockedDir: { left: boolean; right: boolean; up: boolean; down: boolean } = {
+    left: false, right: false, up: false, down: false
+  };
   private lastPostPhysicsX: number = Number.NaN;
   private lastPostPhysicsY: number = Number.NaN;
   private hasMovementIntentThisFrame: boolean = false;
@@ -1509,11 +1512,27 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
 
     // HW-BUG-26B: Collision Motion Guardrail
     // Phát hiện va chạm vật cản theo hướng di chuyển (tránh trường hợp kẹt cản mà vẫn phát hoạt ảnh chạy dữ dội)
+    // Release latched wall lock once the player stops pressing into that direction or moves orthogonally past corners
+    if (moveX >= 0 || moveY !== 0) this.latchedBlockedDir.left = false;
+    if (moveX <= 0 || moveY !== 0) this.latchedBlockedDir.right = false;
+    if (moveY >= 0 || moveX !== 0) this.latchedBlockedDir.up = false;
+    if (moveY <= 0 || moveX !== 0) this.latchedBlockedDir.down = false;
+
     const body = this.body as Phaser.Physics.Arcade.Body;
-    const isBlockedX = (moveX < 0 && (body.blocked.left || body.touching.left)) ||
-                       (moveX > 0 && (body.blocked.right || body.touching.right));
-    const isBlockedY = (moveY < 0 && (body.blocked.up || body.touching.up)) ||
-                       (moveY > 0 && (body.blocked.down || body.touching.down));
+    const hitLeft = body.blocked.left || body.touching.left;
+    const hitRight = body.blocked.right || body.touching.right;
+    const hitUp = body.blocked.up || body.touching.up;
+    const hitDown = body.blocked.down || body.touching.down;
+
+    if (moveX < 0 && hitLeft) this.latchedBlockedDir.left = true;
+    if (moveX > 0 && hitRight) this.latchedBlockedDir.right = true;
+    if (moveY < 0 && hitUp) this.latchedBlockedDir.up = true;
+    if (moveY > 0 && hitDown) this.latchedBlockedDir.down = true;
+
+    const isBlockedX = (moveX < 0 && (hitLeft || this.latchedBlockedDir.left)) ||
+                       (moveX > 0 && (hitRight || this.latchedBlockedDir.right));
+    const isBlockedY = (moveY < 0 && (hitUp || this.latchedBlockedDir.up)) ||
+                       (moveY > 0 && (hitDown || this.latchedBlockedDir.down));
 
     const isCompletelyBlocked = isMoving && (
       (moveX !== 0 && isBlockedX && (moveY === 0 || isBlockedY)) ||
@@ -1938,12 +1957,14 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
       pBody.x += nudgeX;
       this.cornerAssistNudgedThisFrame = true;
       this.blockedMovementStartTime = 0;
+      this.latchedBlockedDir = { left: false, right: false, up: false, down: false };
     }
     if (nudgeY !== 0 && Math.abs(pBody.velocity.y) < 1) {
       this.y += nudgeY;
       pBody.y += nudgeY;
       this.cornerAssistNudgedThisFrame = true;
       this.blockedMovementStartTime = 0;
+      this.latchedBlockedDir = { left: false, right: false, up: false, down: false };
     }
   }
 
