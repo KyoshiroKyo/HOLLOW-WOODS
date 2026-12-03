@@ -67,7 +67,7 @@
     "persistent-storage"
   ],
   "attestation": {
-    "ownsRights": true,
+    "ownsRights": false,
     "noThirdPartyTracking": true,
     "containsAds": false,
     "containsIap": false

@@ -1,6 +1,6 @@
 import { PlayerState } from '../state/PlayerState';
 import type { CropType, HerbPlotData, HerbPlotStage, ZoneId } from '../types';
-import { QA_BUILD, QA_SAVE_KEY } from '../debug/DevSessionPolicy';
+import { QA_BUILD, QA_SAVE_KEY, PILOT_SAVE_KEY, isPilotPreviewSession } from '../debug/DevSessionPolicy';
 import { saveGameNow, loadGameProgress, cancelPendingGameSave, LOCAL_PREFIX } from '../services/CloudSaveService';
 import { collectLegacyExtraData, isSaveRecord } from '../services/LegacySaveData';
 import { SafeSpawnResolver } from './SafeSpawnResolver';
@@ -98,6 +98,7 @@ export class SaveManager {
   public static getRawSaveData({ promoteLegacy = true } = {}): string | null {
     try {
       if (QA_BUILD) return localStorage.getItem(QA_SAVE_KEY);
+      if (isPilotPreviewSession()) return localStorage.getItem(PILOT_SAVE_KEY);
       let raw = localStorage.getItem(`${LOCAL_PREFIX}slot_1`) || localStorage.getItem(SaveManager.SAVE_KEY);
       if (!raw) {
         // Tương thích ngược: kiểm tra khóa lưu cũ v3
@@ -767,6 +768,10 @@ export class SaveManager {
   public static clearSave(): void {
     try {
       cancelPendingGameSave();
+      if (isPilotPreviewSession()) {
+        localStorage.removeItem(PILOT_SAVE_KEY);
+        return;
+      }
       if (QA_BUILD) {
         localStorage.removeItem(QA_SAVE_KEY);
         return;

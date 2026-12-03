@@ -19,7 +19,7 @@
  * 8. Vòng đời SDK: Gắn p2.onBeforeUnload() và p2.auth.onChange() chống mất tiến trình khi đóng tab hoặc mới đăng nhập.
  */
 
-import { GRAPHICS_QUALITY_KEY, QA_BUILD, QA_SAVE_KEY, QA_SETTINGS_KEY } from '../debug/DevSessionPolicy';
+import { GRAPHICS_QUALITY_KEY, QA_BUILD, QA_SAVE_KEY, QA_SETTINGS_KEY, PILOT_SAVE_KEY, isPilotPreviewSession } from '../debug/DevSessionPolicy';
 import { collectLegacyExtraData, isSaveRecord } from './LegacySaveData';
 
 export const SAVE_VERSION = "1.4";
@@ -359,14 +359,21 @@ export async function saveGameNow(gameState: any, onLocalSave?: (saved: boolean)
 
   cancelPendingGameSave();
 
+  const isIsolatedPilot = isPilotPreviewSession();
+
   // 1. Write the primary local checkpoint before starting cloud synchronization.
   let localSaved = false;
   try {
     const jsonStr = JSON.stringify(payload);
     if (typeof localStorage !== 'undefined') {
-      localStorage.setItem(QA_BUILD ? QA_SAVE_KEY : `${LOCAL_PREFIX}slot_1`, jsonStr);
+      const targetKey = QA_BUILD
+        ? QA_SAVE_KEY
+        : isIsolatedPilot
+          ? PILOT_SAVE_KEY
+          : `${LOCAL_PREFIX}slot_1`;
+      localStorage.setItem(targetKey, jsonStr);
       localSaved = true;
-      if (!QA_BUILD) {
+      if (!QA_BUILD && !isIsolatedPilot) {
         // Giữ đồng bộ cả khóa lưu truyền thống của SaveManager
         localStorage.setItem('hollow_woods_v1_savegame', jsonStr);
       }
@@ -376,7 +383,7 @@ export async function saveGameNow(gameState: any, onLocalSave?: (saved: boolean)
   }
   onLocalSave?.(localSaved);
 
-  if (QA_BUILD || !p2 || !p2.storage) {
+  if (QA_BUILD || isIsolatedPilot || !p2 || !p2.storage) {
     return localSaved ? { ok: true, source: "local" } : { ok: false, reason: 'UNAVAILABLE' };
   }
 
@@ -457,6 +464,14 @@ export async function loadGameProgress(): Promise<CloudSavePayload | null> {
   if (QA_BUILD) {
     try {
       const raw = localStorage.getItem(QA_SAVE_KEY);
+      return raw ? migrateSaveSchema(JSON.parse(raw)) : null;
+    } catch {
+      return null;
+    }
+  }
+  if (isPilotPreviewSession()) {
+    try {
+      const raw = localStorage.getItem(PILOT_SAVE_KEY);
       return raw ? migrateSaveSchema(JSON.parse(raw)) : null;
     } catch {
       return null;
