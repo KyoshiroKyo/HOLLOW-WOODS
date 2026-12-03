@@ -275,14 +275,17 @@ export class CampfireModal {
     ).setOrigin(0.5);
     this.container.add(this.statusText);
 
-    // 8. Nút đóng [X]
-    const closeBtn = this.scene.add.text(cx + w / 2 - 25, cy - h / 2 + 25, '✖', {
-      fontSize: '18px',
-      color: '#e2e8f0'
+    // 8. Nút đóng [ESC] ✖ rõ ràng (QA01-INT-001)
+    const closeBtn = HDTextHelper.createText(this.scene, cx + w / 2 - 44, cy - h / 2 + 25, '[ESC] ✖', {
+      fontSize: '13px',
+      fontStyle: 'bold',
+      color: '#f6ad55',
+      backgroundColor: '#2d221c',
+      padding: { x: 8, y: 4 }
     }).setOrigin(0.5).setInteractive({ useHandCursor: true });
     closeBtn.on('pointerdown', () => this.close());
-    closeBtn.on('pointerover', () => closeBtn.setColor('#e53e3e'));
-    closeBtn.on('pointerout', () => closeBtn.setColor('#e2e8f0'));
+    closeBtn.on('pointerover', () => closeBtn.setColor('#ff7675'));
+    closeBtn.on('pointerout', () => closeBtn.setColor('#f6ad55'));
     this.container.add(closeBtn);
   }
 

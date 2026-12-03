@@ -97,7 +97,7 @@ export class ParchmentWorldMapModal {
 
     // Tiêu đề cổ điển & Hoa văn La bàn trên đầu bản đồ
     const titleText = HDTextHelper.createText(this.scene, 640, py + 14, 'Khu Rừng Rỗng', {
-      fontFamily: 'Georgia, serif',
+      fontFamily: "'Palatino Linotype', 'Book Antiqua', 'Times New Roman', serif",
       fontSize: '23px',
       fontStyle: 'bold',
       color: '#2a1a0d',
@@ -363,7 +363,7 @@ export class ParchmentWorldMapModal {
     };
     const caption = (x: number, y: number, label: string, size = 12, color = '#342717', width = 880) =>
       HDTextHelper.createText(this.scene, x, y, label, {
-        fontSize: size + 'px', fontFamily: 'Georgia, serif', fontStyle: 'bold', color,
+        fontSize: size + 'px', fontFamily: "'Palatino Linotype', 'Book Antiqua', 'Times New Roman', serif", fontStyle: 'bold', color,
         stroke: '#efdbb1', strokeThickness: 3, align: 'center', wordWrap: { width, useAdvancedWrap: true }
       }).setOrigin(0.5);
     const ink = this.scene.add.graphics();

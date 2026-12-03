@@ -635,7 +635,7 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
     this.updateTimeWidget(1, 0, 'DAY', 0);
 
     // 4. Banner tên phân khu có nền gỗ tối viền đồng xỉn co giãn động (BUG-028: Tâm tại 640, 138 - hoàn toàn nằm dưới HUD đồng hồ Y:16-94 và tách biệt khỏi popup toast Y:205)
-    this.zoneBannerContainer = this.add.container(640, 138);
+    this.zoneBannerContainer = this.add.container(640, 108);
     this.zoneBannerContainer.setDepth(8500);
     this.zoneBannerBg = this.add.graphics();
 
@@ -832,9 +832,13 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
     this.focusOverlayContainer.add([focusBg, focusText]);
 
     this.boundWindowBlur = () => {
-      if (this.focusOverlayContainer) {
-        this.focusOverlayContainer.setVisible(true);
-      }
+      this.time.delayedCall(120, () => {
+        if (!this.scene || !this.scene.isActive()) return;
+        const hasDocFocus = typeof document !== 'undefined' && document.hasFocus();
+        if (!hasDocFocus && this.focusOverlayContainer) {
+          this.focusOverlayContainer.setVisible(true);
+        }
+      });
     };
 
     this.boundWindowFocus = () => {
@@ -853,6 +857,13 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
         this.focusOverlayContainer.setVisible(false);
       }
     });
+    if (this.input.keyboard) {
+      this.input.keyboard.on('keydown', () => {
+        if (this.focusOverlayContainer && this.focusOverlayContainer.visible) {
+          this.focusOverlayContainer.setVisible(false);
+        }
+      });
+    }
 
     // Cập nhật ban đầu
     this.redrawStats();
@@ -1919,6 +1930,17 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
   public update(time: number = 0, _delta: number = 0): void {
     if (this.promptWorldTarget && this.promptContainer && this.promptContainer.alpha > 0) {
       this.updatePromptPosition();
+    }
+    const gameScene = this.scene.get('GameScene') as any;
+    const player = gameScene?.player;
+    const pBody = player?.body as Phaser.Physics.Arcade.Body | undefined;
+    const isPlayerMoving = Boolean(
+      (player?.hasMovementInput?.()) ||
+      (pBody && (Math.abs(pBody.velocity.x) > 8 || Math.abs(pBody.velocity.y) > 8))
+    );
+    if (isPlayerMoving || this.isAnyModalOpen || gameScene?.dialogueSystem?.isActive) {
+      ItemTooltipHelper.getInstance().hide();
+      this.hideCompactBottomTooltip();
     }
     this.updatePanicVignette(time);
     this.redrawStats(); // V152-06A: Cập nhật thể lực mượt mà theo thời gian thực khi chạy/hồi
@@ -3697,7 +3719,9 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
 
     const boxW = Math.min(viewW - 2 * inset, Math.max(220, Math.ceil(popup.displayWidth) + 36));
     const boxH = Math.max(38, Math.ceil(popup.displayHeight) + 18);
-    const startY = Phaser.Math.Clamp(205, inset + lift + boxH / 2, viewH - inset - boxH / 2);
+    const isZoneBannerVisible = Boolean(this.zoneBannerContainer && this.zoneBannerContainer.visible && this.zoneBannerContainer.alpha > 0.02);
+    const preferredY = isZoneBannerVisible ? 168 : 114;
+    const startY = Phaser.Math.Clamp(preferredY, inset + lift + boxH / 2, viewH - inset - boxH / 2);
     bg.clear();
     bg.fillStyle(style.bg, 0.94);
     bg.fillRoundedRect(-boxW / 2, -boxH / 2, boxW, boxH, 6);
