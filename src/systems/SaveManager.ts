@@ -3,6 +3,7 @@ import type { CropType, HerbPlotData, HerbPlotStage, ZoneId } from '../types';
 import { QA_BUILD, QA_SAVE_KEY, PILOT_SAVE_KEY, isPilotPreviewSession } from '../debug/DevSessionPolicy';
 import { saveGameNow, loadGameProgress, cancelPendingGameSave, LOCAL_PREFIX } from '../services/CloudSaveService';
 import { collectLegacyExtraData, isSaveRecord } from '../services/LegacySaveData';
+import { hydrateStandaloneSaveToLocalStorage, pushStandaloneSave } from '../services/standaloneSaveBridge';
 import { SafeSpawnResolver } from './SafeSpawnResolver';
 import type { SafeSpawnResult } from './SafeSpawnResolver';
 export { SafeSpawnResolver };
@@ -765,11 +766,16 @@ export class SaveManager {
     }
   }
 
+  public static async syncFromStandaloneBridge(): Promise<boolean> {
+    return hydrateStandaloneSaveToLocalStorage((rawObj) => SaveManager.sanitizeAndMigrateSaveData(rawObj));
+  }
+
   public static clearSave(): void {
     try {
       cancelPendingGameSave();
       if (isPilotPreviewSession()) {
         localStorage.removeItem(PILOT_SAVE_KEY);
+        void pushStandaloneSave(null);
         return;
       }
       if (QA_BUILD) {
@@ -779,6 +785,7 @@ export class SaveManager {
       localStorage.removeItem(SaveManager.SAVE_KEY);
       localStorage.removeItem(SaveManager.LEGACY_SAVE_KEY);
       localStorage.removeItem(`${LOCAL_PREFIX}slot_1`);
+      void pushStandaloneSave(null);
       if (typeof window !== 'undefined' && (window as any).p2?.storage) {
         (window as any).p2.storage.set('hw_save_slot_1', null).catch(() => {});
         (window as any).p2.storage.set('hw_save_meta', null).catch(() => {});

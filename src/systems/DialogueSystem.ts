@@ -443,7 +443,7 @@ export class DialogueSystem {
     this.state = 'APPLY_EFFECTS_ONCE';
     const state = PlayerState.getInstance();
     const rootPayload = this.sessionChain[this.sessionChain.length - 1].payload;
-    const hadRuneCharmBeforePass = state.hasFlag('edda_rune_charm_granted');
+    const hadRuneCharmBeforePass = state.hasFlag('edda_rune_charm_granted') || state.hasStoryFlag('edda_rune_charm_granted');
     let shouldHealService = false;
 
     for (const entry of this.sessionChain) {

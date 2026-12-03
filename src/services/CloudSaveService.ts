@@ -21,6 +21,7 @@
 
 import { GRAPHICS_QUALITY_KEY, QA_BUILD, QA_SAVE_KEY, QA_SETTINGS_KEY, PILOT_SAVE_KEY, isPilotPreviewSession } from '../debug/DevSessionPolicy';
 import { collectLegacyExtraData, isSaveRecord } from './LegacySaveData';
+import { pushStandaloneSave } from './standaloneSaveBridge';
 
 export const SAVE_VERSION = "1.4";
 export const MAX_KEY_BYTES = 64 * 1024; // 65,536 bytes - Giới hạn 64 KB theo đặc tả SDK v1.1
@@ -376,6 +377,9 @@ export async function saveGameNow(gameState: any, onLocalSave?: (saved: boolean)
       if (!QA_BUILD && !isIsolatedPilot) {
         // Giữ đồng bộ cả khóa lưu truyền thống của SaveManager
         localStorage.setItem('hollow_woods_v1_savegame', jsonStr);
+      }
+      if (!QA_BUILD && localSaved) {
+        void pushStandaloneSave(jsonStr);
       }
     }
   } catch (e) {

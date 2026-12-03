@@ -84,6 +84,11 @@ export class MainMenuScene extends Phaser.Scene {
     this.continueBtnX = menuX;
     this.continueBtnY = firstY + step;
     this.renderContinueButton();
+    void SaveManager.syncFromStandaloneBridge().then((hydrated) => {
+      if (hydrated && this.scene && this.scene.isActive()) {
+        this.renderContinueButton();
+      }
+    });
     this.createMenuButton('leaderboard', menuX, firstY + step * 2, 'BẢNG XẾP HẠNG', null, '#E8DFC8', true, () => this.showLeaderboardModal());
     this.createMenuButton('settings', menuX, firstY + step * 3, 'CÀI ĐẶT TRÒ CHƠI', null, '#E8DFC8', true, () => this.showSettingsModal());
     this.createMenuButton('guide', menuX, firstY + step * 4, 'BIÊN NIÊN SỬ & HƯỚNG DẪN', null, '#E8DFC8', true, () => this.showChronicleAndGuideModal());
