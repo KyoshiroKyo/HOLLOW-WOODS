@@ -42,8 +42,6 @@ const RUNNING_LABELS = {
   low_stamina: { text: 'Sắp hụt sức', color: '#feca57' },
   exhausted: { text: 'Hồi sức', color: '#ff9f75' },
 } as const;
-const DIALOGUE_BOTTOM = 685;
-const DIALOGUE_HEIGHT = 240;
 
 export interface QuickSlotRef {
   id: string;
@@ -185,16 +183,19 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
   private promptText!: Phaser.GameObjects.Text;
   private promptWorldTarget: { x: number; y: number } | null = null;
 
-  // Khung hộp thoại chuẩn HD 1280×720 (GATE 1A - Presentation in UIScene at Zoom 1.0)
+  // Khung hộp thoại chuẩn HD 1280×720 (GATE 1A + DEV03 PILOT-R3 Unified Gothic Presentation)
   private dialogueContainer!: Phaser.GameObjects.Container;
+  private dialogueGradientBg?: Phaser.GameObjects.Image;
+  private dialogueHitZone?: Phaser.GameObjects.Zone;
+  private dialogueWayfarerPortrait?: Phaser.GameObjects.Image;
   private dialogueSpeakerText!: Phaser.GameObjects.Text;
   private dialogueSpeakerTitleText?: Phaser.GameObjects.Text;
-  private dialogueSpeakerBadgeGfx?: Phaser.GameObjects.Graphics;
-  private dialogueNameDivider?: Phaser.GameObjects.Graphics;
+  private dialogueNameDivider?: Phaser.GameObjects.Container;
   private dialogueContentText!: Phaser.GameObjects.Text;
   private dialogueContinuePrompt!: Phaser.GameObjects.Text;
   private dialoguePortraitSprite!: Phaser.GameObjects.Image;
   private dialogueAdvanceHandler?: () => void;
+  private dialogueFadeTween?: Phaser.Tweens.Tween;
   // V1.5 - V15-16: Hộp hiển thị Lựa Chọn Hội Thoại Tương Tác
   private dialogueChoicesContainer?: Phaser.GameObjects.Container;
 
@@ -3807,154 +3808,176 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
   }
 
   /**
-   * Dựng khung hộp thoại ở đáy Canvas với chỗ trống cho lời thoại dài và lời nhắc tiếp tục.
+   * DEV03-R1 (M1): Thống nhất toàn bộ Type B Standard Portrait Dialogue theo Art Direction PILOT-R3
+   * (Chân dung không khung, nền gradient tối liền mạch, Typography Serif tiếng Việt, dải phân cách Gothic).
    */
   private buildDialogueUI(): void {
     if (this.dialogueContainer) return;
 
-    const boxWidth = 1060;
-    const boxHeight = DIALOGUE_HEIGHT;
-    const halfW = boxWidth / 2;
-    const halfH = boxHeight / 2;
+    const w = 1280;
+    const h = 720;
+    const gothicSerif = "'Palatino Linotype', 'Book Antiqua', Georgia, 'Hollow Woods UI', serif";
 
-    this.dialogueContainer = this.add.container(640, DIALOGUE_BOTTOM - halfH);
+    this.dialogueContainer = this.add.container(0, 0);
     this.dialogueContainer.setDepth(9000);
 
-    // V152-06B: Khung hộp thoại Pixel Art từ UI Pack
-    let dialogueBgSprite: Phaser.GameObjects.Image | undefined;
-    if (this.textures.exists('ui_pack_panel_dialogue')) {
-      dialogueBgSprite = this.add.image(0, 0, 'ui_pack_panel_dialogue');
-      dialogueBgSprite.setDisplaySize(boxWidth, boxHeight);
-      dialogueBgSprite.setTint(0xbaa187);
-      dialogueBgSprite.setAlpha(0.65);
+    // Kết cấu gradient Canvas 2D mượt mà đồng nhất PILOT-R3 (không khung hộp chữ nhật cứng)
+    const gradTexKey = '__hw_typeb_ambient_grad';
+    if (!this.textures.exists(gradTexKey)) {
+      const canvasTex = this.textures.createCanvas(gradTexKey, w, h);
+      const ctx = canvasTex?.getContext();
+      if (canvasTex && ctx) {
+        ctx.clearRect(0, 0, w, h);
+
+        const leftGrad = ctx.createLinearGradient(0, 0, 260, 0);
+        leftGrad.addColorStop(0, 'rgba(5, 7, 6, 0.28)');
+        leftGrad.addColorStop(0.6, 'rgba(5, 7, 6, 0.08)');
+        leftGrad.addColorStop(1, 'rgba(5, 7, 6, 0)');
+        ctx.fillStyle = leftGrad;
+        ctx.fillRect(0, 0, 260, h);
+
+        const rightGrad = ctx.createLinearGradient(w, 0, w - 260, 0);
+        rightGrad.addColorStop(0, 'rgba(5, 7, 6, 0.28)');
+        rightGrad.addColorStop(0.6, 'rgba(5, 7, 6, 0.08)');
+        rightGrad.addColorStop(1, 'rgba(5, 7, 6, 0)');
+        ctx.fillStyle = rightGrad;
+        ctx.fillRect(w - 260, 0, 260, h);
+
+        const bottomGrad = ctx.createLinearGradient(0, 424, 0, h);
+        bottomGrad.addColorStop(0, 'rgba(6, 8, 7, 0)');
+        bottomGrad.addColorStop(0.28, 'rgba(6, 8, 7, 0.40)');
+        bottomGrad.addColorStop(0.54, 'rgba(6, 8, 7, 0.78)');
+        bottomGrad.addColorStop(0.80, 'rgba(6, 8, 7, 0.92)');
+        bottomGrad.addColorStop(1, 'rgba(6, 8, 7, 0.96)');
+        ctx.fillStyle = bottomGrad;
+        ctx.fillRect(0, 424, w, h - 424);
+        canvasTex.refresh();
+      }
     }
 
-    // Nền hộp thoại giấy da cổ sẫm màu viền đồng cổ kính (V15-25)
-    const bg = this.add.graphics();
-    bg.fillStyle(0x141712, 0.96);
-    bg.fillRoundedRect(-halfW, -halfH, boxWidth, boxHeight, 8);
-    // Viền đồng kép cổ kính
-    bg.lineStyle(2, 0xc8963e, 0.92);
-    bg.strokeRoundedRect(-halfW, -halfH, boxWidth, boxHeight, 8);
-    bg.lineStyle(1, 0x464b37, 0.78);
-    bg.strokeRoundedRect(-halfW + 3, -halfH + 3, boxWidth - 6, boxHeight - 6, 6);
-
-    // 4 Đinh tán đồng tại 4 góc
-    const rivetOffset = 11;
-    const drawRivet = (rx: number, ry: number) => {
-      bg.fillStyle(0x2d1f14, 0.95);
-      bg.fillCircle(rx, ry, 3.5);
-      bg.fillStyle(0xb89058, 0.95);
-      bg.fillCircle(rx, ry, 2.2);
-    };
-    drawRivet(-halfW + rivetOffset, -halfH + rivetOffset);
-    drawRivet(halfW - rivetOffset, -halfH + rivetOffset);
-    drawRivet(-halfW + rivetOffset, halfH - rivetOffset);
-    drawRivet(halfW - rivetOffset, halfH - rivetOffset);
-
-    // Vách ngăn kim loại mảnh phân chia khung ảnh chân dung và nội dung thoại
-    bg.lineStyle(1, 0x4a361e, 0.65);
-    bg.lineBetween(-halfW + 104, -halfH + 16, -halfW + 104, halfH - 16);
-
-    // Hỗ trợ click chuột trực tiếp lên hộp thoại để tiếp tục
-    bg.setInteractive(
-      new Phaser.Geom.Rectangle(-halfW, -halfH, boxWidth, boxHeight),
-      Phaser.Geom.Rectangle.Contains
-    );
-    if (bg.input) {
-      bg.input.cursor = 'pointer';
+    if (this.textures.exists(gradTexKey)) {
+      this.dialogueGradientBg = this.add.image(w / 2, h / 2, gradTexKey);
     }
-    bg.on('pointerdown', () => {
+
+    // Vùng click tương tác rộng phía dưới màn hình để chuyển câu thoại thuận tiện
+    this.dialogueHitZone = this.add
+      .zone(w / 2, 615, w, 210)
+      .setInteractive({ useHandCursor: true });
+    this.dialogueHitZone.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
+      if (pointer.rightButtonDown()) return;
       if (this.dialogueAdvanceHandler) {
         this.dialogueAdvanceHandler();
       }
     });
 
-    // Khung chân dung bên trái đóng viền trang trọng (76×76 px, căn giữa theo trục Y: -38 đến +38)
-    const portraitBg = this.add.graphics();
-    const pX = -halfW + 56;
-    const pY = 0;
-    const pSize = 76;
-    portraitBg.fillStyle(0x1a1410, 1);
-    portraitBg.fillRoundedRect(pX - pSize / 2, pY - pSize / 2, pSize, pSize, 6);
-    portraitBg.lineStyle(1.5, 0x8c6d3b, 1);
-    portraitBg.strokeRoundedRect(pX - pSize / 2, pY - pSize / 2, pSize, pSize, 6);
-    portraitBg.lineStyle(0.5, 0xd4af37, 0.5);
-    portraitBg.strokeRoundedRect(pX - pSize / 2 + 2, pY - pSize / 2 + 2, pSize - 4, pSize - 4, 4);
+    // Chân dung không khung bên trái: Meliodas (listener dimming nhẹ theo Speaker Focus PILOT-R3)
+    const leftKey = this.textures.exists('pilot_wayfarer_bust') ? 'pilot_wayfarer_bust' : 'satyr_portrait';
+    this.dialogueWayfarerPortrait = this.add.image(188, 536, leftKey);
+    if (leftKey === 'pilot_wayfarer_bust') {
+      this.dialogueWayfarerPortrait.setScale(0.68);
+    } else {
+      this.dialogueWayfarerPortrait.setScale(2.0);
+      this.dialogueWayfarerPortrait.texture?.setFilter(Phaser.Textures.FilterMode.NEAREST);
+    }
+    this.dialogueWayfarerPortrait.setTint(0x7d817b);
+    this.dialogueWayfarerPortrait.setAlpha(0.90);
 
-    // Chân dung người nói chuẩn Pixel Art 64×64 px nguyên bản sắc nét
-    this.dialoguePortraitSprite = this.add.image(pX, pY, 'satyr_portrait');
-    this.dialoguePortraitSprite.setDisplaySize(64, 64);
+    // Chân dung không khung bên phải: NPC tương tác (integer nearest-neighbor cho pixel art sắc nét)
+    this.dialoguePortraitSprite = this.add.image(1088, 560, 'portrait_edda');
+    this.dialoguePortraitSprite.setVisible(false);
 
-    // BUG-040: Huy hiệu nền bảng tên người nói (Speaker Nameplate Badge Graphics) căn chỉnh chuẩn xác theo nội dung
-    this.dialogueSpeakerBadgeGfx = this.add.graphics();
+    // Vai trò / Chức danh tinh tế ngay phía trên tên người nói
+    this.dialogueSpeakerTitleText = HDTextHelper.createText(this, w / 2, 536, '', {
+      fontFamily: gothicSerif,
+      fontSize: '12px',
+      fontStyle: 'italic',
+      color: '#bfb7a5',
+      stroke: '#050605',
+      strokeThickness: 2.0,
+      padding: { left: 6, right: 6, top: 2, bottom: 2 }
+    }).setOrigin(0.5, 0.5);
 
-    // Tên người nói nổi bật chuẩn HD Tiếng Việt (Cỡ 19px bold vàng kim Ember Gold)
-    this.dialogueSpeakerText = HDTextHelper.createText(this, -halfW + 126, -halfH + 18, '', {
+    // Tên người nói màu trắng ngà PILOT-R3 (không dùng bảng tên vàng cũ)
+    this.dialogueSpeakerText = HDTextHelper.createText(this, w / 2, 558, '', {
+      fontFamily: gothicSerif,
       fontSize: '19px',
       fontStyle: 'bold',
-      color: '#f1c40f',
-      stroke: '#000000',
-      strokeThickness: 2.5,
-      padding: { left: 4, right: 6, top: 2, bottom: 2 }
-    });
+      color: '#f4f0e6',
+      stroke: '#050605',
+      strokeThickness: 2.8,
+      padding: { left: 8, right: 8, top: 2, bottom: 2 }
+    }).setOrigin(0.5, 0.5);
 
-    // Chức danh / Vai trò người nói (Cỡ 13px bold ngà ấm áp)
-    this.dialogueSpeakerTitleText = HDTextHelper.createText(this, -halfW + 126, -halfH + 22, '', {
-      fontSize: '13px',
-      fontStyle: 'bold',
-      color: '#d8ccb8',
-      stroke: '#000000',
-      strokeThickness: 2,
-      padding: { left: 2, right: 6, top: 2, bottom: 2 }
-    });
+    // Đường phân cách Gothic đồng bộ CinematicDialoguePlayer (ui_gothic_divider + kim cương trung tâm)
+    this.dialogueNameDivider = this.add.container(w / 2, 581);
+    const divLine = this.add.graphics();
+    divLine.lineStyle(1.2, 0xb8af9a, 0.56);
+    divLine.lineBetween(-228, 0, 228, 0);
+    divLine.lineStyle(0.75, 0x8f8776, 0.35);
+    divLine.lineBetween(-178, 3, 178, 3);
+    this.dialogueNameDivider.add(divLine);
 
-    // Vạch đồng kẻ ngang mảnh trang trí dưới tên người nói
-    this.dialogueNameDivider = this.add.graphics();
-    this.dialogueNameDivider.lineStyle(1, 0x5c4224, 0.7);
-    this.dialogueNameDivider.lineBetween(-halfW + 120, -halfH + 48, halfW - 24, -halfH + 48);
+    if (this.textures.exists('ui_gothic_divider')) {
+      const leftCap = this.add.image(-242, 0, 'ui_gothic_divider').setCrop(0, 0, 9, 5).setScale(2).setTint(0xcfc7b4).setAlpha(0.84);
+      leftCap.texture?.setFilter(Phaser.Textures.FilterMode.NEAREST);
+      const rightCap = this.add.image(242, 0, 'ui_gothic_divider').setCrop(40, 0, 9, 5).setScale(2).setTint(0xcfc7b4).setAlpha(0.84);
+      rightCap.texture?.setFilter(Phaser.Textures.FilterMode.NEAREST);
+      const centerOrnament = this.add.graphics();
+      centerOrnament.fillStyle(0xdcd4c2, 0.85);
+      centerOrnament.fillTriangle(0, -4, 4, 0, 0, 4);
+      centerOrnament.fillTriangle(0, -4, -4, 0, 0, 4);
+      this.dialogueNameDivider.add([leftCap, rightCap, centerOrnament]);
+    } else {
+      const fallbackDia = this.add.graphics();
+      fallbackDia.fillStyle(0xd4ccba, 0.85);
+      fallbackDia.fillRect(-3, -3, 6, 6);
+      this.dialogueNameDivider.add(fallbackDia);
+    }
 
-    // Nội dung câu thoại chuẩn HD Tiếng Việt (Cỡ 17px ngà ấm, lề đệm an toàn padding chống lẹm chữ 100%)
-    this.dialogueContentText = HDTextHelper.createText(this, -halfW + 120, -halfH + 58, '', {
-      fontSize: '17px',
-      color: '#f5eedc',
-      wordWrap: { width: boxWidth - 160, useAdvancedWrap: true },
-      lineSpacing: 5,
-      stroke: '#000000',
-      strokeThickness: 1.5,
-      padding: { left: 6, right: 8, top: 4, bottom: 4 }
-    });
+    // Lời thoại Gothic Serif căn giữa vùng an toàn giữa hai chân dung
+    this.dialogueContentText = HDTextHelper.createText(this, w / 2, 598, '', {
+      fontFamily: gothicSerif,
+      fontSize: '18px',
+      color: '#eae4d5',
+      align: 'center',
+      wordWrap: { width: 620, useAdvancedWrap: true },
+      lineSpacing: 7,
+      stroke: '#050605',
+      strokeThickness: 2.0,
+      padding: { left: 6, right: 6, top: 4, bottom: 4 }
+    }).setOrigin(0.5, 0);
 
-    // Lời nhắc tiếp tục chuẩn HD Tiếng Việt
-    this.dialogueContinuePrompt = HDTextHelper.createText(this, halfW - 28, halfH - 22, '▶ [E / SPACE] Tiếp tục', {
-      fontSize: '13.5px',
-      fontStyle: 'bold',
-      color: '#d8ccb8'
-    }).setOrigin(1, 0.5);
+    // Gợi ý phím tinh giản dễ đọc ở góc phải dưới
+    this.dialogueContinuePrompt = HDTextHelper.createText(this, w - 34, 694, '[SPACE / CLICK] Tiếp tục', {
+      fontFamily: gothicSerif,
+      fontSize: '12px',
+      color: '#c4bdb0',
+      stroke: '#050605',
+      strokeThickness: 2.0
+    }).setOrigin(1, 0.5).setAlpha(0.90);
 
     const dialogueElements: Phaser.GameObjects.GameObject[] = [
-      ...(dialogueBgSprite ? [dialogueBgSprite] : []),
-      bg,
-      portraitBg,
+      ...(this.dialogueGradientBg ? [this.dialogueGradientBg] : []),
+      this.dialogueHitZone,
+      this.dialogueWayfarerPortrait,
       this.dialoguePortraitSprite,
-      this.dialogueSpeakerBadgeGfx,
-      this.dialogueSpeakerText,
-      this.dialogueSpeakerTitleText,
       this.dialogueNameDivider,
+      this.dialogueSpeakerTitleText,
+      this.dialogueSpeakerText,
       this.dialogueContentText,
       this.dialogueContinuePrompt
     ];
     this.dialogueContainer.add(dialogueElements);
-
     this.dialogueContainer.setVisible(false);
+    this.dialogueContainer.setAlpha(0);
 
-    // Hiệu ứng nhấp nháy chữ Tiếp tục
     this.tweens.add({
       targets: this.dialogueContinuePrompt,
-      alpha: 0.35,
-      duration: 600,
+      alpha: 0.45,
+      duration: 850,
       yoyo: true,
-      repeat: -1
+      repeat: -1,
+      ease: 'Sine.easeInOut'
     });
   }
 
@@ -3963,18 +3986,16 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
       this.buildDialogueUI();
     }
 
-    // BUG-040 & BUG-041: Phân tách Tên và Chức danh chuẩn xác, không kéo dãn ribbon
     const parts = speaker.split(/\s*[–—-]\s*/);
     const nameStr = parts[0] ? parts[0].trim() : speaker;
-    const titleStr = parts.length > 1 ? parts.slice(1).join(' • ').trim() : '';
+    const titleStr = parts.length > 1 ? parts.slice(1).join(' · ').trim() : '';
 
     if (this.dialogueSpeakerText) {
       this.dialogueSpeakerText.setText(nameStr);
     }
     if (this.dialogueSpeakerTitleText) {
       if (titleStr) {
-        this.dialogueSpeakerTitleText.setText(`• ${titleStr}`);
-        this.dialogueSpeakerTitleText.setX(this.dialogueSpeakerText.x + this.dialogueSpeakerText.width + 8);
+        this.dialogueSpeakerTitleText.setText(titleStr);
         this.dialogueSpeakerTitleText.setVisible(true);
       } else {
         this.dialogueSpeakerTitleText.setText('');
@@ -3982,49 +4003,77 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
       }
     }
 
-    if (this.dialogueSpeakerBadgeGfx) {
-      this.dialogueSpeakerBadgeGfx.clear();
-      const halfW = 1060 / 2;
-      const halfH = DIALOGUE_HEIGHT / 2;
-      const totalTextW = (this.dialogueSpeakerText?.width || 0) + (titleStr ? (this.dialogueSpeakerTitleText?.width || 0) + 8 : 0);
-      const badgeW = Math.max(160, totalTextW + 28);
-      const badgeH = 30;
-      const badgeX = -halfW + 118;
-      const badgeY = -halfH + 15;
+    // Chọn chân dung không khung theo EXISTING ASSETS ONLY (không phóng đại sprite locomotion làm portrait)
+    let resolvedKey: string | null = null;
+    if (speaker.includes('Edda') && this.textures.exists('pilot_edda_bust')) {
+      resolvedKey = 'pilot_edda_bust';
+    } else if (speaker.includes('Finn') && this.textures.exists('portrait_finn')) {
+      resolvedKey = 'portrait_finn';
+    } else if (speaker.includes('Neris') && this.textures.exists('portrait_neris')) {
+      resolvedKey = 'portrait_neris';
+    } else if (speaker.includes('Garth') && this.textures.exists('portrait_garth')) {
+      resolvedKey = 'portrait_garth';
+    } else if ((speaker.includes('Bram') || speaker.includes('Thợ Rèn') || speaker.includes('Blacksmith')) && this.textures.exists('portrait_blacksmith')) {
+      resolvedKey = 'portrait_blacksmith';
+    } else if (
+      portraitKey &&
+      portraitKey !== 'portrait_campfire_knight' &&
+      portraitKey !== 'portrait_campfire_knight.png' &&
+      !speaker.includes('Vaelen') &&
+      !speaker.includes('Canh Lửa') &&
+      !speaker.includes('Kỵ Sĩ Trầm Mặc') &&
+      this.textures.exists(portraitKey)
+    ) {
+      resolvedKey = portraitKey;
+    }
 
-      this.dialogueSpeakerBadgeGfx.fillStyle(0x1a120c, 0.92);
-      this.dialogueSpeakerBadgeGfx.fillRoundedRect(badgeX, badgeY, badgeW, badgeH, 4);
-      this.dialogueSpeakerBadgeGfx.lineStyle(1.2, 0x8c6d3b, 0.9);
-      this.dialogueSpeakerBadgeGfx.strokeRoundedRect(badgeX, badgeY, badgeW, badgeH, 4);
-      this.dialogueSpeakerBadgeGfx.lineStyle(0.5, 0xd4af37, 0.4);
-      this.dialogueSpeakerBadgeGfx.strokeRoundedRect(badgeX + 1.5, badgeY + 1.5, badgeW - 3, badgeH - 3, 3);
+    const isWayfarerSpeaking =
+      speaker.includes('Lữ Khách') ||
+      speaker.includes('Hiệp Sĩ Đen') ||
+      speaker.includes('Meliodas') ||
+      speaker.includes('Ký Ức');
+
+    if (this.dialogueWayfarerPortrait) {
+      if (resolvedKey && !isWayfarerSpeaking && this.textures.exists('pilot_wayfarer_bust')) {
+        this.dialogueWayfarerPortrait.setTexture('pilot_wayfarer_bust');
+        this.dialogueWayfarerPortrait.setScale(0.68);
+        this.dialogueWayfarerPortrait.setTint(0x787c76);
+        this.dialogueWayfarerPortrait.setAlpha(0.88);
+        this.dialogueWayfarerPortrait.setVisible(true);
+      } else if (isWayfarerSpeaking && this.textures.exists('pilot_wayfarer_bust')) {
+        this.dialogueWayfarerPortrait.setTexture('pilot_wayfarer_bust');
+        this.dialogueWayfarerPortrait.setScale(0.72);
+        this.dialogueWayfarerPortrait.clearTint();
+        this.dialogueWayfarerPortrait.setAlpha(1);
+        this.dialogueWayfarerPortrait.setVisible(true);
+      } else {
+        this.dialogueWayfarerPortrait.setVisible(false);
+      }
     }
 
     if (this.dialoguePortraitSprite) {
-      let key = portraitKey;
-      if (!key || !this.textures.exists(key)) {
-        if (speaker.includes('Edda')) key = 'portrait_edda';
-        else if (speaker.includes('Garth')) key = 'portrait_garth';
-        else if (speaker.includes('Neris')) key = 'portrait_neris';
-        else if (speaker.includes('Bram') || speaker.includes('Thợ Rèn') || speaker.includes('Blacksmith')) {
-          key = this.textures.exists('portrait_blacksmith') ? 'portrait_blacksmith' : 'portrait_bram';
-        }
-        else if (speaker.includes('Finn')) key = 'portrait_finn';
-        else if (speaker.includes('Canh Lửa') || speaker.includes('Vaelen')) {
-          key = this.textures.exists('portrait_campfire_knight') ? 'portrait_campfire_knight' : 'portrait_campfire_knight.png';
-        }
-        else if ((speaker.includes('Trùm Mũ') || speaker.includes('Mordric') || speaker.includes('Kỵ Sĩ Bóng Tối')) && this.textures.exists('portrait_hooded_knight')) {
-          key = 'portrait_hooded_knight';
-        }
-        else if (this.textures.exists('wayfarer_portrait')) key = 'wayfarer_portrait';
-        else key = 'satyr_portrait';
-      }
-      if (this.textures.exists(key)) {
-        this.dialoguePortraitSprite.setTexture(key);
+      if (resolvedKey && !isWayfarerSpeaking && this.textures.exists(resolvedKey)) {
+        this.dialoguePortraitSprite.setTexture(resolvedKey);
+        this.dialoguePortraitSprite.texture?.setFilter(Phaser.Textures.FilterMode.NEAREST);
         const frame = this.dialoguePortraitSprite.frame;
-        this.dialoguePortraitSprite.setScale(64 / Math.max(frame.width, frame.height));
+        const maxDim = Math.max(frame.width, frame.height);
+        if (resolvedKey === 'pilot_edda_bust') {
+          this.dialoguePortraitSprite.setScale(2.0);
+          this.dialoguePortraitSprite.setFlipX(true);
+          this.dialoguePortraitSprite.setPosition(1084, 514);
+        } else {
+          // 64x64 bust portraits: integer 2x (=128x128) tránh vỡ pixel; đặt bust cắt vai (Garth/Bram) sát nền gradient tối
+          const scale = maxDim <= 64 ? 2.0 : maxDim <= 96 ? 2.0 : 128 / maxDim;
+          const isFlushShoulderBust = resolvedKey === 'portrait_garth' || resolvedKey === 'portrait_blacksmith';
+          this.dialoguePortraitSprite.setScale(scale);
+          this.dialoguePortraitSprite.setFlipX(false);
+          this.dialoguePortraitSprite.setPosition(1088, isFlushShoulderBust ? 604 : 586);
+        }
+        this.dialoguePortraitSprite.clearTint();
+        this.dialoguePortraitSprite.setAlpha(1);
         this.dialoguePortraitSprite.setVisible(true);
       } else {
+        // Thiếu chân dung bust phù hợp (vd: Sir Vaelen chỉ có sprite toàn thân) -> bố cục không chân dung PILOT-R3
         this.dialoguePortraitSprite.setVisible(false);
       }
     }
@@ -4033,12 +4082,27 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
       this.dialogueContentText.setText('');
     }
     if (this.dialogueContinuePrompt) {
-      this.dialogueContinuePrompt.setText('▶ [E / SPACE] Tiếp tục').setColor('#d8ccb8');
+      this.dialogueContinuePrompt.setText('[SPACE / CLICK] Tiếp tục').setColor('#c4bdb0');
     }
 
     this.setDialogueActive(true);
     if (this.dialogueContainer) {
+      const wasHidden = !this.dialogueContainer.visible;
       this.dialogueContainer.setVisible(true);
+      if (wasHidden) {
+        if (this.dialogueFadeTween) {
+          this.dialogueFadeTween.stop();
+        }
+        this.dialogueContainer.setAlpha(0);
+        this.dialogueFadeTween = this.tweens.add({
+          targets: this.dialogueContainer,
+          alpha: 1,
+          duration: 200,
+          ease: 'Cubic.easeOut'
+        });
+      } else {
+        this.dialogueContainer.setAlpha(1);
+      }
     }
   }
 
@@ -4049,8 +4113,13 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
   }
 
   public hideDialogue(): void {
+    if (this.dialogueFadeTween) {
+      this.dialogueFadeTween.stop();
+      this.dialogueFadeTween = undefined;
+    }
     if (this.dialogueContainer) {
       this.dialogueContainer.setVisible(false);
+      this.dialogueContainer.setAlpha(0);
     }
     this.hideChoices();
     this.setDialogueActive(false);
@@ -4059,11 +4128,12 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
   private choiceRenderItems: Array<{ draw: (highlighted: boolean) => void }> = [];
 
   /**
-   * V1.5 - V15-16 & HW-V16-A05: Hiển thị các nút Lựa Chọn Hội Thoại (1–5 choices, wrap tiếng Việt & highlight phím/chuột)
+   * V1.5 - V15-16 + DEV03-R1 (M1): Hiển thị lựa chọn hội thoại theo phong cách tối giản Gothic PILOT-R3,
+   * đặt gọn trong vùng trung tâm (620px) để không che lấp hai chân dung hai bên.
    */
   public showChoices(choices: Array<{ text: string; index: number }>, onSelect: (index: number) => void, initialHighlight: number = 0): void {
     if (!this.dialogueChoicesContainer) {
-      this.dialogueChoicesContainer = this.add.container(640, DIALOGUE_BOTTOM - DIALOGUE_HEIGHT - 16);
+      this.dialogueChoicesContainer = this.add.container(640, 514);
       this.dialogueChoicesContainer.setDepth(9100);
     }
 
@@ -4071,38 +4141,45 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
     this.dialogueChoicesContainer.setVisible(true);
     this.choiceRenderItems = [];
 
-    const btnWidth = 940;
-    const spacing = 10;
+    const gothicSerif = "'Palatino Linotype', 'Book Antiqua', Georgia, 'Hollow Woods UI', serif";
+    const btnWidth = 620;
+    const spacing = 8;
     let choiceClicked = false;
 
     const measured = choices.map((choice) => {
-      const keyBadge = HDTextHelper.createText(this, -btnWidth / 2 + 20, 0, `[${choice.index + 1}]`, {
-        fontSize: '14.5px',
+      const keyBadge = HDTextHelper.createText(this, -btnWidth / 2 + 18, 0, `[${choice.index + 1}]`, {
+        fontFamily: gothicSerif,
+        fontSize: '13.5px',
         fontStyle: 'bold',
-        color: '#E09F3E'
+        color: '#dfba78',
+        stroke: '#050605',
+        strokeThickness: 2
       }).setOrigin(0, 0.5);
 
-      const choiceText = HDTextHelper.createText(this, -btnWidth / 2 + 58, 0, choice.text, {
+      const choiceText = HDTextHelper.createText(this, -btnWidth / 2 + 52, 0, choice.text, {
+        fontFamily: gothicSerif,
         fontSize: '14.5px',
-        color: '#f5eedc',
-        wordWrap: { width: btnWidth - 88, useAdvancedWrap: true },
+        color: '#eae4d5',
+        wordWrap: { width: btnWidth - 76, useAdvancedWrap: true },
         lineSpacing: 5,
-        padding: { left: 4, right: 12, top: 4, bottom: 4 }
+        stroke: '#050605',
+        strokeThickness: 1.5,
+        padding: { left: 4, right: 10, top: 3, bottom: 3 }
       }).setOrigin(0, 0.5);
 
-      const btnHeight = Math.max(40, Math.ceil(choiceText.height) + 18);
+      const btnHeight = Math.max(36, Math.ceil(choiceText.height) + 16);
       return { choice, keyBadge, choiceText, btnHeight };
     });
 
     if (this.dialogueContinuePrompt && choices.length > 0) {
       const hintLabel = choices.length > 1
-        ? `[1–${choices.length}] Chọn câu trả lời`
-        : '[1] Chọn câu trả lời';
-      this.dialogueContinuePrompt.setText(hintLabel).setColor('#e6c98a');
+        ? `[1–${choices.length} / CLICK] Chọn câu trả lời`
+        : '[1 / CLICK] Chọn câu trả lời';
+      this.dialogueContinuePrompt.setText(hintLabel).setColor('#dfba78');
     }
 
-    // Xếp từ dưới lên trên sao cho không bao giờ chồng đè hay vượt mép trên 720p
-    let cursorBottomY = -8;
+    // Xếp từ dưới lên trên sao cho không chạm chân dung và không che tên người nói
+    let cursorBottomY = 0;
     for (let i = measured.length - 1; i >= 0; i--) {
       const { choice, keyBadge, choiceText, btnHeight } = measured[i];
       const centerY = cursorBottomY - btnHeight / 2;
@@ -4112,13 +4189,11 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
       const bg = this.add.graphics();
       const drawBtn = (isHighlighted: boolean) => {
         bg.clear();
-        bg.fillStyle(isHighlighted ? 0x261a12 : 0x140f0c, isHighlighted ? 0.98 : 0.94);
-        bg.fillRoundedRect(-btnWidth / 2, -btnHeight / 2, btnWidth, btnHeight, 6);
-        bg.lineStyle(isHighlighted ? 2 : 1.5, isHighlighted ? 0xf1c40f : 0x7a5e35, 1);
-        bg.strokeRoundedRect(-btnWidth / 2, -btnHeight / 2, btnWidth, btnHeight, 6);
-        bg.lineStyle(0.5, 0x4a361e, 0.7);
-        bg.strokeRoundedRect(-btnWidth / 2 + 1.5, -btnHeight / 2 + 1.5, btnWidth - 3, btnHeight - 3, 5);
-        choiceText.setColor(isHighlighted ? '#fff6db' : '#f5eedc');
+        bg.fillStyle(isHighlighted ? 0x161b18 : 0x090b0a, isHighlighted ? 0.94 : 0.84);
+        bg.fillRoundedRect(-btnWidth / 2, -btnHeight / 2, btnWidth, btnHeight, 4);
+        bg.lineStyle(isHighlighted ? 1.4 : 0.9, isHighlighted ? 0xdfba78 : 0x8f8776, isHighlighted ? 0.95 : 0.65);
+        bg.strokeRoundedRect(-btnWidth / 2, -btnHeight / 2, btnWidth, btnHeight, 4);
+        choiceText.setColor(isHighlighted ? '#fff9ea' : '#eae4d5');
       };
 
       this.choiceRenderItems[i] = { draw: drawBtn };
@@ -4163,7 +4238,7 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
       this.dialogueChoicesContainer.setVisible(false);
     }
     if (this.dialogueContinuePrompt) {
-      this.dialogueContinuePrompt.setText('▶ [E / SPACE] Tiếp tục').setColor('#d8ccb8');
+      this.dialogueContinuePrompt.setText('[SPACE / CLICK] Tiếp tục').setColor('#c4bdb0');
     }
   }
 

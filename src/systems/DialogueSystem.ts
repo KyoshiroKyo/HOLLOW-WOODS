@@ -147,6 +147,12 @@ export class DialogueSystem {
   }
 
   public startDialogue(dialogueKey: string, preserveChain: boolean = false): void {
+    const gs = this.scene as any;
+    const ui = this.view as any;
+    if (gs?.isCinematicPilotActive || ui?.cinematicPilot?.isActive?.()) {
+      return;
+    }
+
     // C4-132-02: Khóa cứng sự kiện tua thoại trong 260ms đầu tiên để cú nhấn [E] mở thoại không bao giờ nuốt mất câu số 1
     this.lastAdvanceTime = Date.now();
 
