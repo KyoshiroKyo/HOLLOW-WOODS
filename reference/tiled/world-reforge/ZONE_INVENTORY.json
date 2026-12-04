@@ -52,8 +52,8 @@
   {
     "id": "sanctuary_farm",
     "name": "Nông Trại Trú Ẩn",
-    "status": "draft-legacy-runtime",
-    "fileName": "drafts/sanctuary_farm.tmj",
+    "status": "active",
+    "fileName": "../../../public/assets/maps/world-reforge/sanctuary_farm.tmj",
     "x": 480,
     "y": 560,
     "width": 640,

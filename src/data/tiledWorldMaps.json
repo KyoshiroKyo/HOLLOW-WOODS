@@ -36,5 +36,12 @@
       "../../environment/foliage/decal_fern_cluster.png",
       "../../environment/foliage/decal_wild_grass.png"
     ]
+  },
+  {
+    "id": "sanctuary_farm",
+    "images": [
+      "sanctuary_farm-ground.png",
+      "../../environment/remastered/resurrected_dirt_path.png"
+    ]
   }
 ]

@@ -38,7 +38,7 @@
       "height": 600
     },
     {
-      "fileName": "drafts/sanctuary_farm.tmj",
+      "fileName": "../../../public/assets/maps/world-reforge/sanctuary_farm.tmj",
       "x": 480,
       "y": 560,
       "width": 640,
@@ -123,4 +123,3 @@
     }
   ]
 }
-
