@@ -44,3 +44,13 @@
 | MAP-BUG-010 | Năm vùng Pending có tệp Tiled và ảnh xem trước, vẫn giữ khóa truy cập. | Đọc dữ liệu và render Tiled. Gameplay trong năm vùng này chưa được kiểm thử. |
 
 Bằng chứng và giới hạn kiểm thử được tổng hợp trong HW_PHASER_DEV04_EXPANSION.md.
+
+## HW-BOSS-WORLD-REFORGE-02
+
+| ID | Kết quả | Chứng cứ |
+| --- | --- | --- |
+| MAP-BUG-011 | Whispering Clearing dùng mask alpha hữu cơ, chuyển dần nền tím về nền Deep Forest. Lớp nghi lễ, ba cột và cổng tiến trình giữ nguyên. | Ảnh render Tiled, video đi qua vùng con và viewport gameplay. |
+| BOSS-VIS-01 | Mordric idle frame 7 có 48 pixel trắng rời dưới chân. Runtime tiếp tục chạy frame 7 đã sửa. Chân từ hàng 142 về 158, khớp điểm bóng. | Đối chiếu PNG từng frame, sheet, telemetry 0 pixel trắng rời và video tại localhost:3000. |
+| BOSS-VIS-02 | Warden lật quanh thân. Behemoth có bóng neo chân và các clip báo đòn, đập và thu đòn riêng. Đã loại các chấm sáng rời ở hàng 67 khi Behemoth còn sống. | Video gameplay ba boss và contact sheet. |
+| BOSS-HUD-01 | HP người chơi và HP boss dùng giá trị số chung với thanh. Warden tách HP khỏi phong ấn, đồng hồ và thông báo. | Ảnh HUD khi vỡ khiên và video giao chiến. Ảnh Owner chưa có trong attachment để chốt biểu tượng cụ thể. |
+| BOSS-ART-01 | Sir Vaelen được chọn bằng ID. Fallen Knight dùng chung hình giáp Vaelen qua hai sheet khác nhau. | Preview tạm dùng frame Blind Huntress. Tình trạng artwork thay thế production là NEED_ARTWORK. |

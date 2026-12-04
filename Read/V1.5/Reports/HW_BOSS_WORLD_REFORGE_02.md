@@ -29,3 +29,27 @@ Phaser hiện dựng ba boss trên. Các lớp The Listener và The Echo có vò
 - HUD Warden đặt tiến trình phong ấn dưới đồng hồ. HP boss và người chơi lấy cùng giá trị với thanh tỷ lệ. Mẫu chữ tiêu đề nhiệm vụ dùng font văn bản thường. Ảnh Owner nhắc tới chưa có trong tệp đính kèm nên danh tính biểu tượng lỗi cụ thể chưa xác minh.
 
 Video Before và After lấy từ những lượt chơi trên localhost. Fixture dùng để đặt cờ, trang bị và vào khu vực. Các lượt sau dùng nút điều khiển thực tế để giao chiến. Lượt Warden đặt vị trí người chơi ở gần trụ để kiểm tra từng trụ.
+
+## Xác minh chính xác frame 7
+
+PreloadScene đăng ký assets/characters/bosses/hooded_knight_sheet.png với key hooded_knight_sheet và ô 160 × 160 px. Cả baseline và bản sửa đều có chuỗi hooded_knight_idle 0–7 ở 8 fps. Frame index 7 là ô thứ tám ở (1120, 0). 48 pixel trắng rời dưới chân được lấy ra khỏi asset, chân chuyển từ hàng 142 xuống 158. Runtime ghi nhận chân và tâm bóng cùng y = -192 tại điểm lấy mẫu, collider 48 × 46 px. Sheet sau sửa có kích thước 1920 × 960, gồm hàng thêm cho clip đi. Thư mục frame-7 chứa ảnh gốc đã cắt, ảnh so sánh, sheet, video và dữ liệu.
+
+## Kết quả runtime
+
+- Mordric mở và hoàn tất hội thoại, một lần trợ chiến Vaelen, nhận một huy hiệu. Continue và quay lại Deep Forest giữ cờ boss đã hạ. Trong bài thử hạ cả hai hộ vệ, boss giữ 300 HP, 0 sự kiện thắng và 0 huy hiệu.
+- Behemoth hạ từ 160 xuống 0 HP, nhận một Tinh Chất Bóng Tối. Điểm spawn vẫn trong Silent Mire.
+- Warden hạ từ 500 xuống 0 HP, nhận một di vật. Bài thử phá ba trụ dùng fixture vị trí trước khi đấu. Hai chiều Shrine và Silent Mire đi được bằng nút điều khiển khi đấu trường đã hoàn tất.
+- Sáu lượt chuyển vùng qua collider và camera đạt. Crooked Path ghi nhận Fallen Knight canh gác ban ngày, sinh vật bóng tối xuất hiện DUSK/NIGHT và rút ở DAY. Outer Woods ghi nhận Sói Xương về đêm và kiểm tra ngoài vòng Sanctuary.
+- TypeScript, build, verify:data 15/15, quest/ending A07 23/23, P2Game 23/23 và Save Schema 3 đạt. Ba bộ kiểm tra chuỗi source V15-42/46/47 giữ bảy assertion cũ thất bại trên baseline. V15-42 cũng có assertion pivot (0.336, 0.988) được thay bằng kiểm tra neo thực tế sau khi dùng pivot theo hướng.
+
+## Binary Motion preview
+
+Preview độc lập đọc alpha của từng frame Behemoth và tạo ký tự 0/1 trên một canvas. Có ba chế độ và tùy chọn giảm hiệu ứng. Kịch bản preview chạy các frame xuất hiện, tiếp cận, chuyển pha, đập và tan biến. Build gameplay dùng sprite thường.
+
+| Chế độ khi đi | FPS đo trong bản quay | Thời gian vẽ trung bình | P95 thời gian vẽ | Heap cuối | Canvas |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Original | 56.45 | 0.085 ms | 0.20 ms | 6.32 MB | 1 |
+| Overlay | 59.95 | 0.183 ms | 0.50 ms | 8.07 MB | 1 |
+| Silhouette | 59.95 | 0.157 ms | 0.30 ms | 8.38 MB | 1 |
+
+Các phép đo cùng máy Chrome headless có quay video. Heap gồm code trang và phép đo. Cả ba bắt đầu khoảng 5.6 MB. Số liệu mô tả preview độc lập, chưa đo trong gameplay production.
