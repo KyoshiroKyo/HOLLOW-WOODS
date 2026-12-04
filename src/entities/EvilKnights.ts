@@ -16,6 +16,7 @@
  */
 
 import * as Phaser from 'phaser';
+import { GUARD_REVIEW_TEXTURE } from '../debug/GuardArtReview';
 import {
   SPRITE_FALLEN_KNIGHT,
   SPRITE_DREAD_HORSEMAN,
@@ -79,7 +80,8 @@ export class FallenKnightEntity extends Phaser.Physics.Arcade.Sprite {
     maxHp = BALANCE_CONFIG.enemies.fallen_knight.maxHp,
     private readonly guardsCommander = false
   ) {
-    super(scene, x, y, SPRITE_FALLEN_KNIGHT);
+    const texture = scene.textures.exists(GUARD_REVIEW_TEXTURE) ? GUARD_REVIEW_TEXTURE : SPRITE_FALLEN_KNIGHT;
+    super(scene, x, y, texture);
     this.maxHp = maxHp;
     this.hp = maxHp;
     this.spawnX = x;
@@ -129,7 +131,7 @@ export class FallenKnightEntity extends Phaser.Physics.Arcade.Sprite {
     if (!anims.exists('fallen_knight_idle')) {
       anims.create({
         key: 'fallen_knight_idle',
-        frames: anims.generateFrameNumbers(SPRITE_FALLEN_KNIGHT, { start: 0, end: 3 }),
+        frames: anims.generateFrameNumbers(this.texture.key, { start: 0, end: 3 }),
         frameRate: 6,
         repeat: -1
       });
@@ -137,7 +139,7 @@ export class FallenKnightEntity extends Phaser.Physics.Arcade.Sprite {
     if (!anims.exists('fallen_knight_run')) {
       anims.create({
         key: 'fallen_knight_run',
-        frames: anims.generateFrameNumbers(SPRITE_FALLEN_KNIGHT, { start: 8, end: 15 }),
+        frames: anims.generateFrameNumbers(this.texture.key, { start: 8, end: 15 }),
         frameRate: 10,
         repeat: -1
       });
@@ -145,7 +147,7 @@ export class FallenKnightEntity extends Phaser.Physics.Arcade.Sprite {
     if (!anims.exists('fallen_knight_attack')) {
       anims.create({
         key: 'fallen_knight_attack',
-        frames: anims.generateFrameNumbers(SPRITE_FALLEN_KNIGHT, { start: 16, end: 21 }),
+        frames: anims.generateFrameNumbers(this.texture.key, { start: 16, end: 21 }),
         frameRate: 12,
         repeat: 0
       });
@@ -153,7 +155,7 @@ export class FallenKnightEntity extends Phaser.Physics.Arcade.Sprite {
     if (!anims.exists('fallen_knight_pray')) {
       anims.create({
         key: 'fallen_knight_pray',
-        frames: anims.generateFrameNumbers(SPRITE_FALLEN_KNIGHT, { start: 24, end: 27 }),
+        frames: anims.generateFrameNumbers(this.texture.key, { start: 24, end: 27 }),
         frameRate: 4,
         repeat: -1
       });
@@ -161,7 +163,7 @@ export class FallenKnightEntity extends Phaser.Physics.Arcade.Sprite {
     if (!anims.exists('fallen_knight_hurt')) {
       anims.create({
         key: 'fallen_knight_hurt',
-        frames: anims.generateFrameNumbers(SPRITE_FALLEN_KNIGHT, { start: 32, end: 34 }),
+        frames: anims.generateFrameNumbers(this.texture.key, { start: 32, end: 34 }),
         frameRate: 8,
         repeat: 0
       });
@@ -169,7 +171,7 @@ export class FallenKnightEntity extends Phaser.Physics.Arcade.Sprite {
     if (!anims.exists('fallen_knight_death')) {
       anims.create({
         key: 'fallen_knight_death',
-        frames: anims.generateFrameNumbers(SPRITE_FALLEN_KNIGHT, { start: 40, end: 44 }),
+        frames: anims.generateFrameNumbers(this.texture.key, { start: 40, end: 44 }),
         frameRate: 8,
         repeat: 0
       });
@@ -722,9 +724,8 @@ export class HoodedKnightBoss extends Phaser.Physics.Arcade.Sprite {
   public hasHitPlayerInCurrentAttack: boolean = false;
   public hasRecognizedCommander: boolean = false;
 
-  private readonly healthBar: Phaser.GameObjects.Graphics;
-  private readonly healthLabel: Phaser.GameObjects.Text;
   private assistUsed = false;
+  private slashPlayed = false;
   private assistSprite?: Phaser.GameObjects.Sprite;
   private assistTimer?: Phaser.Time.TimerEvent;
   private clearDefeatDialogueListeners?: () => void;
@@ -768,11 +769,6 @@ export class HoodedKnightBoss extends Phaser.Physics.Arcade.Sprite {
     this.darkAuraGfx.setVisible(false);
 
     this.initAnims();
-    this.healthBar = scene.add.graphics().setDepth(100000).setVisible(false);
-    this.healthLabel = scene.add.text(0, 0, '', {
-      fontSize: '9px', color: '#fff0ca', stroke: '#171117', strokeThickness: 2
-    }).setOrigin(0.5, 1).setDepth(100001).setVisible(false);
-    this.updateHealthBar();
     this.play('hooded_knight_idle', true);
   }
 
@@ -794,6 +790,22 @@ export class HoodedKnightBoss extends Phaser.Physics.Arcade.Sprite {
         frames: anims.generateFrameNumbers(SPRITE_HOODED_KNIGHT, { start: 0, end: 7 }),
         frameRate: 8,
         repeat: -1
+      });
+    }
+    if (!anims.exists('hooded_knight_walk')) {
+      anims.create({
+        key: 'hooded_knight_walk',
+        frames: anims.generateFrameNumbers(SPRITE_HOODED_KNIGHT, { start: 60, end: 69 }),
+        frameRate: 11,
+        repeat: -1
+      });
+    }
+    if (!anims.exists('hooded_knight_kneel')) {
+      anims.create({
+        key: 'hooded_knight_kneel',
+        frames: anims.generateFrameNumbers(SPRITE_HOODED_KNIGHT, { start: 45, end: 55 }),
+        frameRate: 12,
+        repeat: 0
       });
     }
     if (!anims.exists('hooded_knight_powerup')) {
@@ -824,10 +836,6 @@ export class HoodedKnightBoss extends Phaser.Physics.Arcade.Sprite {
 
   public updateAI(_time: number, delta: number, ctx: KnightContext): void {
     if (this.isDefeated || !this.active) return;
-
-    const showHealth = Math.hypot(this.x - ctx.playerX, this.y - ctx.playerY) <= 300;
-    this.healthBar.setVisible(showHealth).setPosition(this.x, this.y - 126);
-    this.healthLabel.setVisible(showHealth).setPosition(this.x, this.y - 128);
 
     // C4-14-B03: Dynamic Depth Sorting theo trục Y chân đứng
     const targetDepth = Math.floor(this.y);
@@ -877,7 +885,7 @@ export class HoodedKnightBoss extends Phaser.Physics.Arcade.Sprite {
         this.bossState = 'idle';
         this.setVelocity(0, 0);
       }
-      this.play('hooded_knight_idle', true);
+      this.playLocomotion();
       return;
     }
 
@@ -902,6 +910,7 @@ export class HoodedKnightBoss extends Phaser.Physics.Arcade.Sprite {
       this.stateTimer = 2200;
       this.attackCooldown = 2500;
       this.setVelocity(0, 0);
+      this.anims.timeScale = 1;
       this.play('hooded_knight_stagger', true);
 
       this.scene.events.emit('hooded_knight_commander_recognition', {
@@ -926,6 +935,7 @@ export class HoodedKnightBoss extends Phaser.Physics.Arcade.Sprite {
         if (distToPlayer <= 220 && this.attackCooldown <= 0) {
           // Bắt đầu tụ năng lượng hắc ám (Powerup)
           this.bossState = 'powerup';
+          this.anims.timeScale = 1;
           this.stateTimer = 1500;
           this.setVelocity(0, 0);
           AudioManager.getInstance().playKnightPowerup();
@@ -940,7 +950,7 @@ export class HoodedKnightBoss extends Phaser.Physics.Arcade.Sprite {
           const bossSpeed = isNight ? 65 : 52;
           steerAroundObstacles(this, this.navTracker, ctx.playerX, ctx.playerY, bossSpeed, delta);
           this.bossState = 'walk';
-          this.play('hooded_knight_idle', true);
+          this.playLocomotion();
         } else {
           const distSpawn = Phaser.Math.Distance.Between(this.x, this.y, this.spawnX, this.spawnY);
           if (distToPlayer > 280 && distSpawn > 20) {
@@ -951,7 +961,7 @@ export class HoodedKnightBoss extends Phaser.Physics.Arcade.Sprite {
             this.bossState = 'idle';
             this.setVelocity(0, 0);
           }
-          this.play('hooded_knight_idle', true);
+          this.playLocomotion();
         }
         break;
       }
@@ -969,10 +979,10 @@ export class HoodedKnightBoss extends Phaser.Physics.Arcade.Sprite {
           // Tụ chiêu hoàn tất -> Bung nhát chém cuồng nộ
           this.bossState = 'attack';
           this.hasHitPlayerInCurrentAttack = false;
+          this.slashPlayed = false;
           this.stateTimer = 1100;
           this.setVelocity(0, 0);
-          AudioManager.getInstance().playKnightSwordSlash();
-          this.play('hooded_knight_attack', true);
+          this.play({ key: 'hooded_knight_attack', duration: this.stateTimer }, true);
 
           this.scene.events.emit('hooded_knight_attack_warning', {
             x: this.x,
@@ -984,6 +994,10 @@ export class HoodedKnightBoss extends Phaser.Physics.Arcade.Sprite {
       }
 
       case 'attack': {
+        if (!this.slashPlayed && this.isSlashActive()) {
+          this.slashPlayed = true;
+          AudioManager.getInstance().playKnightSwordSlash();
+        }
         this.stateTimer -= delta;
         if (this.stateTimer <= 0) {
           this.bossState = 'idle';
@@ -1037,11 +1051,21 @@ export class HoodedKnightBoss extends Phaser.Physics.Arcade.Sprite {
     });
   }
 
-  private updateHealthBar(): void {
-    this.healthBar.clear();
-    this.healthBar.fillStyle(0x171117).fillRect(-41, 0, 82, 7);
-    this.healthBar.fillStyle(0xb63d32).fillRect(-40, 1, 80 * (this.currentHp / this.maxHp), 5);
-    this.healthLabel.setText(`${this.currentHp} / ${this.maxHp}`);
+  private playLocomotion(): void {
+    const speed = (this.body as Phaser.Physics.Arcade.Body | null)?.velocity.length() ?? 0;
+    if (this.bossState === 'walk' && speed > 3) {
+      this.play('hooded_knight_walk', true);
+      this.anims.timeScale = Phaser.Math.Clamp(speed / 52, 0.8, 1.3);
+    } else {
+      this.anims.timeScale = 1;
+      this.play('hooded_knight_idle', true);
+    }
+  }
+
+  public isSlashActive(): boolean {
+    const frame = Number(this.anims.currentFrame?.textureFrame);
+    if (this.bossState !== 'attack' || frame < 31 || frame > 38) return false;
+    return Number.isFinite(frame);
   }
 
   private callVaelen(): void {
@@ -1081,7 +1105,6 @@ export class HoodedKnightBoss extends Phaser.Physics.Arcade.Sprite {
     const effectiveDamage = this.isVulnerable ? amount * 2 : amount;
     const before = this.currentHp;
     this.currentHp = Math.max(0, before - effectiveDamage);
-    this.updateHealthBar();
 
     AudioManager.getInstance().playArmorClank();
     this.setTint(0xff3333);
@@ -1107,14 +1130,13 @@ export class HoodedKnightBoss extends Phaser.Physics.Arcade.Sprite {
     if (!this.active || this.isDefeated || this.currentHp > 0) return;
     this.isDefeated = true;
     this.bossState = 'death';
-    this.healthBar.setVisible(false);
-    this.healthLabel.setVisible(false);
     this.clearVaelen();
     this.setVelocity(0, 0);
     this.clearTint();
 
     AudioManager.getInstance().playKnightDefeat();
-    this.play('hooded_knight_stagger', true);
+    this.anims.timeScale = 1;
+    this.play('hooded_knight_kneel', true);
 
     const ps = PlayerState.getInstance();
     ps.observeCreature('hooded_knight');
@@ -1172,8 +1194,6 @@ export class HoodedKnightBoss extends Phaser.Physics.Arcade.Sprite {
   public destroy(fromScene?: boolean): void {
     this.clearDefeatDialogueListeners?.();
     this.clearVaelen();
-    this.healthBar?.destroy();
-    this.healthLabel?.destroy();
     if (this.footShadowGfx) {
       this.footShadowGfx.destroy();
       this.footShadowGfx = null;

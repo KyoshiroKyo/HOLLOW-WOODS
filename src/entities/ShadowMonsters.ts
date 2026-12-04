@@ -398,6 +398,10 @@ export class ShadowBehemothBoss extends Phaser.Physics.Arcade.Sprite {
   private stateTimer: number = 0;
   private attackCooldown: number = 3000;
   private stepTimer: number = 0;
+  private footShadow: Phaser.GameObjects.Graphics;
+  public hasSlamHit = false;
+  private static readonly SLAM_DURATION = 2200;
+  private static readonly SLAM_PREP = 720;
 
   constructor(scene: Phaser.Scene, x: number, y: number) {
     super(scene, x, y, SPRITE_SHADOW_BIG_BOSS);
@@ -409,6 +413,13 @@ export class ShadowBehemothBoss extends Phaser.Physics.Arcade.Sprite {
     this.setOrigin(0.5, 1.0);
     this.setDepth(Math.floor(y));
     this.setScale(1.0);
+    this.setOrigin(0.5, 68 / 80);
+    const body = this.body as Phaser.Physics.Arcade.Body;
+    // Compensate the visual anchor change so the existing hitbox stays in world space.
+    body.setOffset(body.offset.x, body.offset.y - 12);
+    this.footShadow = scene.add.graphics().fillStyle(0x000000, 0.42);
+    this.footShadow.fillEllipse(0, 0, 38, 10);
+    this.footShadow.setPosition(x, y).setDepth(this.depth - 1);
     this.initAnims();
     this.play('behemoth_idle', true);
   }
@@ -490,6 +501,7 @@ export class ShadowBehemothBoss extends Phaser.Physics.Arcade.Sprite {
       this.setDepth(targetDepth);
     }
 
+    this.footShadow.setPosition(this.x, this.y).setDepth(targetDepth - 1);
     if (this.attackCooldown > 0) this.attackCooldown -= delta;
     if (this.stateTimer > 0) this.stateTimer -= delta;
 
@@ -521,6 +533,13 @@ export class ShadowBehemothBoss extends Phaser.Physics.Arcade.Sprite {
     }
 
     if (this.bossState === 'combo_slam') {
+      const elapsed = ShadowBehemothBoss.SLAM_DURATION - this.stateTimer;
+      if (elapsed >= ShadowBehemothBoss.SLAM_PREP && this.anims.currentAnim?.key === 'behemoth_combo_prep') {
+        this.play({ key: 'behemoth_combo_slam', duration: 690 });
+        AudioManager.getInstance().playBehemothSlam();
+      } else if (elapsed >= 1410 && this.anims.currentAnim?.key === 'behemoth_combo_slam') {
+        this.play({ key: 'behemoth_combo_fissure', duration: 790 });
+      }
       if (this.stateTimer <= 0) {
         // Đòn đánh hụt -> chuyển sang trạng thái khựng lộ sơ hở (Vulnerable Miss 2.5s)
         this.bossState = 'vulnerable_miss';
@@ -557,12 +576,13 @@ export class ShadowBehemothBoss extends Phaser.Physics.Arcade.Sprite {
     } else if (distToPlayer <= 130 && this.attackCooldown <= 0) {
       // Tung chuỗi đòn đập địa chấn
       this.bossState = 'combo_slam';
-      this.stateTimer = 2200;
+      this.stateTimer = ShadowBehemothBoss.SLAM_DURATION;
+      this.hasSlamHit = false;
+      this.setFlipX(ctx.playerX < this.x);
       this.setVelocity(0, 0);
 
       AudioManager.getInstance().playBehemothRoar();
-      this.scene.time.delayedCall(400, () => AudioManager.getInstance().playBehemothSlam());
-      this.play('behemoth_combo_fissure', true);
+      this.play({ key: 'behemoth_combo_prep', duration: ShadowBehemothBoss.SLAM_PREP });
 
       this.scene.events.emit('behemoth_slam_warning', {
         x: this.x,
@@ -597,12 +617,22 @@ export class ShadowBehemothBoss extends Phaser.Physics.Arcade.Sprite {
     }
   }
 
+  public isSlamActive(): boolean {
+    return this.bossState === 'combo_slam' && this.anims.currentAnim?.key === 'behemoth_combo_slam';
+  }
+
+  public destroy(fromScene?: boolean): void {
+    this.footShadow?.destroy();
+    super.destroy(fromScene);
+  }
+
   private defeatBoss(): void {
     this.isDefeated = true;
     this.bossState = 'death';
     this.setVelocity(0, 0);
     this.clearTint();
 
+    this.footShadow.setVisible(false);
     AudioManager.getInstance().playBehemothDefeat();
     this.play('behemoth_death', true);
 

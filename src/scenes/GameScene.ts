@@ -2786,6 +2786,7 @@ export class GameScene extends Phaser.Scene {
         this.veilSystem.setBossAwakened(bossAwakened);
       }
       this.audioManager.setBossAwakeningState(bossAwakened);
+      this.updateEncounterHealthHud();
 
       // V14-P8-14B: Đẩy lùi quái vật nếu xâm nhập vòng bảo hộ của Sanctuary Camp
       const campSanctuary = CampSanctuarySystem.getInstance();
@@ -2856,9 +2857,10 @@ export class GameScene extends Phaser.Scene {
 
         // V1.4 - P8-09: Kiểm tra đòn đập địa chấn (Combo Slam) của Trùm Bóng Tối Khổng Lồ
         const behemoth = this.wildlifeSystem.getShadowBehemoth();
-        if (behemoth && behemoth.active && !behemoth.isDefeated && behemoth.bossState === 'combo_slam') {
+        if (behemoth && behemoth.active && !behemoth.isDefeated && behemoth.isSlamActive() && !behemoth.hasSlamHit) {
           const dist = Math.hypot(this.player.x - behemoth.x, this.player.y - behemoth.y);
           if (dist <= 90 && !this.player.isHurt()) {
+            behemoth.hasSlamHit = true;
             this.playerState.stats.health = Math.max(0, this.playerState.stats.health - BALANCE_CONFIG.enemies.shadow_behemoth.contactHpDamage);
             if (!EquipmentSystem.getInstance().hasBossPanicImmunity()) {
               this.playerState.stats.composure = Math.max(5, this.playerState.stats.composure - BALANCE_CONFIG.enemies.shadow_behemoth.contactComposureDamage);
@@ -2924,7 +2926,7 @@ export class GameScene extends Phaser.Scene {
 
         // V1.4 - P8-10: Kiểm tra nhát chém cuồng nộ của Chỉ Huy Hiệp Sĩ Trùm Mũ
         const hoodedBoss = this.wildlifeSystem.getHoodedKnight();
-        if (hoodedBoss && hoodedBoss.active && !hoodedBoss.isDefeated && hoodedBoss.bossState === 'attack' && !hoodedBoss.hasHitPlayerInCurrentAttack) {
+        if (hoodedBoss && hoodedBoss.active && !hoodedBoss.isDefeated && hoodedBoss.isSlashActive() && !hoodedBoss.hasHitPlayerInCurrentAttack) {
           const dist = Math.hypot(this.player.x - hoodedBoss.x, this.player.y - hoodedBoss.y);
           if (dist <= 75 && !this.player.isHurt()) {
             hoodedBoss.hasHitPlayerInCurrentAttack = true;
@@ -7547,6 +7549,24 @@ export class GameScene extends Phaser.Scene {
   /**
    * Kích hoạt trận đấu trùm Miếu Chuông / Mạch Rễ
    */
+  private updateEncounterHealthHud(): void {
+    if (!this.uiScene) return;
+    const warden = this.mireWardenBoss;
+    const inRange = (boss: { x: number; y: number }) =>
+      Math.hypot(boss.x - this.player.x, boss.y - this.player.y) <= 300;
+    const mordric = this.wildlifeSystem.getHoodedKnight();
+    const behemoth = this.wildlifeSystem.getShadowBehemoth();
+    if (this.isBossFightActive && warden?.active) {
+      this.uiScene.updateBossHealth('Kẻ Nuốt Tiếng Chuông', warden.bossHp, warden.maxBossHp);
+    } else if (mordric?.active && !mordric.isDefeated && inRange(mordric)) {
+      this.uiScene.updateBossHealth('Sir Mordric', mordric.currentHp, mordric.maxHp);
+    } else if (behemoth?.active && !behemoth.isDefeated && inRange(behemoth)) {
+      this.uiScene.updateBossHealth('Shadow Behemoth', behemoth.currentHp, behemoth.maxHp);
+    } else {
+      this.uiScene.updateBossHealth();
+    }
+  }
+
   public triggerMireWardenBossEncounter(): void {
     if (this.isBossFightActive || this.playerState.hasFlag('boss_mire_warden_defeated')) {
       return;

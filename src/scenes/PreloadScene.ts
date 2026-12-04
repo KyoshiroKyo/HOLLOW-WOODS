@@ -5,6 +5,7 @@
  */
 
 import * as Phaser from 'phaser';
+import { GUARD_REVIEW_TEXTURE, isGuardArtReview } from '../debug/GuardArtReview';
 import { preloadTiledWorldMaps } from '../world/TiledWorldMap';
 import { 
   SCENE_PRELOAD, 
@@ -798,6 +799,11 @@ export class PreloadScene extends Phaser.Scene {
       frameHeight: 64
     });
     this.load.image(PORTRAIT_FALLEN_KNIGHT, 'assets/characters/enemies/portrait_fallen_knight.png');
+    if (isGuardArtReview()) {
+      this.load.spritesheet(GUARD_REVIEW_TEXTURE, 'assets/characters/enemies/fallen_knight_review_sheet.png', {
+        frameWidth: 64, frameHeight: 64
+      });
+    }
     this.load.spritesheet(SPRITE_DREAD_HORSEMAN, 'assets/characters/enemies/dread_horseman_sheet.png', {
       frameWidth: 64,
       frameHeight: 64

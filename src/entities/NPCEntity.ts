@@ -70,7 +70,7 @@ export class NPCEntity extends Phaser.GameObjects.Container {
       this.baseId = 'bram';
     } else if (lowerId.includes('finn') || lowerName.includes('finn') || lowerId.includes('errand')) {
       this.baseId = 'finn';
-    } else if (lowerId.includes('knight') || lowerId.includes('vaelen') || lowerName.includes('vaelen') || lowerName.includes('knight') || lowerName.includes('kỵ sĩ')) {
+    } else if (lowerId === 'npc_campfire_knight' || lowerId === 'npc_campfire_knight_legacy') {
       this.baseId = 'campfire_knight';
     } else if (lowerId.includes('garth') || lowerName.includes('garth')) {
       this.baseId = 'garth';

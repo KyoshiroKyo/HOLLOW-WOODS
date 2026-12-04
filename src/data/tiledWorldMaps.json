@@ -47,7 +47,13 @@
   {
     "id": "deep_forest",
     "images": [
-      "deep_forest-ground.png"
+      "deep_forest-ground.png",
+      "../../environment/v14/tiles/tile_stone_floor_v14.png",
+      "../../environment/v14/props/prop_ancient_monolith_v14.png",
+      "../../environment/foliage/decal_fern_cluster.png",
+      "../../environment/foliage/decal_pebbles_stones.png",
+      "../../environment/foliage/decal_wild_grass.png",
+      "../../environment/foliage/decal_glowing_mushrooms.png"
     ]
   },
   {
@@ -60,7 +66,13 @@
     "id": "silent_mire",
     "images": [
       "silent_mire-ground.png",
-      "../../environment/remastered/resurrected_dirt_path.png"
+      "../../environment/remastered/resurrected_dirt_path.png",
+      "../../environment/v14/tiles/tile_stone_floor_v14.png",
+      "../../environment/foliage/decal_fern_cluster.png",
+      "../../environment/foliage/decal_wild_grass.png",
+      "../../environment/foliage/decal_swamp_puddle.png",
+      "../../environment/foliage/decal_glowing_mushrooms.png",
+      "../../environment/foliage/decal_pebbles_stones.png"
     ]
   },
   {
@@ -73,7 +85,12 @@
     "id": "broken_bell_shrine",
     "images": [
       "broken_bell_shrine-ground.png",
-      "../../environment/remastered/resurrected_dirt_path.png"
+      "../../environment/remastered/resurrected_dirt_path.png",
+      "../../environment/v14/tiles/tile_stone_floor_v14.png",
+      "../../environment/foliage/decal_pebbles_stones.png",
+      "../../environment/foliage/decal_wild_grass.png",
+      "../../environment/v14/props/prop_ancient_monolith_v14.png",
+      "../../environment/foliage/decal_fern_cluster.png"
     ]
   },
   {

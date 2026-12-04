@@ -214,6 +214,10 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
   public lastModalCloseTime: number = 0;
 
   // V1.4 - P6: Thanh Độ Ổn Định Phong Ấn (Boss Seal Bar)
+  private bossHealthContainer!: Phaser.GameObjects.Container;
+  private bossHealthFill!: Phaser.GameObjects.Rectangle;
+  private bossHealthText!: Phaser.GameObjects.Text;
+  private bossHealthDisplay = '';
   private bossSealContainer!: Phaser.GameObjects.Container;
   private bossSealTitleText!: Phaser.GameObjects.Text;
   private bossSealBg!: Phaser.GameObjects.Graphics;
@@ -471,7 +475,7 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
     });
     this.questBg = this.add.image(questBoxX - 2, questBoxY - 2, initQuestKey).setOrigin(0, 0).setDepth(8000);
 
-    this.questHeaderText = HDTextHelper.createText(this, questBoxX + 12, questBoxY + 8, '📜 NHIỆM VỤ HIỆN TẠI [J]:', {
+    this.questHeaderText = HDTextHelper.createText(this, questBoxX + 12, questBoxY + 8, 'NHIỆM VỤ HIỆN TẠI [J]', {
       fontSize: '11px',
       fontStyle: 'bold',
       color: '#e5a93c',
@@ -659,6 +663,7 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
     this.zoneBannerContainer.setAlpha(0);
 
     // V1.4 - P6: Dựng Thanh Độ Ổn Định Phong Ấn tại đỉnh màn hình (640, 42)
+    this.buildBossHealthBar();
     this.buildBossSealBar();
 
     // 5. Thanh vật phẩm nhanh dưới đáy màn hình đặt tại (640, 688)
@@ -799,6 +804,8 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
         this.zoneBannerContainer.destroy();
         this.zoneBannerContainer = undefined as any;
       }
+      this.bossHealthContainer?.destroy();
+      this.bossHealthDisplay = '';
       if (this.bossSealContainer) { this.bossSealContainer.destroy(); this.bossSealContainer = undefined as any; }
       if (this.quickSlotContainer) { this.quickSlotContainer.destroy(); this.quickSlotContainer = undefined as any; }
       if (this.verticalTaskbarContainer) { this.verticalTaskbarContainer.destroy(); this.verticalTaskbarContainer = undefined as any; }
@@ -976,7 +983,9 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
     const barX = 42;
     const barWidth = 175;
 
-    const healthW = Math.round(Math.max(0, Math.min(barWidth, (stats.health / stats.maxHealth) * barWidth)));
+    const maxH = Math.max(1, Math.round(stats.maxHealth));
+    const curH = Phaser.Math.Clamp(Math.round(stats.health), 0, maxH);
+    const healthW = Math.round(barWidth * curH / maxH);
     const staminaW = Math.round(Math.max(0, Math.min(barWidth, (stats.stamina / stats.maxStamina) * barWidth)));
     const composureW = Math.round(Math.max(0, Math.min(barWidth, (stats.composure / stats.maxComposure) * barWidth)));
 
@@ -994,7 +1003,7 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
       g.clear();
 
       // 1. Thanh Máu (Đỏ 3D, Cao 10px, chuyển màu mượt khi tụt/hồi)
-      const hRatio = stats.health / stats.maxHealth;
+      const hRatio = curH / maxH;
       let hDark = 0x8b1e16;
       let hLight = 0xe74c3c;
       if (hRatio <= 0.25) {
@@ -1004,7 +1013,7 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
         hDark = 0x935116;
         hLight = 0xe67e22;
       }
-      this.drawThickBar(g, barX, 32, barWidth, 10, stats.health, stats.maxHealth, hDark, hLight);
+      this.drawThickBar(g, barX, 32, barWidth, 10, curH, maxH, hDark, hLight);
 
       // 2. Thanh Thể Lực (Vàng Hoàng Kim 3D, Cao 9px)
       const sRatio = stats.stamina / stats.maxStamina;
@@ -1031,8 +1040,6 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
     }
 
     // C4-13-09: Tối ưu Dirty-Checking cho các chỉ số HUD - chỉ set text và màu khi giá trị số thay đổi
-    const curH = Math.round(stats.health);
-    const maxH = Math.round(stats.maxHealth);
     if (this.healthValText && (this.lastCurH !== curH || this.lastMaxH !== maxH)) {
       this.lastCurH = curH;
       this.lastMaxH = maxH;
@@ -3139,6 +3146,7 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
    */
   public setHUDVisible(visible: boolean): void {
     this.hudVisible = visible;
+    if (!visible) this.bossHealthContainer?.setVisible(false);
     if (this.statCardSprite) this.statCardSprite.setVisible(visible);
     if (this.statCardBg) this.statCardBg.setVisible(visible);
     if (this.playerNameText) this.playerNameText.setVisible(visible);
@@ -3720,7 +3728,8 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
     const boxW = Math.min(viewW - 2 * inset, Math.max(220, Math.ceil(popup.displayWidth) + 36));
     const boxH = Math.max(38, Math.ceil(popup.displayHeight) + 18);
     const isZoneBannerVisible = Boolean(this.zoneBannerContainer && this.zoneBannerContainer.visible && this.zoneBannerContainer.alpha > 0.02);
-    const preferredY = isZoneBannerVisible ? 168 : 114;
+    const bossPanelBottom = this.bossSealContainer?.visible ? 185 : this.bossHealthContainer?.visible ? 135 : 0;
+    const preferredY = Math.max(isZoneBannerVisible ? 168 : 114, bossPanelBottom > 0 ? bossPanelBottom + lift + boxH / 2 : 0);
     const startY = Phaser.Math.Clamp(preferredY, inset + lift + boxH / 2, viewH - inset - boxH / 2);
     bg.clear();
     bg.fillStyle(style.bg, 0.94);
@@ -4273,8 +4282,35 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
   // ===========================================================================
   // V1.4 - P6: THANH ĐỘ ỔN ĐỊNH PHONG ẤN (BOSS SEAL PROGRESS BAR)
   // ===========================================================================
+  private buildBossHealthBar(): void {
+    this.bossHealthContainer = this.add.container(640, 113).setDepth(8600).setVisible(false);
+    const panel = this.add.graphics().fillStyle(0x120e0a, 0.94);
+    panel.fillRoundedRect(-208, -15, 416, 37, 6);
+    panel.lineStyle(1, 0xa88b54).strokeRoundedRect(-208, -15, 416, 37, 6);
+    panel.fillStyle(0x351c25).fillRect(-192, 11, 384, 5);
+    this.bossHealthFill = this.add.rectangle(-192, 11, 384, 5, 0xb63d32).setOrigin(0, 0);
+    this.bossHealthText = HDTextHelper.createText(this, 0, -3, '', {
+      fontSize: '13px', fontStyle: 'bold', color: '#e8dfc8', stroke: '#120e0a', strokeThickness: 2
+    }).setOrigin(0.5);
+    this.bossHealthContainer.add([panel, this.bossHealthFill, this.bossHealthText]);
+  }
+
+  public updateBossHealth(name?: string, hp = 0, maxHp = 1): void {
+    if (!this.bossHealthContainer?.scene) return;
+    const maximum = Math.max(1, Math.round(maxHp));
+    const current = Phaser.Math.Clamp(Math.round(hp), 0, maximum);
+    this.bossHealthContainer.setVisible(this.hudVisible && !!name);
+    if (!name) return;
+    this.zoneBannerContainer?.setVisible(false);
+    const label = name + '  ' + current + ' / ' + maximum + ' HP';
+    if (this.bossHealthDisplay === label) return;
+    this.bossHealthDisplay = label;
+    this.bossHealthText.setText(label);
+    this.bossHealthFill.setDisplaySize(384 * current / maximum, 5);
+  }
+
   private buildBossSealBar(): void {
-    this.bossSealContainer = this.add.container(640, 42);
+    this.bossSealContainer = this.add.container(640, 161);
     this.bossSealContainer.setDepth(8600);
     this.bossSealContainer.setAlpha(0);
     this.bossSealContainer.setVisible(false);
