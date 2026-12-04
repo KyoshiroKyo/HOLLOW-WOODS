@@ -6,5 +6,15 @@
       "../../environment/remastered/resurrected_dirt_path.png",
       "../../buildings/village_well_detailed.png"
     ]
+  },
+  {
+    "id": "fog_crossing",
+    "images": [
+      "fog_crossing-ground.png",
+      "../../environment/remastered/resurrected_dirt_path.png",
+      "../../environment/foliage/decal_fern_cluster.png",
+      "../../environment/foliage/decal_wild_grass.png",
+      "../../environment/foliage/decal_pebbles_stones.png"
+    ]
   }
 ]
