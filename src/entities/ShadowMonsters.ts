@@ -22,6 +22,7 @@ export interface ShadowContext {
   playerX: number;
   playerY: number;
   isLanternLit: boolean;
+  isPlayerMakingNoise?: boolean;
   lightRadius: number;
   isPlayerInSafeZone: boolean;
   timePhase: 'DAY' | 'DUSK' | 'NIGHT';
@@ -171,7 +172,7 @@ export class ShadowCrowEntity extends Phaser.Physics.Arcade.Sprite {
     const diveDetectRadius = isNight ? Math.round(190 * 1.35) : 190;
 
     // 1. Kiểm tra báo động The Listener khi người chơi chạy ồn gần quạ
-    if (distToPlayer <= alertDetectRadius && this.alarmCooldown <= 0 && this.crowState === 'perch') {
+    if (ctx.isPlayerMakingNoise && distToPlayer <= alertDetectRadius && this.alarmCooldown <= 0 && this.crowState === 'perch') {
       this.alarmCooldown = 8000;
       this.crowState = 'caw_alarm';
       this.stateTimer = 1200;

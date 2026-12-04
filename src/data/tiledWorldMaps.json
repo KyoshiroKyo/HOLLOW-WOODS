@@ -43,5 +43,49 @@
       "sanctuary_farm-ground.png",
       "../../environment/remastered/resurrected_dirt_path.png"
     ]
+  },
+  {
+    "id": "deep_forest",
+    "images": [
+      "deep_forest-ground.png"
+    ]
+  },
+  {
+    "id": "sub_whispering_clearing",
+    "images": [
+      "sub_whispering_clearing-ground.png"
+    ]
+  },
+  {
+    "id": "silent_mire",
+    "images": [
+      "silent_mire-ground.png",
+      "../../environment/remastered/resurrected_dirt_path.png"
+    ]
+  },
+  {
+    "id": "ancient_rune_puzzle",
+    "images": [
+      "ancient_rune_puzzle-ground.png"
+    ]
+  },
+  {
+    "id": "broken_bell_shrine",
+    "images": [
+      "broken_bell_shrine-ground.png",
+      "../../environment/remastered/resurrected_dirt_path.png"
+    ]
+  },
+  {
+    "id": "sub_bell_workshop",
+    "images": [
+      "sub_bell_workshop-ground.png"
+    ]
+  },
+  {
+    "id": "sub_root_cellar",
+    "images": [
+      "sub_root_cellar-ground.png"
+    ]
   }
 ]

@@ -37,11 +37,6 @@
       "name": "renderHeight",
       "type": "int",
       "value": 640
-    },
-    {
-      "name": "handoverStatus",
-      "type": "string",
-      "value": "editor draft · legacy runtime retained"
     }
   ],
   "tilesets": [

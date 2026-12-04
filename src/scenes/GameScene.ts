@@ -2806,7 +2806,7 @@ export class GameScene extends Phaser.Scene {
       const isSanctuaryProtected = campSanctuary.isPlayerInSanctuary(this.player.x, this.player.y, this.currentZoneId);
 
       // V1.4 - P8-08: Kiểm tra va chạm đòn vồ (Lunge) của Sói Xương với người chơi (Bảo vệ tuyệt đối khi trong Sanctuary Camp)
-      if (this.canTakeEncounterDamage() && !this.isGameOverPending && !this.player.isDead() && !this.player.stats.isHiding && !isSanctuaryProtected) {
+      if (this.canTakeEncounterDamage() && !this.isGameOverPending && !this.player.isDead() && !this.player.stats.isHiding && !isSanctuaryProtected && !isSafeVillageZone) {
         const wolves = this.wildlifeSystem.getSkullWolves();
         for (const wolf of wolves) {
           if (wolf.active && !wolf.isDefeated && wolf.wolfState === 'lunge' && !wolf.hasHitPlayerInCurrentLunge) {

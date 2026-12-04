@@ -24,14 +24,14 @@
       "height": 640
     },
     {
-      "fileName": "drafts/silent_mire.tmj",
+      "fileName": "../../../public/assets/maps/world-reforge/silent_mire.tmj",
       "x": 2880,
       "y": 100,
       "width": 1120,
       "height": 640
     },
     {
-      "fileName": "drafts/broken_bell_shrine.tmj",
+      "fileName": "../../../public/assets/maps/world-reforge/broken_bell_shrine.tmj",
       "x": 4000,
       "y": 0,
       "width": 960,
@@ -52,35 +52,35 @@
       "height": 480
     },
     {
-      "fileName": "drafts/deep_forest.tmj",
+      "fileName": "../../../public/assets/maps/world-reforge/deep_forest.tmj",
       "x": 1600,
       "y": -640,
       "width": 1280,
       "height": 640
     },
     {
-      "fileName": "drafts/ancient_rune_puzzle.tmj",
+      "fileName": "../../../public/assets/maps/world-reforge/ancient_rune_puzzle.tmj",
       "x": 3310,
       "y": 150,
       "width": 390,
       "height": 280
     },
     {
-      "fileName": "drafts/sub_bell_workshop.tmj",
+      "fileName": "../../../public/assets/maps/world-reforge/sub_bell_workshop.tmj",
       "x": 1120,
       "y": 1040,
       "width": 480,
       "height": 400
     },
     {
-      "fileName": "drafts/sub_root_cellar.tmj",
+      "fileName": "../../../public/assets/maps/world-reforge/sub_root_cellar.tmj",
       "x": 480,
       "y": 1040,
       "width": 640,
       "height": 400
     },
     {
-      "fileName": "drafts/sub_whispering_clearing.tmj",
+      "fileName": "../../../public/assets/maps/world-reforge/sub_whispering_clearing.tmj",
       "x": 1600,
       "y": -360,
       "width": 370,

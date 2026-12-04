@@ -182,6 +182,46 @@ export class TiledWorldMap {
     }
   }
 
+  private static readonly compositedGround = new WeakSet<Phaser.Textures.CanvasTexture>();
+
+  compositeNestedGround(scene: Phaser.Scene, nested: TiledWorldMap, feather: number): boolean {
+    const { width, height } = nested.bounds;
+    const x = nested.bounds.x - this.bounds.x;
+    const y = nested.bounds.y - this.bounds.y;
+    if (x < 0 || y < 0 || x + width > this.bounds.width || y + height > this.bounds.height) return false;
+
+    const texture = scene.textures.get(groundKey(this.id)) as Phaser.Textures.CanvasTexture;
+    if (TiledWorldMap.compositedGround.has(texture)) return true;
+    const child = (scene.textures.get(groundKey(nested.id)) as Phaser.Textures.CanvasTexture).getCanvas();
+    let overlay = child;
+    if (feather > 0) {
+      const blend = document.createElement('canvas');
+      blend.width = width;
+      blend.height = height;
+      const mask = blend.getContext('2d');
+      if (!mask) return false;
+      mask.drawImage(child, 0, 0);
+      mask.globalCompositeOperation = 'destination-in';
+      const fade = (w: number, h: number, size: number) => {
+        const gradient = mask.createLinearGradient(0, 0, w, h);
+        gradient.addColorStop(0, 'transparent');
+        gradient.addColorStop(feather / size, 'black');
+        gradient.addColorStop(1 - feather / size, 'black');
+        gradient.addColorStop(1, 'transparent');
+        mask.fillStyle = gradient;
+        mask.fillRect(0, 0, width, height);
+      };
+      fade(width, 0, width);
+      fade(0, height, height);
+      overlay = blend;
+    }
+    const context = texture.getContext();
+    context.drawImage(overlay, x, y);
+    texture.refresh();
+    TiledWorldMap.compositedGround.add(texture);
+    return true;
+  }
+
   prepareGround(scene: Phaser.Scene): boolean {
     const key = groundKey(this.id);
     const { width, height } = this.bounds;
@@ -192,14 +232,18 @@ export class TiledWorldMap {
       if (!texture) return false;
       const context = texture.getContext();
       context.imageSmoothingEnabled = false;
+      const tilesets = this.tilesets.filter(entry => entry.image).map(entry => ({
+        ...entry,
+        source: scene.textures.get(textureKey(entry.image!)).getSourceImage() as HTMLImageElement
+      }));
       for (const layer of this.layers) {
         const columns = layer.width!;
         context.globalAlpha = layer.opacity;
         layer.data!.forEach((rawGid, index) => {
           const gid = rawGid & GID_MASK;
           if (gid === 0) return;
-          const tileset = this.tilesets.find(entry => gid >= entry.firstgid)!;
-          const source = scene.textures.get(textureKey(tileset.image!)).getSourceImage() as HTMLImageElement;
+          const tileset = tilesets.find(entry => gid >= entry.firstgid)!;
+          const source = tileset.source;
           const tileId = gid - tileset.firstgid;
           const step = size + (tileset.spacing ?? 0);
           const sx = (tileset.margin ?? 0) + (tileId % tileset.columns) * step;
@@ -218,6 +262,7 @@ export class TiledWorldMap {
           context.restore();
         });
       }
+      context.globalAlpha = 1;
       texture.refresh();
     }
 

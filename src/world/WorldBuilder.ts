@@ -111,6 +111,7 @@ export class WorldBuilder {
   private zones: Map<ZoneId, ZoneData> = new Map();
   private sortedZonesByArea: ZoneData[] = [];
   private tiledMaps = new Map<ZoneId, TiledWorldMap>();
+  private nestedGroundParents = new Map<ZoneId, ZoneId>();
   private cullableObjects: CullableObject[] = [];
   private activeZoneId: ZoneId = 'fog_crossing';
   private campfireUpdateHandler?: (data: { level: number; fuel: number }) => void;
@@ -228,6 +229,11 @@ export class WorldBuilder {
     for (const zone of this.zones.values()) {
       const map = TiledWorldMap.read(this.scene, zone.id, this.getTerrainBounds(zone));
       if (map?.prepareGround(this.scene)) this.tiledMaps.set(zone.id, map);
+    }
+
+    this.composeNestedGround('deep_forest', 'sub_whispering_clearing', 46);
+    this.composeNestedGround('silent_mire', 'ancient_rune_puzzle', 0);
+    for (const zone of this.zones.values()) {
       this.setupZoneColliders(zone);
       this.setupZoneInteractables(zone);
       this.setupZoneTransitions(zone);
@@ -283,21 +289,22 @@ export class WorldBuilder {
    * V152-07 (#13): Đảm bảo phân khu mục tiêu đã được dựng địa hình & đồ họa hoàn tất
    * Gọi tự động trước khi chuyển cảnh hoặc khi tải game tại vùng sâu.
    */
+  private composeNestedGround(parentId: ZoneId, nestedId: ZoneId, feather: number): void {
+    const parent = this.tiledMaps.get(parentId);
+    const nested = this.tiledMaps.get(nestedId);
+    if (parent && nested && parent.compositeNestedGround(this.scene, nested, feather)) {
+      this.nestedGroundParents.set(nestedId, parentId);
+    }
+  }
+
   public ensureZoneRendered(zoneId: string): void {
     if (this.renderedZones.has(zoneId)) return;
     const zone = this.zones.get(zoneId as ZoneId);
     if (zone) {
+      const parent = this.nestedGroundParents.get(zone.id);
+      if (parent) this.ensureZoneRendered(parent);
       this.renderZoneTerrain(zone);
       this.renderedZones.add(zoneId);
-      if (this.colliderGroup) {
-        const children = this.colliderGroup.getChildren();
-        for (let i = 0; i < children.length; i++) {
-          const spr = children[i] as Phaser.Physics.Arcade.Sprite;
-          spr.setVisible(false);
-          spr.setAlpha(0);
-        }
-        this.colliderGroup.refresh();
-      }
     }
     this.pendingDeferredZones = this.pendingDeferredZones.filter(id => id !== zoneId);
   }
@@ -338,7 +345,7 @@ export class WorldBuilder {
     const map = this.tiledMaps.get(id);
 
     if (map) {
-      map.renderGround(this.scene);
+      if (!this.nestedGroundParents.has(id)) map.renderGround(this.scene);
       map.renderScenery(this.scene, (image, radius) => this.registerCullable(image, image.x, image.y, radius));
     } else if (id === 'fog_crossing') {
       this.renderFogCrossingTerrain(bounds);
@@ -3096,7 +3103,7 @@ export class WorldBuilder {
     sprite.setOrigin(0, 0);
     // Static groups refresh from the display box, including its size.
     sprite.setDisplaySize(width, height);
-    sprite.setVisible(false);
+    sprite.setVisible(false).setAlpha(0);
     sprite.refreshBody();
     if (name) {
       sprite.setName(name);
@@ -7598,10 +7605,10 @@ export class WorldBuilder {
     this.renderFogCrossingToVillageTransition(480);
 
     // 1. RANH GIỚI CROOKED PATH <-> SILENT MIRE (x = 2880, Dải tiếp giáp 200px: 2780..2980)
-    this.renderCrookedPathToMireTransition(2880);
+    this.renderCrookedPathToMireTransition(2880, this.tiledMaps.has('crooked_path') && this.tiledMaps.has('silent_mire'));
 
     // 2. RANH GIỚI SILENT MIRE <-> BROKEN BELL SHRINE (x = 4000, Dải tiếp giáp 200px: 3900..4100)
-    this.renderMireToShrineTransition(4000);
+    this.renderMireToShrineTransition(4000, this.tiledMaps.has('silent_mire') && this.tiledMaps.has('broken_bell_shrine'));
 
     // 3. RANH GIỚI BELLHOLLOW <-> CROOKED PATH (x = 1600, Dải tiếp giáp 180px: 1510..1690)
     this.renderVillageToForestTransition(1600);
@@ -7762,7 +7769,7 @@ export class WorldBuilder {
   /**
    * C4-13-20: Dải chuyển tiếp địa hình giữa Đường Mòn Quanh Co và Đầm Lầy Tĩnh Lặng tại x = 2880 (Dải rộng 200px: 2780..2980).
    */
-  private renderCrookedPathToMireTransition(seamX: number): void {
+  private renderCrookedPathToMireTransition(seamX: number, tiledRoad: boolean): void {
     // 1.1. Mảng cỏ sẫm, thảm rêu ẩm và bờ đất đan xen bắc cầu qua ranh giới (depth: -90)
     const turfGfx = this.scene.add.graphics();
     turfGfx.setDepth(DEPTH_GROUND_TURF);
@@ -7785,17 +7792,19 @@ export class WorldBuilder {
     turfGfx.fillStyle(0x1b2820, 0.70);
     turfGfx.fillEllipse(seamX - 15, 550, 150, 46);
 
-    // Mảng đất nén mờ mịn chuyển tiếp hai bên mép đường (y: 276..284 và y: 316..324)
-    turfGfx.fillStyle(0x383125, 0.75);
-    turfGfx.fillRect(seamX - 70, 276, 140, 7);
-    turfGfx.fillRect(seamX - 70, 317, 140, 7);
+    if (!tiledRoad) {
+      // Mảng đất nén mờ mịn chuyển tiếp hai bên mép đường (y: 276..284 và y: 316..324)
+      turfGfx.fillStyle(0x383125, 0.75);
+      turfGfx.fillRect(seamX - 70, 276, 140, 7);
+      turfGfx.fillRect(seamX - 70, 317, 140, 7);
 
-    // C4-132-06: Dải chuyển tiếp địa hình mặt đường Transition Blend Strip (rộng 200px: seamX - 100 .. seamX + 100)
-    // Nối liền mạch màu đất rừng sang bùn đầm lầy, xóa sạch đường cắt dọc
-    turfGfx.fillStyle(0x383023, 0.50);
-    turfGfx.fillRect(seamX - 100, 280, 200, 38);
-    turfGfx.fillStyle(0x272b25, 0.45);
-    turfGfx.fillRect(seamX - 35, 280, 85, 38);
+      // C4-132-06: Dải chuyển tiếp địa hình mặt đường Transition Blend Strip (rộng 200px: seamX - 100 .. seamX + 100)
+      // Nối liền mạch màu đất rừng sang bùn đầm lầy, xóa sạch đường cắt dọc
+      turfGfx.fillStyle(0x383023, 0.50);
+      turfGfx.fillRect(seamX - 100, 280, 200, 38);
+      turfGfx.fillStyle(0x272b25, 0.45);
+      turfGfx.fillRect(seamX - 35, 280, 85, 38);
+    }
 
     this.registerCullable(turfGfx, seamX, 300, 260);
 
@@ -7864,7 +7873,7 @@ export class WorldBuilder {
   /**
    * C4-13-20: Dải chuyển tiếp địa hình giữa Đầm Lầy Tĩnh Lặng và Miếu Chuông Phế Tích tại x = 4000 (Dải rộng 200px: 3900..4100).
    */
-  private renderMireToShrineTransition(seamX: number): void {
+  private renderMireToShrineTransition(seamX: number, tiledRoad: boolean): void {
     const turfGfx = this.scene.add.graphics();
     turfGfx.setDepth(DEPTH_GROUND_TURF);
 
@@ -7887,11 +7896,13 @@ export class WorldBuilder {
     turfGfx.fillRect(seamX - 35, 287, 24, 12);
     turfGfx.fillRect(seamX + 8, 285, 22, 11);
 
-    // C4-132-06: Dải chuyển tiếp bùn lầy sang sân đá phế tích miếu cổ (Transition Blend Strip 200px)
-    turfGfx.fillStyle(0x26302e, 0.55);
-    turfGfx.fillRect(seamX - 100, 270, 200, 36);
-    turfGfx.fillStyle(0x313d39, 0.40);
-    turfGfx.fillRect(seamX - 25, 270, 80, 36);
+    if (!tiledRoad) {
+      // C4-132-06: Dải chuyển tiếp bùn lầy sang sân đá phế tích miếu cổ (Transition Blend Strip 200px)
+      turfGfx.fillStyle(0x26302e, 0.55);
+      turfGfx.fillRect(seamX - 100, 270, 200, 36);
+      turfGfx.fillStyle(0x313d39, 0.40);
+      turfGfx.fillRect(seamX - 25, 270, 80, 36);
+    }
 
     this.registerCullable(turfGfx, seamX, 280, 260);
 

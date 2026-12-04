@@ -68,12 +68,17 @@ export class FallenKnightEntity extends Phaser.Physics.Arcade.Sprite {
   private spawnX: number;
   private spawnY: number;
   private navTracker: SteeringTracker;
+  private provoked = false;
   private stateTimer: number = 0;
   private attackCooldown: number = 0;
   private footShadowGfx: Phaser.GameObjects.Graphics | null = null;
   private darkAuraGfx: Phaser.GameObjects.Graphics | null = null;
 
-  constructor(scene: Phaser.Scene, x: number, y: number, maxHp = BALANCE_CONFIG.enemies.fallen_knight.maxHp) {
+  constructor(
+    scene: Phaser.Scene, x: number, y: number,
+    maxHp = BALANCE_CONFIG.enemies.fallen_knight.maxHp,
+    private readonly guardsCommander = false
+  ) {
     super(scene, x, y, SPRITE_FALLEN_KNIGHT);
     this.maxHp = maxHp;
     this.hp = maxHp;
@@ -207,10 +212,13 @@ export class FallenKnightEntity extends Phaser.Physics.Arcade.Sprite {
 
     const distToPlayer = Phaser.Math.Distance.Between(this.x, this.y, ctx.playerX, ctx.playerY);
 
-    // Không tấn công người chơi nếu đang trong Safe Zone hoặc đang ẩn nấp an toàn
-    if (ctx.isPlayerInSafeZone || ctx.isPlayerHiding) {
+    const distToSpawn = Math.hypot(this.x - this.spawnX, this.y - this.spawnY);
+    const targetDistFromPost = Math.hypot(ctx.playerX - this.spawnX, ctx.playerY - this.spawnY);
+    const holdsPost = !this.guardsCommander && ctx.timePhase === 'DAY' && !this.provoked;
+    const outsidePatrol = !this.guardsCommander && (distToSpawn > 280 || targetDistFromPost > 280);
+    if (ctx.isPlayerInSafeZone || ctx.isPlayerHiding || outsidePatrol || (holdsPost && targetDistFromPost > 48)) {
+      this.isVulnerable = false;
       if (this.knightState !== 'pray') {
-        const distToSpawn = Phaser.Math.Distance.Between(this.x, this.y, this.spawnX, this.spawnY);
         if (distToSpawn > 16) {
           this.knightState = 'return';
           steerAroundObstacles(this, this.navTracker, this.spawnX, this.spawnY, 48, delta);
@@ -220,6 +228,7 @@ export class FallenKnightEntity extends Phaser.Physics.Arcade.Sprite {
           this.setVelocity(0, 0);
           this.clearTint();
           this.knightState = 'pray';
+          this.provoked = false;
           this.play('fallen_knight_pray', true);
         }
       }
@@ -234,8 +243,8 @@ export class FallenKnightEntity extends Phaser.Physics.Arcade.Sprite {
     switch (this.knightState) {
       case 'pray':
       case 'return': {
-        const baseDetect = isNight ? 180 : 130;
-        const detectRange = ctx.isLanternLit ? Math.round(baseDetect * 1.6) : baseDetect;
+        const baseDetect = holdsPost ? 48 : isNight ? 180 : 130;
+        const detectRange = ctx.isLanternLit && !holdsPost ? Math.round(baseDetect * 1.6) : baseDetect;
         if (distToPlayer <= detectRange) {
           this.knightState = 'chase';
           AudioManager.getInstance().playArmorClank();
@@ -249,6 +258,7 @@ export class FallenKnightEntity extends Phaser.Physics.Arcade.Sprite {
           } else {
             this.setVelocity(0, 0);
             this.knightState = 'pray';
+            this.provoked = false;
             this.play('fallen_knight_pray', true);
           }
         }
@@ -325,6 +335,7 @@ export class FallenKnightEntity extends Phaser.Physics.Arcade.Sprite {
 
   public takeDamage(amount: number = 1, sourceX?: number, sourceY?: number): void {
     if (this.isDefeated || this.knightState === 'death') return;
+    this.provoked = true;
 
     const finalDamage = this.isVulnerable ? amount * 2 : amount;
     this.hp -= finalDamage;
@@ -540,6 +551,7 @@ export class DreadHorsemanEntity extends Phaser.Physics.Arcade.Sprite {
 
     // Không tấn công người chơi nếu đang trong Safe Zone
     if (ctx.isPlayerInSafeZone || ctx.isPlayerHiding) {
+      if (this.horseState === 'rear_prep' || this.horseState === 'charge') this.horseState = 'patrol';
       this.updatePatrol(isNight);
       return;
     }
@@ -547,9 +559,10 @@ export class DreadHorsemanEntity extends Phaser.Physics.Arcade.Sprite {
     switch (this.horseState) {
       case 'patrol': {
         // V15-58B: Nghịch lý ánh sáng [F] - Khi vòng sáng BẬT: tăng +30% bán kính phát hiện (220 -> 286px, 55 -> 72px)
-        const spotDist = ctx.isLanternLit ? Math.round(220 * 1.3) : 220;
+        const spotDist = ctx.timePhase === 'DAY' ? 60 : ctx.isLanternLit ? Math.round(220 * 1.3) : 220;
         const spotY = ctx.isLanternLit ? Math.round(55 * 1.3) : 55;
-        const canSpot = distToPlayer <= spotDist && Math.abs(ctx.playerY - this.y) <= spotY;
+        const canSpot = ctx.playerX >= this.minX && ctx.playerX <= this.maxX &&
+          distToPlayer <= spotDist && Math.abs(ctx.playerY - this.y) <= spotY;
         if (canSpot && this.chargeCooldown <= 0) {
           // Bắt đầu giương vó báo hiệu cú phóng
           this.horseState = 'rear_prep';
@@ -584,7 +597,7 @@ export class DreadHorsemanEntity extends Phaser.Physics.Arcade.Sprite {
         this.setVelocity(this.chargeVelX, 0);
         const hBody = this.body as Phaser.Physics.Arcade.Body | undefined;
         const hitWall = Boolean(hBody && ((this.chargeVelX < 0 && hBody.blocked.left) || (this.chargeVelX > 0 && hBody.blocked.right)));
-        if (this.stateTimer <= 0 || hitWall) {
+        if (this.stateTimer <= 0 || hitWall || this.x <= this.minX || this.x >= this.maxX) {
           // Kết thúc cú phóng, vào trạng thái khựng lại hồi sức
           // V1.5 - BƯỚC V15-08: Giảm 25% thời gian nghỉ giữa các đòn phóng ban đêm (2800ms -> 2100ms)
           this.horseState = 'cooldown';
