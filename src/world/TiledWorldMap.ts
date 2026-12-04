@@ -12,7 +12,8 @@ interface Bounds {
 
 interface Tileset {
   firstgid: number;
-  image: string;
+  image?: string;
+  tiles?: Array<{ id: number; image: string }>;
   imagewidth: number;
   imageheight: number;
   tilewidth: number;
@@ -32,6 +33,11 @@ interface TiledRectangle extends Bounds {
   polygon?: unknown;
   polyline?: unknown;
   text?: unknown;
+}
+
+interface TiledProp extends Bounds {
+  name: string;
+  image: string;
 }
 
 interface TiledLayer {
@@ -85,6 +91,7 @@ export class TiledWorldMap {
     private readonly bounds: Bounds,
     private readonly tilesets: Tileset[],
     private readonly layers: TiledLayer[],
+    public readonly scenery: readonly TiledProp[],
     public readonly collisions: readonly TiledRectangle[],
     private readonly tileSize: number
   ) {}
@@ -105,9 +112,10 @@ export class TiledWorldMap {
       }
 
       const tilesets = [...map.tilesets].sort((a, b) => b.firstgid - a.firstgid);
+      const findTileset = (gid: number) => tilesets.find(entry => gid >= entry.firstgid);
       for (const tileset of tilesets) {
-        if (!tileset.image || !scene.textures.exists(textureKey(tileset.image)) ||
-            tileset.columns < 1 || tileset.tilewidth !== map.tilewidth || tileset.tileheight !== map.tileheight) {
+        if (tileset.image && (!scene.textures.exists(textureKey(tileset.image)) ||
+            tileset.columns < 1 || tileset.tilewidth !== map.tilewidth || tileset.tileheight !== map.tileheight)) {
           throw new Error('Tileset image or tile dimensions invalid');
         }
       }
@@ -126,8 +134,8 @@ export class TiledWorldMap {
         for (const rawGid of layer.data) {
           const gid = rawGid & GID_MASK;
           if (gid === 0) continue;
-          const tileset = tilesets.find(entry => gid >= entry.firstgid);
-          if (!tileset || gid >= tileset.firstgid + tileset.tilecount) {
+          const tileset = findTileset(gid);
+          if (!tileset?.image || gid >= tileset.firstgid + tileset.tilecount) {
             throw new Error(`Invalid tile ID ${gid} in ${layer.name}`);
           }
         }
@@ -150,7 +158,24 @@ export class TiledWorldMap {
         };
       });
 
-      return new TiledWorldMap(id, bounds, tilesets, layers, collisions, map.tilewidth);
+      const scenery: TiledProp[] = [];
+      for (const layer of map.layers) {
+        if (layer.type !== 'objectgroup' || layer.name !== 'Scenery' || !layer.visible) continue;
+        for (const obj of layer.objects ?? []) {
+          const tileset = obj.gid && findTileset(obj.gid);
+          const tile = tileset && tileset.tiles?.find(entry => entry.id === obj.gid! - tileset.firstgid);
+          if (!tile || !scene.textures.exists(textureKey(tile.image)) || obj.rotation ||
+              ![obj.x, obj.y, obj.width, obj.height].every(Number.isFinite) || obj.width <= 0 || obj.height <= 0) {
+            throw new Error(`Unsupported scenery object ${obj.name}`);
+          }
+          scenery.push({
+            name: obj.name, image: tile.image, width: obj.width, height: obj.height,
+            x: bounds.x + (layer.offsetx ?? 0) + obj.x + obj.width / 2,
+            y: bounds.y + (layer.offsety ?? 0) + obj.y
+          });
+        }
+      }
+      return new TiledWorldMap(id, bounds, tilesets, layers, scenery, collisions, map.tilewidth);
     } catch (error) {
       console.warn(`[World Reforge] Using legacy map for ${id}.`, error);
       return undefined;
@@ -174,7 +199,7 @@ export class TiledWorldMap {
           const gid = rawGid & GID_MASK;
           if (gid === 0) return;
           const tileset = this.tilesets.find(entry => gid >= entry.firstgid)!;
-          const source = scene.textures.get(textureKey(tileset.image)).getSourceImage() as HTMLImageElement;
+          const source = scene.textures.get(textureKey(tileset.image!)).getSourceImage() as HTMLImageElement;
           const tileId = gid - tileset.firstgid;
           const step = size + (tileset.spacing ?? 0);
           const sx = (tileset.margin ?? 0) + (tileId % tileset.columns) * step;
@@ -197,6 +222,17 @@ export class TiledWorldMap {
     }
 
     return true;
+  }
+
+  renderScenery(
+    scene: Phaser.Scene,
+    register: (image: Phaser.GameObjects.Image, radius: number) => void
+  ): void {
+    for (const prop of this.scenery) {
+      const image = scene.add.image(prop.x, prop.y, textureKey(prop.image))
+        .setOrigin(0.5, 1).setDepth(prop.y).setDisplaySize(prop.width, prop.height).setName(prop.name);
+      register(image, Math.max(prop.width, prop.height));
+    }
   }
 
   renderGround(scene: Phaser.Scene): void {

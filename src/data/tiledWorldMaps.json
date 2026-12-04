@@ -1,3 +1,10 @@
 [
-  { "id": "bellhollow", "images": ["bellhollow-ground.png"] }
+  {
+    "id": "bellhollow",
+    "images": [
+      "bellhollow-ground.png",
+      "../../environment/remastered/resurrected_dirt_path.png",
+      "../../buildings/village_well_detailed.png"
+    ]
+  }
 ]

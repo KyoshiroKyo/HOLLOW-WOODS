@@ -339,6 +339,7 @@ export class WorldBuilder {
 
     if (map) {
       map.renderGround(this.scene);
+      map.renderScenery(this.scene, (image, radius) => this.registerCullable(image, image.x, image.y, radius));
     } else if (id === 'fog_crossing') {
       this.renderFogCrossingTerrain(bounds);
     } else if (id === 'bellhollow') {
@@ -2873,8 +2874,10 @@ export class WorldBuilder {
 
       const noticeBoard = zone.interactables.find(item => item.id === 'bellhollow_notice_board');
       if (noticeBoard) this.createAnomalyNoticeBoard(noticeBoard);
-      this.createSanctuaryCampHub();
-      this.createVillageWell(730, 375);
+      this.createSanctuaryCampHub(zone);
+      const well = this.tiledMaps.get(id)?.scenery.find(prop => prop.name === 'village_well');
+      if (well) this.createVillageWellShadow(well.x, well.y);
+      else this.createVillageWell(730, 375);
       // W20-BUG-002: Dời cột đèn từ giữa lòng đường (780, 250) lên mép Bắc quảng trường (772, 218)
       this.createVillageLanternPost(772, 218);
 
@@ -3554,14 +3557,17 @@ export class WorldBuilder {
     this.createStaticBoxCollider(x - colW / 2, y - colH, colW, colH, 'Tháp Chuông');
   }
 
-  private createVillageWell(x: number, y: number): void {
-    const wellY = y + 8;
-    // V15-10: Bóng đổ tròn mềm dưới chân giếng đá
+  private createVillageWellShadow(x: number, wellY: number): void {
     const wellFooting = this.scene.add.graphics();
     wellFooting.fillStyle(0x060907, 0.52);
     wellFooting.fillEllipse(x, wellY - 4, 54, 16);
     wellFooting.setDepth(DEPTH_GROUND_FOOTING);
     this.registerCullable(wellFooting, x, wellY, 40);
+  }
+
+  private createVillageWell(x: number, y: number): void {
+    const wellY = y + 8;
+    this.createVillageWellShadow(x, wellY);
 
     // V15-10: Giếng đá cổ chi tiết (SPRITE_VILLAGE_WELL_DETAILED_V15 64×72 px)
     const well = this.safeAddImage(x, wellY, SPRITE_VILLAGE_WELL_DETAILED_V15, SPRITE_VILLAGE_WELL);
@@ -5681,12 +5687,13 @@ export class WorldBuilder {
   /**
    * V1.4 (V14-P3-01) & V15-13: Xây dựng cụm Sanctuary Camp Hub thống nhất trong làng Bellhollow
    */
-  private createSanctuaryCampHub(): void {
+  private createSanctuaryCampHub(zone: ZoneData): void {
     this.createCentralCampfire(860, 310);
     // W20-BUG-002: Dời Rương & Lều xuống cánh Nam Sanctuary (dưới lửa trại, cạnh giếng), giải phóng hoàn toàn trục đường chính
     this.createChestProp(856, 376);
     this.createShelterTent(798, 378);
-    this.createHerbalCauldron(630, 445);
+    const cauldron = zone.interactables.find(item => item.id === 'camp_herbal_cauldron');
+    if (cauldron) this.createHerbalCauldron(cauldron.x, cauldron.y);
   }
 
   /**
