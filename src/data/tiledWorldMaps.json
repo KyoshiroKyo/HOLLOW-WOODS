@@ -26,5 +26,15 @@
       "../../environment/foliage/decal_wild_grass.png",
       "../../environment/foliage/decal_fern_cluster.png"
     ]
+  },
+  {
+    "id": "crooked_path",
+    "images": [
+      "crooked_path-ground.png",
+      "../../environment/remastered/resurrected_dirt_path.png",
+      "../../environment/foliage/decal_pebbles_stones.png",
+      "../../environment/foliage/decal_fern_cluster.png",
+      "../../environment/foliage/decal_wild_grass.png"
+    ]
   }
 ]
