@@ -1,0 +1,126 @@
+{
+  "type": "world",
+  "onlyShowAdjacentMaps": false,
+  "maps": [
+    {
+      "fileName": "../../../public/assets/maps/world-reforge/fog_crossing.tmj",
+      "x": 0,
+      "y": 0,
+      "width": 480,
+      "height": 360
+    },
+    {
+      "fileName": "../../../public/assets/maps/world-reforge/bellhollow.tmj",
+      "x": 480,
+      "y": -200,
+      "width": 1120,
+      "height": 760
+    },
+    {
+      "fileName": "../../../public/assets/maps/world-reforge/crooked_path.tmj",
+      "x": 1600,
+      "y": 0,
+      "width": 1280,
+      "height": 640
+    },
+    {
+      "fileName": "drafts/silent_mire.tmj",
+      "x": 2880,
+      "y": 100,
+      "width": 1120,
+      "height": 640
+    },
+    {
+      "fileName": "drafts/broken_bell_shrine.tmj",
+      "x": 4000,
+      "y": 0,
+      "width": 960,
+      "height": 600
+    },
+    {
+      "fileName": "drafts/sanctuary_farm.tmj",
+      "x": 480,
+      "y": 560,
+      "width": 640,
+      "height": 480
+    },
+    {
+      "fileName": "../../../public/assets/maps/world-reforge/outer_woods.tmj",
+      "x": 1120,
+      "y": 560,
+      "width": 480,
+      "height": 480
+    },
+    {
+      "fileName": "drafts/deep_forest.tmj",
+      "x": 1600,
+      "y": -640,
+      "width": 1280,
+      "height": 640
+    },
+    {
+      "fileName": "drafts/ancient_rune_puzzle.tmj",
+      "x": 3310,
+      "y": 150,
+      "width": 390,
+      "height": 280
+    },
+    {
+      "fileName": "drafts/sub_bell_workshop.tmj",
+      "x": 1120,
+      "y": 1040,
+      "width": 480,
+      "height": 400
+    },
+    {
+      "fileName": "drafts/sub_root_cellar.tmj",
+      "x": 480,
+      "y": 1040,
+      "width": 640,
+      "height": 400
+    },
+    {
+      "fileName": "drafts/sub_whispering_clearing.tmj",
+      "x": 1600,
+      "y": -360,
+      "width": 370,
+      "height": 360
+    },
+    {
+      "fileName": "drafts/abyssal_chasm.tmj",
+      "x": 1600,
+      "y": -1280,
+      "width": 1280,
+      "height": 640
+    },
+    {
+      "fileName": "drafts/drowned_mire_depths.tmj",
+      "x": 2880,
+      "y": 740,
+      "width": 1120,
+      "height": 640
+    },
+    {
+      "fileName": "drafts/whispering_grove_sanctum.tmj",
+      "x": 480,
+      "y": -800,
+      "width": 960,
+      "height": 440
+    },
+    {
+      "fileName": "drafts/sunken_crypt_ruins.tmj",
+      "x": 3350,
+      "y": -640,
+      "width": 1130,
+      "height": 640
+    },
+    {
+      "fileName": "drafts/veil_origin_cavern.tmj",
+      "x": 480,
+      "y": 1440,
+      "width": 1120,
+      "height": 640
+    }
+  ]
+}
+
