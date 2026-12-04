@@ -414,17 +414,27 @@ export class GameScene extends Phaser.Scene {
       this.playerState.setFlag('shrine_unlocked');
     } else if (this.isContinueMode && this.continueSaveData) {
       const savedZone = (this.continueSaveData.zoneId as ZoneId) || 'fog_crossing';
-      const pending = WorldGatingSystem.isZonePending(savedZone);
-      const entrance = pending ? this.worldBuilder.transitions.find(transition =>
-        transition.toZone === savedZone && !WorldGatingSystem.isZonePending(transition.fromZone)) : undefined;
-      const initialZone = pending ? entrance?.fromZone ?? 'bellhollow' : savedZone;
-      const savedPoint = pending
+      const gating = WorldGatingSystem.getInstance();
+      const canContinueIn = (id: ZoneId) =>
+        Boolean(this.worldBuilder.getZone(id)) && gating.isZoneUnlocked(id, this.playerState);
+      const unavailable = !canContinueIn(savedZone);
+      const entrance = unavailable ? this.worldBuilder.transitions.find(transition =>
+        transition.toZone === savedZone && canContinueIn(transition.fromZone)) : undefined;
+      const initialZone = unavailable ? entrance?.fromZone ?? 'bellhollow' : savedZone;
+      const savedPoint = unavailable
         ? entrance?.returnPoint ?? this.worldBuilder.getZone(initialZone)?.defaultSpawn
         : this.continueSaveData.playerPos;
       this.worldBuilder.ensureZoneRendered(initialZone);
 
-      // V15-34: Tự động dò quét và giải quyết vị trí đứng an toàn khi nạp điểm lưu
-      const safeSpawn = savedPoint && SafeSpawnResolver.resolveSafeSpawn(this, savedPoint.x, savedPoint.y, initialZone);
+      const allowsPoint = (x: number, y: number): boolean => {
+        const actualZone = this.worldBuilder.detectCurrentZone({ x, y });
+        if (!canContinueIn(actualZone)) return false;
+        this.worldBuilder.ensureZoneRendered(actualZone);
+        return true;
+      };
+      const safeSpawn = savedPoint && SafeSpawnResolver.resolveSafeSpawn(
+        this, savedPoint.x, savedPoint.y, initialZone, allowsPoint
+      );
       if (!safeSpawn) {
         this.scene.start(SCENE_MAIN_MENU, { spawnUnavailable: true });
         return;
@@ -434,13 +444,13 @@ export class GameScene extends Phaser.Scene {
 
       // C4-13-11: Xác định chính xác phân khu thực tế từ tọa độ và cập nhật ngay lập tức cho GameScene & Camera
       const atSpawn = this.worldBuilder.detectCurrentZone({ x: spawnX, y: spawnY });
-      const detectedZone = !pending && atSpawn && !WorldGatingSystem.isZonePending(atSpawn) ? atSpawn : initialZone;
+      const detectedZone = canContinueIn(atSpawn) ? atSpawn : initialZone;
       this.worldBuilder.setActiveZone(detectedZone);
       this.currentZoneId = detectedZone;
       this.previousZoneId = detectedZone;
       this.playerState.setCurrentZone(detectedZone);
 
-      if (pending || safeSpawn.adjusted) {
+      if (unavailable || safeSpawn.adjusted) {
         this.time.delayedCall(450, () => {
           if (this.uiScene) {
             this.uiScene.showPopupMessage('🛡️ Đã điều chỉnh vị trí đứng an toàn sau cập nhật bản đồ.');

@@ -224,16 +224,18 @@ export class SafeSpawnResolver {
     scene: any,
     rawX: number,
     rawY: number,
-    zoneId?: string
+    zoneId?: string,
+    allowsPoint: (x: number, y: number) => boolean = () => true
   ): SafeSpawnResult | null {
     const bounds = zoneId ? scene.worldBuilder?.getZone?.(zoneId)?.bounds : undefined;
     if (zoneId && !bounds) return null;
 
     const isAvailable = (x: number, y: number): boolean => {
       // The character anchor marks ground contact. Portal spawns may sit exactly on a seam.
+      if (!Number.isFinite(x) || !Number.isFinite(y)) return false;
       if (bounds && (x < bounds.x || x > bounds.x + bounds.width ||
           y < bounds.y || y > bounds.y + bounds.height)) return false;
-      return !SafeSpawnResolver.isPositionBlocked(scene, x, y, 2);
+      return allowsPoint(x, y) && !SafeSpawnResolver.isPositionBlocked(scene, x, y, 2);
     };
 
     if (isAvailable(rawX, rawY)) return { x: rawX, y: rawY, adjusted: false, fallback: false };
