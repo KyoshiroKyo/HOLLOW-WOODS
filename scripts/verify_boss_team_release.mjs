@@ -172,6 +172,11 @@ try {
     });
     const mw = gs.mireWardenBoss;
     const beh = gs.wildlifeSystem.getShadowBehemoth();
+    gs.handleBossFinalSeal();
+    gs.finishMireWardenDefeat();
+    const rejectedEarlyCompletion = gs.isBossFightActive &&
+      !gs.playerState.hasFlag('boss_mire_warden_defeated') &&
+      gs.playerState.getItemCount('relic_heart_of_roots') === 0;
     const initialHp = mw?.bossHp;
     const maxHp = mw?.maxBossHp;
     mw?.breakShield();
@@ -191,6 +196,7 @@ try {
     return {
       zone: gs.currentZoneId,
       initialHp,
+      rejectedEarlyCompletion,
       maxHp,
       hasBehemothInArena: Boolean(beh),
       hit1,
@@ -204,6 +210,7 @@ try {
     };
   })()`);
   rec('BOSS-MIRE-1: Mire Warden spawns with 500/500 HP', mwCheck.initialHp === 500 && mwCheck.maxHp === 500, `hp=${mwCheck.initialHp}/${mwCheck.maxHp}`);
+  rec('BOSS-MIRE-LOCK: A final-seal request with no valid seal gives no victory or relic', mwCheck.rejectedEarlyCompletion);
   rec('BOSS-MIRE-2: Shadow Behemoth does NOT spawn in broken_bell_shrine', mwCheck.hasBehemothInArena === false, `hasBehemothInArena=${mwCheck.hasBehemothInArena}`);
   rec('BOSS-MIRE-3: Survives 120 dmg (380 HP left), Phase 2 at seal 2, defeats at seal 3', mwCheck.after120 === 380 && mwCheck.stillAliveAfter120 && mwCheck.phaseAfterSeal2 === 2 && mwCheck.defeatedFlag, JSON.stringify(mwCheck));
 
@@ -245,6 +252,67 @@ try {
   })()`);
   rec('BOSS-DARK-1: Dark Knight 300 HP & 2 FallenKnight guards 100 HP each', dkCheck.maxHp === 300 && dkCheck.guardHps.filter(h => h === 100).length === 2, JSON.stringify(dkCheck));
   rec('BOSS-DARK-2: Vaelen assist fires ONCE when crossing >150 to <=150 HP', dkCheck.hpAfter149 === 151 && dkCheck.eventsAt151 === 0 && dkCheck.hpAfter8 === 143 && dkCheck.eventsAt143 === 1 && dkCheck.eventsAfterExtra === 1, JSON.stringify(dkCheck));
+
+  const targetCheck = await evalJS(`(() => {
+    const gs = window.__PHASER_GAME__.scene.getScene('GameScene');
+    const dk = gs.wildlifeSystem.getHoodedKnight();
+    const guards = gs.wildlifeSystem.getFallenKnights().filter(g => g.maxHp === 100);
+    gs.player.body.reset(2310, -182);
+    dk.body.reset(2280, -182);
+    dk.body.updateFromGameObject();
+    guards[0].body.reset(2367, -182);
+    guards[1].body.reset(2367, -182);
+    const guardStrike = { x: 2364, y: -182, playerX: 2310, playerY: -182, radius: 50, facing: 'right', isHeavy: true };
+    const hpBefore = dk.currentHp;
+    gs.handlePlayerAttackHitbox(guardStrike);
+    const guardDamaged = guards.every(g => g.hp < g.maxHp);
+    gs.player.emit('parry_success', { x: 2310, y: -182, source: guards[0] });
+    const parryGuardLeavesBossUnchanged = dk.currentHp === hpBefore;
+    for (let hit = 0; hit < 8; hit++) gs.handlePlayerAttackHitbox(guardStrike);
+    const separateBoss = guards.every(g => g.isDefeated) &&
+      dk.currentHp === hpBefore && !dk.isDefeated &&
+      !gs.playerState.hasFlag('boss_hooded_knight_defeated') &&
+      gs.playerState.getItemCount('quest_corrupted_crest') === 0;
+
+    dk.body.reset(2367, -182);
+    dk.body.updateFromGameObject();
+    gs.player.emit('parry_success', { x: 2310, y: -182, source: dk });
+    const parryBossHitsBoss = dk.currentHp < hpBefore;
+    let defeats = 0;
+    gs.events.on('hooded_knight_defeated', () => defeats++);
+    for (let hit = 0; hit < 12; hit++) gs.handlePlayerAttackHitbox(guardStrike);
+    const genuineDefeat = dk.currentHp === 0 && dk.isDefeated &&
+      gs.playerState.hasFlag('boss_hooded_knight_defeated') &&
+      gs.playerState.getItemCount('quest_corrupted_crest') === 1 &&
+      gs.dialogueSystem.activeDialogueKey === 'hooded_knight_encounter_defeat' && defeats === 1;
+    return { guardDamaged, parryGuardLeavesBossUnchanged, separateBoss, parryBossHitsBoss, genuineDefeat, finish: { target: [dk.x, dk.y], bounds: [dk.body.left, dk.body.top, dk.body.right, dk.body.bottom], enabled: dk.body.enable, active: dk.active, overlap: gs.attackReachesBoss(guardStrike, dk), hp: dk.currentHp, flag: gs.playerState.hasFlag('boss_hooded_knight_defeated'), crest: gs.playerState.getItemCount('quest_corrupted_crest'), dialogue: gs.dialogueSystem.activeDialogueKey, defeats } };
+  })()`);
+  rec('BOSS-DARK-GUARDS: Both guards can fall without damaging or completing Mordric', targetCheck.guardDamaged && targetCheck.separateBoss);
+  rec('BOSS-DARK-PARRY: Only Mordric’s own attack can trigger his parry damage', targetCheck.parryGuardLeavesBossUnchanged && targetCheck.parryBossHitsBoss);
+  rec('BOSS-DARK-FINISH: Direct hits to zero HP trigger one reward and the farewell', targetCheck.genuineDefeat, JSON.stringify(targetCheck.finish));
+
+  const revisit = await evalJS(`(() => {
+    const gs = window.__PHASER_GAME__.scene.getScene('GameScene');
+    const dev = gs.devPanel.manager;
+    dev.teleportToZone('silent_mire');
+    const tick = () => gs.wildlifeSystem.update(performance.now(), 16, {
+      playerX: gs.player.x, playerY: gs.player.y, isNight: true,
+      currentZoneId: 'silent_mire', isSafeZone: false, isLightOn: false
+    });
+    tick();
+    const boss = gs.wildlifeSystem.getShadowBehemoth();
+    const initialLoot = gs.playerState.getItemCount('mat_shadow_essence');
+    if (!boss) return { oneReward: false, noSameVisitRespawn: false };
+    boss.takeDamage(boss.maxHp);
+    boss.takeDamage(boss.maxHp);
+    const oneReward = gs.playerState.getItemCount('mat_shadow_essence') === initialLoot + 1;
+    boss.destroy();
+    tick();
+    tick();
+    return { oneReward, noSameVisitRespawn: !gs.wildlifeSystem.getShadowBehemoth() };
+  })()`);
+  rec('BOSS-BEHEMOTH-REWARD: Defeat grants one material and no duplicate boss on the same visit',
+    revisit.oneReward && revisit.noSameVisitRespawn);
 
   rec('RUNTIME-ERRORS: Zero uncaught exceptions', runtimeErrors.length === 0, runtimeErrors.join('; '));
 

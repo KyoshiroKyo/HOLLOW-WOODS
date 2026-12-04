@@ -576,11 +576,11 @@ export class ShadowBehemothBoss extends Phaser.Physics.Arcade.Sprite {
   }
 
   public takeDamage(amount: number = 1): void {
-    if (this.isDefeated || this.bossState === 'death') return;
+    if (!this.active || this.isDefeated || this.bossState === 'death' || !Number.isFinite(amount) || amount <= 0) return;
 
     // Nhận gấp đôi sát thương khi đang ở trạng thái sơ hở (Vulnerable Miss)
     const effectiveDamage = this.isVulnerable ? amount * 2 : amount;
-    this.currentHp -= effectiveDamage;
+    this.currentHp = Math.max(0, this.currentHp - effectiveDamage);
 
     this.bossState = 'hurt';
     this.stateTimer = 500;

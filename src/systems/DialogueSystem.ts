@@ -58,6 +58,10 @@ export class DialogueSystem {
 
   public state: DialogueState = 'CLOSED';
   private currentDialogueKey: string = '';
+
+  public get activeDialogueKey(): string {
+    return this.currentDialogueKey;
+  }
   private currentPayload: DialoguePayload | null = null;
   private currentLineIndex: number = 0;
   private isTyping: boolean = false;

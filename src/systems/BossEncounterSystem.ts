@@ -114,12 +114,11 @@ export class BossEncounterSystem {
    * Tăng nấc phong ấn và chuyển sang Pha 2 khi đạt 50% (nấc 2)
    */
   public strikeWeakPoint(): { newProgress: number; phaseChanged: boolean } {
-    if (!this.boss || !this.boss.isStaggered) {
+    if (!this.isEncounterActive || !this.boss || !this.boss.isStaggered) {
       return { newProgress: this.sealProgress, phaseChanged: false };
     }
 
-    this.sealProgress = Math.min(this.maxSealProgress, this.sealProgress + 1);
-    this.boss.applySeal();
+    this.sealProgress = this.boss.applySeal();
 
     let phaseChanged = false;
     if (this.sealProgress === 1) {
@@ -135,7 +134,6 @@ export class BossEncounterSystem {
       this.triggerPhase2NightMist();
     } else if (this.sealProgress >= 3) {
       // Đạt 100% phong ấn -> Kết thúc trận đấu
-      this.currentPhase = 'DEFEATED';
       this.completeEncounter();
     }
 
@@ -180,11 +178,13 @@ export class BossEncounterSystem {
   /**
    * Kết thúc nghi thức phong ấn: Trao di vật, mở khóa danh hiệu và mảnh ký ức cốt truyện
    */
-  public completeEncounter(): void {
+  public completeEncounter(): boolean {
+    const boss = this.boss;
+    if (!this.isEncounterActive || !boss || boss.currentState !== 'DEFEATED' ||
+        (boss.bossHp > 0 && boss.sealProgress < boss.maxSealProgress)) return false;
+
     this.isEncounterActive = false;
-    if (this.boss) {
-      this.boss.defeat();
-    }
+    this.currentPhase = 'DEFEATED';
 
     const state = PlayerState.getInstance();
     if (!state.hasFlag('boss_mire_warden_defeated') && state.getItemCount('relic_heart_of_roots') === 0) {
@@ -194,6 +194,7 @@ export class BossEncounterSystem {
     state.setFlag('root_seal_restored');
     state.setFlag('title_purifier_of_mist');
     state.unlockLore('lore_mire_warden_memory');
+    return true;
   }
 
   /**

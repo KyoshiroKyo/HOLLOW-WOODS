@@ -714,6 +714,7 @@ export class HoodedKnightBoss extends Phaser.Physics.Arcade.Sprite {
   private assistUsed = false;
   private assistSprite?: Phaser.GameObjects.Sprite;
   private assistTimer?: Phaser.Time.TimerEvent;
+  private clearDefeatDialogueListeners?: () => void;
 
   private stateTimer: number = 0;
   private attackCooldown: number = 2400;
@@ -1057,7 +1058,7 @@ export class HoodedKnightBoss extends Phaser.Physics.Arcade.Sprite {
     this.assistSprite = undefined;
   }
   public takeDamage(amount: number = 1): void {
-    if (this.isDefeated || this.bossState === 'death') return;
+    if (!this.active || this.isDefeated || this.bossState === 'death' || !Number.isFinite(amount) || amount <= 0) return;
 
     // Nếu đang tụ chiêu, nhận đòn sẽ bị gián đoạn và stagger
     if (this.bossState === 'powerup') {
@@ -1090,6 +1091,7 @@ export class HoodedKnightBoss extends Phaser.Physics.Arcade.Sprite {
   }
 
   private defeatBoss(): void {
+    if (!this.active || this.isDefeated || this.currentHp > 0) return;
     this.isDefeated = true;
     this.bossState = 'death';
     this.healthBar.setVisible(false);
@@ -1110,9 +1112,8 @@ export class HoodedKnightBoss extends Phaser.Physics.Arcade.Sprite {
     ps.setFlag('boss_hooded_knight_defeated');
 
     const gameScene = this.scene as any;
-    if (gameScene.dialogueSystem?.startDialogue) {
-      gameScene.dialogueSystem.startDialogue('hooded_knight_encounter_defeat');
-    }
+    const defeatDialogue = 'hooded_knight_encounter_defeat';
+    gameScene.dialogueSystem?.startDialogue(defeatDialogue);
 
     this.scene.events.emit('hooded_knight_defeated', {
       x: this.x,
@@ -1133,14 +1134,20 @@ export class HoodedKnightBoss extends Phaser.Physics.Arcade.Sprite {
       });
     };
 
-    if (gameScene.dialogueSystem?.isActive) {
-      const onDialogueEnded = () => {
-        this.scene?.events?.off('dialogue_completed', onDialogueEnded);
-        this.scene?.events?.off('dialogue_cancelled', onDialogueEnded);
+    if (gameScene.dialogueSystem?.activeDialogueKey === defeatDialogue) {
+      const events = this.scene.events;
+      const onDialogueEnded = (payload?: { dialogueKey?: string; onCompleteFlag?: string }) => {
+        if (payload?.dialogueKey !== defeatDialogue && payload?.onCompleteFlag !== 'boss_hooded_knight_defeated') return;
+        this.clearDefeatDialogueListeners?.();
         triggerFadeOut();
       };
-      this.scene.events.once('dialogue_completed', onDialogueEnded);
-      this.scene.events.once('dialogue_cancelled', onDialogueEnded);
+      this.clearDefeatDialogueListeners = () => {
+        events.off('dialogue_completed', onDialogueEnded);
+        events.off('dialogue_cancelled', onDialogueEnded);
+        this.clearDefeatDialogueListeners = undefined;
+      };
+      events.on('dialogue_completed', onDialogueEnded);
+      events.on('dialogue_cancelled', onDialogueEnded);
     } else {
       this.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => {
         triggerFadeOut();
@@ -1150,6 +1157,7 @@ export class HoodedKnightBoss extends Phaser.Physics.Arcade.Sprite {
   }
 
   public destroy(fromScene?: boolean): void {
+    this.clearDefeatDialogueListeners?.();
     this.clearVaelen();
     this.healthBar?.destroy();
     this.healthLabel?.destroy();

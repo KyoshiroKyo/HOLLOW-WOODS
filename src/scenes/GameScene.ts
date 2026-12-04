@@ -91,6 +91,23 @@ interface Firefly {
   type?: 'firefly' | 'ember' | 'spore';
 }
 
+interface PlayerAttackHitbox {
+  x: number;
+  y: number;
+  radius: number;
+  facing: string;
+  playerX: number;
+  playerY: number;
+  weapon?: WeaponDef;
+  isHeavy?: boolean;
+  isWeaponArt?: boolean;
+  isAoE?: boolean;
+  knockback?: number;
+  stunDuration?: number;
+  poiseDamage?: number;
+  damageMultiplier?: number;
+}
+
 export class GameScene extends Phaser.Scene {
   private player!: BlackKnightPlayer;
   private worldBuilder!: WorldBuilder;
@@ -489,12 +506,12 @@ export class GameScene extends Phaser.Scene {
     }
 
     // C4-132-01: Lắng nghe sự kiện vung gậy của nhân vật để xử lý âm thanh cảnh báo và quét va chạm thực thể
-    this.player.on('player_attack', (hitbox: { x: number; y: number; radius: number; facing: string; playerX: number; playerY: number; weapon?: any; isHeavy?: boolean; isWeaponArt?: boolean; isAoE?: boolean; knockback?: number; stunDuration?: number; poiseDamage?: number }) => {
+    this.player.on('player_attack', (hitbox: PlayerAttackHitbox) => {
       this.handlePlayerAttackHitbox(hitbox);
     });
 
     // V152-05 / M2: Lắng nghe sự kiện Parry thành công từ nhân vật (phản đòn toàn diện cận chiến)
-    this.player.on('parry_success', (data: { x: number; y: number; facing: string }) => {
+    this.player.on('parry_success', (data: { x: number; y: number; source?: Phaser.GameObjects.GameObject }) => {
       this.createHitSpark(data.x, data.y);
       this.audioManager.playArmorClank();
       this.audioManager.playRunestoneResonance();
@@ -521,7 +538,7 @@ export class GameScene extends Phaser.Scene {
           }
         }
         const hooded = this.wildlifeSystem.getHoodedKnight();
-        if (hooded && hooded.active && !hooded.isDefeated && Math.hypot(hooded.x - data.x, hooded.y - data.y) < parryCfg.bossRadius) {
+        if (hooded && data.source === hooded && Math.hypot(hooded.x - data.x, hooded.y - data.y) < parryCfg.bossRadius) {
           hooded.takeDamage(parryCfg.bossCounterDamage);
         }
       }
@@ -891,7 +908,6 @@ export class GameScene extends Phaser.Scene {
       }
     });
     this.events.on('hooded_knight_defeated', () => {
-      this.playerState.setFlag('boss_hooded_knight_defeated');
       if (this.uiScene) {
         this.uiScene.showPopupMessage('👑 KỴ SĨ TRÙM MŨ (SIR MORDRIC) ĐÃ BỊ HẠ GỤC! Thu được Huy Hiệu Hiệp Sĩ Tha Hóa!');
       }
@@ -2871,7 +2887,7 @@ export class GameScene extends Phaser.Scene {
               this.playerState.stats.health = Math.max(0, this.playerState.stats.health - BALANCE_CONFIG.enemies.fallen_knight.contactHpDamage);
               this.playerState.stats.composure = Math.max(5, this.playerState.stats.composure - BALANCE_CONFIG.enemies.fallen_knight.contactComposureDamage);
               this.cameraSystem.shake(200, 0.01);
-              this.player.playHurt();
+              this.player.playHurt(undefined, undefined, fk);
               if (this.playerState.stats.health <= 0) {
                 this.triggerPlayerDeath('Bị nhát kiếm của Hiệp Sĩ Sa Ngã kết liễu...');
                 return;
@@ -2918,7 +2934,7 @@ export class GameScene extends Phaser.Scene {
             this.cameraSystem.flash(180, 140, 20, 20);
             const pushAngle = Math.atan2(this.player.y - hoodedBoss.y, this.player.x - hoodedBoss.x);
             this.player.setPosition(this.player.x + Math.cos(pushAngle) * 55, this.player.y + Math.sin(pushAngle) * 55);
-            this.player.playHurt();
+            this.player.playHurt(undefined, undefined, hoodedBoss);
             if (this.playerState.stats.health <= 0) {
               this.triggerPlayerDeath('Gục ngã trước nhát chém cuồng bạo của Kỵ Sĩ Trùm Mũ...');
               return;
@@ -3326,22 +3342,26 @@ export class GameScene extends Phaser.Scene {
   }
 
   // C4-132-01: Xử lý tác động thực tế của đòn tấn công tự vệ (Satyr vung vũ khí)
-  private handlePlayerAttackHitbox(hitbox: {
-    x: number;
-    y: number;
-    radius: number;
-    facing: string;
-    playerX: number;
-    playerY: number;
-    weapon?: WeaponDef;
-    isHeavy?: boolean;
-    isWeaponArt?: boolean;
-    isAoE?: boolean;
-    knockback?: number;
-    stunDuration?: number;
-    poiseDamage?: number;
-    damageMultiplier?: number;
-  }): void {
+  private attackReachesBoss(
+    hitbox: PlayerAttackHitbox,
+    boss: { x: number; y: number; body: unknown }
+  ): boolean {
+    const body = boss.body;
+    if (!(body instanceof Phaser.Physics.Arcade.Body) || !body.enable) return false;
+    if (!hitbox.isAoE) {
+      const forwardX = hitbox.x - hitbox.playerX;
+      const forwardY = hitbox.y - hitbox.playerY;
+      if ((boss.x - hitbox.playerX) * forwardX + (boss.y - hitbox.playerY) * forwardY < 0) {
+        return false;
+      }
+    }
+
+    const closestX = Phaser.Math.Clamp(hitbox.x, body.left, body.right);
+    const closestY = Phaser.Math.Clamp(hitbox.y, body.top, body.bottom);
+    return Math.hypot(hitbox.x - closestX, hitbox.y - closestY) <= hitbox.radius;
+  }
+
+  private handlePlayerAttackHitbox(hitbox: PlayerAttackHitbox): void {
     const weaponDef = hitbox.weapon || EquipmentSystem.getInstance().getActiveWeaponDef();
     const baseDmg = weaponDef.damage || 1;
     const atkMult = hitbox.damageMultiplier ?? (hitbox.isWeaponArt ? 2.8 : hitbox.isHeavy ? 2.2 : 1.0);
@@ -3477,8 +3497,7 @@ export class GameScene extends Phaser.Scene {
 
     // 4. V1.4 - P6 & V15-46: Tác động lên Kẻ Nuốt Tiếng Chuông (Mire Warden Boss)
     if (this.isBossFightActive && this.mireWardenBoss && this.mireWardenBoss.active) {
-      const distToBoss = Math.hypot(this.mireWardenBoss.x - hitbox.x, this.mireWardenBoss.y - hitbox.y);
-      if (distToBoss <= hitbox.radius + 48) {
+      if (this.attackReachesBoss(hitbox, this.mireWardenBoss)) {
         this.createHitSpark(hitbox.x, hitbox.y);
         this.audioManager.playInteract();
 
@@ -3552,8 +3571,7 @@ export class GameScene extends Phaser.Scene {
     if (this.wildlifeSystem) {
       const behemoth = this.wildlifeSystem.getShadowBehemoth();
       if (behemoth && behemoth.active && !behemoth.isDefeated && behemoth.bossState !== 'death') {
-        const distToBoss = Math.hypot(behemoth.x - hitbox.x, behemoth.y - hitbox.y);
-        if (distToBoss <= hitbox.radius + 45) {
+        if (this.attackReachesBoss(hitbox, behemoth)) {
           this.createHitSpark(hitbox.x, hitbox.y);
           const dmg = scaledDmg;
           didHitAny = true;
@@ -3637,8 +3655,7 @@ export class GameScene extends Phaser.Scene {
     if (this.wildlifeSystem) {
       const hoodedBoss = this.wildlifeSystem.getHoodedKnight();
       if (hoodedBoss && hoodedBoss.active && !hoodedBoss.isDefeated && hoodedBoss.bossState !== 'death') {
-        const distToBoss = Math.hypot(hoodedBoss.x - hitbox.x, hoodedBoss.y - hitbox.y);
-        if (distToBoss <= hitbox.radius + 48) {
+        if (this.attackReachesBoss(hitbox, hoodedBoss)) {
           this.createHitSpark(hitbox.x, hitbox.y);
           const dmg = scaledDmg;
           didHitAny = true;
@@ -8092,16 +8109,16 @@ export class GameScene extends Phaser.Scene {
     if (this.uiScene) {
       this.uiScene.updateBossSealBar(finalProgress, 3);
     }
-    this.finishMireWardenDefeat();
+    if (finalProgress >= this.mireWardenBoss.maxSealProgress) {
+      this.finishMireWardenDefeat();
+    }
   }
 
   /**
    * Kết thúc nghi thức phong ấn và trao phần thưởng di vật cốt truyện
    */
   public finishMireWardenDefeat(): void {
-    if (this.mireWardenBoss) {
-      this.mireWardenBoss.defeat();
-    }
+    if (!this.isBossFightActive || !BossEncounterSystem.getInstance().completeEncounter()) return;
     this.isBossFightActive = false;
     this.audioManager.setBossAwakeningState(false);
     this.audioManager.setHeartbeatActive(false);
@@ -8121,16 +8138,6 @@ export class GameScene extends Phaser.Scene {
 
     this.audioManager.playBronzeBellToll();
     this.cameraSystem.flash(1500, 255, 240, 200);
-
-    // Trao phần thưởng di vật cốt truyện duy nhất (chống cấp lặp relic_heart_of_roots và không kích hoạt clapper_collected sớm trước khi nhặt tại bệ thờ)
-    if (!this.playerState.hasFlag('boss_mire_warden_defeated') && this.playerState.getItemCount('relic_heart_of_roots') === 0) {
-      this.playerState.addItem('relic_heart_of_roots', 1);
-    }
-    this.playerState.setFlag('boss_mire_warden_defeated');
-    this.playerState.setFlag('root_seal_restored');
-    this.playerState.setFlag('title_purifier_of_mist');
-    this.playerState.unlockLore('lore_mire_warden_memory');
-    BossEncounterSystem.getInstance().completeEncounter();
 
     // Lưu checkpoint an toàn vĩnh viễn
     SaveManager.saveGame('CHIẾN THẮNG MIẾU CHUÔNG — PHONG ẤN HOÀN TẤT', 'broken_bell_shrine', 4500, 260);

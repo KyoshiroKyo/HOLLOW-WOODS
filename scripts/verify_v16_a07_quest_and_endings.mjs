@@ -51,8 +51,8 @@ assert(
   'BossEncounterSystem: guard chống cấp lặp relic_heart_of_roots'
 );
 assert(
-  gameSceneSrc.includes("if (!this.playerState.hasFlag('boss_mire_warden_defeated') && this.playerState.getItemCount('relic_heart_of_roots') === 0)"),
-  'GameScene: guard chống cấp lặp relic_heart_of_roots khi hạ Mire Warden'
+  gameSceneSrc.includes('if (!this.isBossFightActive || !BossEncounterSystem.getInstance().completeEncounter()) return;'),
+  'GameScene: dùng một cổng hoàn tất và trao thưởng từ BossEncounterSystem'
 );
 assert(
   gameSceneSrc.includes("else if (!this.playerState.hasFlag('talked_to_finn_rumors')) {\n                dKey = 'finn_rumors';") &&

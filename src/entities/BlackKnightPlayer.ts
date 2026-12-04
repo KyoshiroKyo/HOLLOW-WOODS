@@ -2299,7 +2299,7 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
   /**
    * Xử lý phản đòn thành công khi đỡ trúng đòn cận chiến của quái
    */
-  public handleParrySuccess(): void {
+  public handleParrySuccess(source?: Phaser.GameObjects.GameObject): void {
     if (!this._isParrying) return;
     this.clearDefenseTimer();
     this._isParrying = false;
@@ -2311,7 +2311,7 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     this.scene.time.delayedCall(BALANCE_CONFIG.combat.parry.iFrameAfterSuccessMs, () => {
       if (this.active && !this._isRolling) this._isInvulnerable = false;
     });
-    this.emit('parry_success', { x: this.x, y: this.y, facing: this.facing });
+    this.emit('parry_success', { x: this.x, y: this.y, facing: this.facing, source });
     if (!this.playDefenseClip('parry_success')) this.playIdleAnim();
   }
 
@@ -2432,14 +2432,14 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     }
   }
 
-  public playHurt(knockbackVx?: number, knockbackVy?: number): boolean {
+  public playHurt(knockbackVx?: number, knockbackVy?: number, source?: Phaser.GameObjects.GameObject): boolean {
     const dev = DeveloperModeManager.getInstance();
     if (dev.isEnabled && dev.isGodMode) return false;
     if (this._isDead) return false;
     if (this._isInvulnerable || this._isRolling) return false; // V152-05: i-frame Roll né 100% sát thương
     if (this._isParrying) {
       // V152-05: Đỡ đòn phản công thành công
-      this.handleParrySuccess();
+      this.handleParrySuccess(source);
       return false;
     }
 

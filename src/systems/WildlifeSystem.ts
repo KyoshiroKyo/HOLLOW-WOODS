@@ -31,6 +31,7 @@ export class WildlifeSystem {
   private shadowCrows: ShadowCrowEntity[] = [];
   private shadowEyes: ShadowEyesEntity[] = [];
   private shadowBehemoth: ShadowBehemothBoss | null = null;
+  private spawnedShadowBehemothThisVisit = false;
   private fallenKnights: FallenKnightEntity[] = [];
   private dreadHorsemen: DreadHorsemanEntity[] = [];
   private hoodedKnight: HoodedKnightBoss | null = null;
@@ -436,10 +437,11 @@ export class WildlifeSystem {
     }
 
     // 3. Trùm Bóng Tối Khổng Lồ (Shadow Behemoth Boss)
-    if (!isSafeZone && !this.shadowBehemoth) {
+    if (!isSafeZone && !this.spawnedShadowBehemothThisVisit) {
       const bossSpot = WildlifeSystem.SHADOW_BEHEMOTH_HABITATS[this.currentZoneId];
       if (bossSpot) {
         this.shadowBehemoth = new ShadowBehemothBoss(this.scene, bossSpot.x, bossSpot.y);
+        this.spawnedShadowBehemothThisVisit = true;
         this.shadowBehemothOrigins.set(this.shadowBehemoth, { zone: this.currentZoneId, authored: bossSpot });
       }
     }
@@ -757,6 +759,7 @@ export class WildlifeSystem {
   }
 
   public clearEntities(): void {
+    this.spawnedShadowBehemothThisVisit = false;
     for (const ent of this.entities) {
       ent.destroy();
     }
