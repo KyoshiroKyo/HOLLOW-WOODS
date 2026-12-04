@@ -4,6 +4,7 @@ import { ZoneData, ZoneId, InteractableSpec, TransitionZone, Point2D } from '../
 import { PlayerState } from '../state/PlayerState';
 import { ZoneConnectionRegistry } from './ZoneConnectionRegistry';
 import { WorldGatingSystem } from './WorldGatingSystem';
+import { TiledWorldMap } from './TiledWorldMap';
 import { CampSystem } from '../systems/CampSystem';
 import {
   TILE_FOREST_GRASS,
@@ -109,6 +110,7 @@ export class WorldBuilder {
   private scene: Phaser.Scene;
   private zones: Map<ZoneId, ZoneData> = new Map();
   private sortedZonesByArea: ZoneData[] = [];
+  private tiledMaps = new Map<ZoneId, TiledWorldMap>();
   private cullableObjects: CullableObject[] = [];
   private activeZoneId: ZoneId = 'fog_crossing';
   private campfireUpdateHandler?: (data: { level: number; fuel: number }) => void;
@@ -224,6 +226,8 @@ export class WorldBuilder {
     // V152-07 (#13): Thiết lập collider, interactables, transitions cho TẤT CẢ phân khu ngay tức thì
     // để SafeSpawnResolver, WorldGatingSystem và logic chuyển vùng luôn sẵn sàng 100%
     for (const zone of this.zones.values()) {
+      const map = TiledWorldMap.read(this.scene, zone.id, this.getTerrainBounds(zone));
+      if (map?.prepareGround(this.scene)) this.tiledMaps.set(zone.id, map);
       this.setupZoneColliders(zone);
       this.setupZoneInteractables(zone);
       this.setupZoneTransitions(zone);
@@ -318,11 +322,24 @@ export class WorldBuilder {
   /**
    * Dựng bề mặt đất, thảm cỏ, đường mòn và cảnh quan chi tiết cho từng phân khu bằng TileSprite.
    */
-  private renderZoneTerrain(zone: ZoneData): void {
-    const { bounds, id } = zone;
+  private getTerrainBounds(zone: ZoneData): ZoneData['bounds'] {
+    // The village keeps its gameplay bounds. At the south seam the farm and woods
+    // own the ground from their shared northern edge.
+    if (zone.id !== 'bellhollow') return zone.bounds;
+    const farm = this.zones.get('sanctuary_farm')?.bounds;
+    const woods = this.zones.get('outer_woods')?.bounds;
+    if (!farm || !woods || farm.y !== woods.y) return zone.bounds;
+    return { ...zone.bounds, height: Phaser.Math.Clamp(farm.y - zone.bounds.y, 0, zone.bounds.height) };
+  }
 
-    // 1. Nền mặt đất cơ bản cho từng phân khu
-    if (id === 'fog_crossing') {
+  private renderZoneTerrain(zone: ZoneData): void {
+    const { id } = zone;
+    const bounds = this.getTerrainBounds(zone);
+    const map = this.tiledMaps.get(id);
+
+    if (map) {
+      map.renderGround(this.scene);
+    } else if (id === 'fog_crossing') {
       this.renderFogCrossingTerrain(bounds);
     } else if (id === 'bellhollow') {
       this.renderBellhollowTerrain(bounds);
@@ -364,9 +381,7 @@ export class WorldBuilder {
   private renderFogCrossingTerrain(bounds: { x: number; y: number; width: number; height: number }): void {
     const texKey = 'fog_crossing_ground_baked_v12';
     if (!this.scene.textures.exists(texKey)) {
-      // C4-134-01: Mở rộng Canvas với overlapPadding = 44px (x: 0..524) để chờm chồng lên ranh giới Bellhollow (x: 480), xóa sạch 100% khe hở 1px
-      const overlapPadding = 44;
-      const totalWidth = bounds.width + overlapPadding;
+      const totalWidth = bounds.width;
       const canvasTex = this.scene.textures.createCanvas(texKey, totalWidth, bounds.height);
       if (canvasTex) {
         const ctx = canvasTex.getContext();
@@ -553,8 +568,7 @@ export class WorldBuilder {
     if (!this.scene.textures.exists(texKey)) {
       const W = 480;
       const H = 680;
-      const overlapPadding = 32;
-      const totalW = W + overlapPadding; // 512px
+      const totalW = W;
       const canvasTex = this.scene.textures.createCanvas(texKey, totalW, H);
       if (canvasTex) {
         const ctx = canvasTex.getContext();
@@ -5130,10 +5144,16 @@ export class WorldBuilder {
       return;
     }
 
-    for (const spec of zone.colliders) {
-      if (spec.type === 'boundary' || (spec.type as string) === 'hazard') {
-        const wall = this.createStaticBoxCollider(spec.x, spec.y, spec.width, spec.height, spec.id);
-        wall.setVisible(false);
+    const map = this.tiledMaps.get(zone.id);
+    if (map) {
+      for (const spec of map.collisions) {
+        this.createStaticBoxCollider(spec.x, spec.y, spec.width, spec.height, spec.name).setVisible(false);
+      }
+    } else {
+      for (const spec of zone.colliders) {
+        if (spec.type === 'boundary' || (spec.type as string) === 'hazard') {
+          this.createStaticBoxCollider(spec.x, spec.y, spec.width, spec.height, spec.id).setVisible(false);
+        }
       }
     }
 

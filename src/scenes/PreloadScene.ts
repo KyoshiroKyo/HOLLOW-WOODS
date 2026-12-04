@@ -5,6 +5,7 @@
  */
 
 import * as Phaser from 'phaser';
+import { preloadTiledWorldMaps } from '../world/TiledWorldMap';
 import { 
   SCENE_PRELOAD, 
   SCENE_MAIN_MENU, 
@@ -157,6 +158,7 @@ export class PreloadScene extends Phaser.Scene {
   }
 
   public preload(): void {
+    preloadTiledWorldMaps(this);
     const hostedLoading = this.registry.get('hostedLoading') === true;
     this.cameras.main.setVisible(!hostedLoading);
     // C4-13-11: Tạo texture trong suốt 1x1 sớm nhất có thể chống ô vuông lỗi texture
