@@ -372,6 +372,7 @@ export class WorldBuilder {
     }
 
     // 3. Dựng các chi tiết kiến trúc đặc thù
+    if (id === 'outer_woods') this.renderOuterWoodsBrook(bounds);
     this.renderDecorations(zone);
   }
 
@@ -1743,7 +1744,9 @@ export class WorldBuilder {
     const groundImg = this.scene.add.image(bounds.x, bounds.y, texKey);
     groundImg.setOrigin(0, 0);
     groundImg.setDepth(DEPTH_GROUND_BASE);
+  }
 
+  private renderOuterWoodsBrook(bounds: ZoneData['bounds']): void {
     // M4: Tạo lớp ánh nước suối chuyển động nhẹ nhàng (2 pixel frames luân phiên, ZERO per-frame draw)
     const shimmerAKey = 'ow_brook_shimmer_a_v1';
     const shimmerBKey = 'ow_brook_shimmer_b_v1';
