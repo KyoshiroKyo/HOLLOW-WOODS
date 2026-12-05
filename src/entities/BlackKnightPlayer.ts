@@ -34,6 +34,8 @@ import { EquipmentSystem } from '../systems/EquipmentSystem';
 import { FacingDirection, PlayerStats, type WeaponDef } from '../types';
 import { AudioManager } from '../audio/AudioManager';
 
+type LocomotionGait = 'idle' | 'walk' | 'run';
+
 export type OneShotAction =
   | 'interact'
   | 'lantern'
@@ -97,9 +99,9 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
   };
   private lastPostPhysicsX: number = Number.NaN;
   private lastPostPhysicsY: number = Number.NaN;
-  private hasMovementIntentThisFrame: boolean = false;
-  private stationaryBlockedFrames: number = 0;
-  private cornerAssistNudgedThisFrame: boolean = false;
+  private nextPhysicsGait: LocomotionGait = 'idle';
+  private steppedGait: LocomotionGait | null = null;
+  private steppedFacing: FacingDirection = 'down';
   private static readonly SHIFT_WATCHDOG_TIMEOUT_MS = 600;
   private static readonly BLOCKED_MOVEMENT_GUARDRAIL_MS = 250;
 
@@ -265,7 +267,8 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     this.footShadowGfx.fillStyle(0x000000, 0.28);
     this.footShadowGfx.fillEllipse(0, 0, 18, 6);
     this.syncFootShadow();
-    scene.events.on(Phaser.Scenes.Events.POST_UPDATE, this.syncFootShadow, this);
+    scene.physics.world.on(Phaser.Physics.Arcade.Events.WORLD_STEP, this.captureSteppedLocomotion, this);
+    scene.events.on(Phaser.Scenes.Events.POST_UPDATE, this.syncAfterPhysics, this);
 
     // Khởi tạo lớp đồ họa đèn lồng trực quan gắn trên nhân vật (cached texture -> zero per-frame clear/fillCircle)
     const lanternTexKey = 'hw_lantern_aura_soft_v1';
@@ -852,6 +855,8 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     this.lastModifierShift = false;
     this.blockedMovementStartTime = 0;
     this.stats.isSprinting = false;
+    this.nextPhysicsGait = 'idle';
+    this.steppedGait = null;
     this.activePhysicalCodes.clear();
     this.movementHolds.clear();
     this.physicalKeyHeldForOneShot.clear();
@@ -925,8 +930,8 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     }
     this.stats.isSprinting = false;
     this._wasMoving = false;
-    this.hasMovementIntentThisFrame = false;
-    this.stationaryBlockedFrames = 0;
+    this.nextPhysicsGait = 'idle';
+    this.steppedGait = null;
     this.lastPostPhysicsX = this.x;
     this.lastPostPhysicsY = this.y;
     if (!this.isActionLocked() || (this.anims.currentAnim?.key && /_(walk|run)_/.test(this.anims.currentAnim.key))) {
@@ -1227,6 +1232,7 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
 
   public update(time: number, delta: number): void {
     super.update(time, delta);
+    this.nextPhysicsGait = 'idle';
     if (this.attackCombo) {
       this.attackCombo.remainingMs -= delta;
       if (this.attackCombo.remainingMs <= 0) this.attackCombo = undefined;
@@ -1351,7 +1357,6 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     if (!this.isActionLocked()) {
       this.handleMovement();
     } else {
-      this.hasMovementIntentThisFrame = false;
       this.stats.isSprinting = false;
       if (!this._isRolling) this.setVelocity(0, 0);
     }
@@ -1381,54 +1386,39 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
 
   }
 
-  private syncFootShadow(): void {
-    // Arcade applies movement to the sprite in the scene's post-update.
+  private captureSteppedLocomotion(): void {
+    // Arcade steps before GameScene.update selects the next velocity and gait.
+    this.steppedGait = this.nextPhysicsGait;
+    this.steppedFacing = this.facing;
+  }
+
+  private syncAfterPhysics(): void {
     const actualDx = Number.isFinite(this.lastPostPhysicsX) ? (this.x - this.lastPostPhysicsX) : 0;
     const actualDy = Number.isFinite(this.lastPostPhysicsY) ? (this.y - this.lastPostPhysicsY) : 0;
     this.lastPostPhysicsX = this.x;
     this.lastPostPhysicsY = this.y;
 
-    const body = this.body as Phaser.Physics.Arcade.Body | undefined;
+    const steppedGait = this.steppedGait;
+    this.steppedGait = null;
     if (
-      body &&
+      this.body &&
       this.active &&
-      !this._isDead &&
       !this.stats.isHiding &&
       !this.isActionLocked() &&
-      !this._isRolling &&
-      this.anims
+      !this.isCinematicInputBlocked()
     ) {
       const actualDisp = Math.hypot(actualDx, actualDy);
-      const bodySpeed = Math.hypot(body.velocity.x, body.velocity.y);
-      const currKey = this.anims.currentAnim?.key || '';
-      const isLocomotionAnim = /_(walk|run)_/.test(currKey);
-      const isIdleAnim = /_idle_/.test(currKey);
-
-      if (isLocomotionAnim) {
-        if (bodySpeed < 1) {
-          this.forceIdleSync();
-        } else if (actualDisp < 0.15 && !this.cornerAssistNudgedThisFrame) {
-          this.stationaryBlockedFrames++;
-          if (this.stationaryBlockedFrames >= 2 && this.blockedMovementStartTime > 0 &&
-              performance.now() - this.blockedMovementStartTime > BlackKnightPlayer.BLOCKED_MOVEMENT_GUARDRAIL_MS) {
-            body.setVelocity(0, 0);
-            this.stats.isSprinting = false;
-            this.playLocomotion('idle');
-          }
-        } else {
-          this.stationaryBlockedFrames = 0;
-        }
-      } else if (isIdleAnim) {
-        if (this.hasMovementIntentThisFrame && actualDisp >= 0.45 && actualDisp < 28 && !this.isCinematicInputBlocked()) {
-          this.stationaryBlockedFrames = 0;
-          this.playLocomotion(this.stats.isSprinting ? 'run' : 'walk');
-        } else if (bodySpeed > 0.5 && actualDisp < 0.15 && !this.cornerAssistNudgedThisFrame && this.blockedMovementStartTime > 0) {
-          body.setVelocity(0, 0);
-        }
+      if ((steppedGait === 'walk' || steppedGait === 'run') && actualDisp >= 0.15 && actualDisp < 28) {
+        this.playLocomotion(steppedGait, this.steppedFacing);
+      } else if (steppedGait !== null || this.nextPhysicsGait === 'idle') {
+        // A render frame without an Arcade step keeps the current gait until physics catches up.
+        this.playIdleAnim();
       }
     }
-    this.cornerAssistNudgedThisFrame = false;
+    this.syncFootShadow();
+  }
 
+  private syncFootShadow(): void {
     if (this.footShadowGfx) {
       this.footShadowGfx.setPosition(this.x, this.y);
       const targetShadowDepth = this.depth - 1;
@@ -1573,8 +1563,6 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     // Ngưỡng Bất An (25 đến 40/100): Tốc độ di chuyển bình thường (100%)
     const currentSpeed = baseSpeed * speedMultiplier * (dev.isEnabled ? dev.speedMultiplier : 1);
 
-    this.hasMovementIntentThisFrame = isMoving;
-
     // Chuẩn hóa vector di chuyển (tránh đi chéo chạy nhanh hơn và chống vọt lố vào vật cản)
     if (dev.isEnabled) body.checkCollision.none = dev.isNoclip;
     if (isMoving && !isBlockedLongEnough) {
@@ -1599,7 +1587,7 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
       body.setVelocity(0, 0);
     }
     this.updateFacingDirection(moveX, moveY);
-    this.playLocomotion(!isMoving || isBlockedLongEnough ? 'idle' : canSprint ? 'run' : 'walk');
+    this.nextPhysicsGait = !isMoving || isBlockedLongEnough ? 'idle' : canSprint ? 'run' : 'walk';
   }
 
   /**
@@ -1699,22 +1687,14 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
   }
 
   /**
-   * Đồng bộ Idle, Walk và Run theo quyết định di chuyển của frame hiện tại.
+   * Hiển thị Walk hoặc Run theo bước mà vật lý vừa xử lý.
    * Chọn clip theo đúng tư thế vũ khí và hướng trong atlas Meliodas.
    * Giữ pha bước khi đổi tốc độ hoặc hướng giữa các clip di chuyển,
    * kể cả khi hai clip có số frame khác nhau.
    */
-  private playLocomotion(gait: 'idle' | 'walk' | 'run'): void {
-    const body = this.body as Phaser.Physics.Arcade.Body | undefined;
-    const bodySpeedSq = body ? (body.velocity.x * body.velocity.x + body.velocity.y * body.velocity.y) : 0;
-    if (gait === 'idle' || bodySpeedSq < 4) {
-      this.playIdleAnim();
-      return;
-    }
-    if (this.isActionLocked()) return;
-
+  private playLocomotion(gait: 'walk' | 'run', facing: FacingDirection): void {
     const action = this._isWeaponDrawn ? gait : `unarmed_${gait}`;
-    const targetKey = 'wayfarer_' + action + '_' + this.facing;
+    const targetKey = 'wayfarer_' + action + '_' + facing;
 
     const state = this.anims;
     if (state.currentAnim?.key === targetKey && state.isPlaying) {
@@ -1914,14 +1894,12 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     if (nudgeX !== 0 && Math.abs(pBody.velocity.x) < 1) {
       this.x += nudgeX;
       pBody.x += nudgeX;
-      this.cornerAssistNudgedThisFrame = true;
       this.blockedMovementStartTime = 0;
       this.latchedBlockedDir = { left: false, right: false, up: false, down: false };
     }
     if (nudgeY !== 0 && Math.abs(pBody.velocity.y) < 1) {
       this.y += nudgeY;
       pBody.y += nudgeY;
-      this.cornerAssistNudgedThisFrame = true;
       this.blockedMovementStartTime = 0;
       this.latchedBlockedDir = { left: false, right: false, up: false, down: false };
     }
@@ -2752,7 +2730,8 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
   public destroy(fromScene?: boolean): void {
     this.cancelAttackAnimation?.();
     this.clearDefenseTimer();
-    this.scene?.events.off(Phaser.Scenes.Events.POST_UPDATE, this.syncFootShadow, this);
+    this.scene?.physics?.world?.off(Phaser.Physics.Arcade.Events.WORLD_STEP, this.captureSteppedLocomotion, this);
+    this.scene?.events.off(Phaser.Scenes.Events.POST_UPDATE, this.syncAfterPhysics, this);
     if (this.scene && this.scene.input) {
       this.scene.input.off('pointerdown', this.boundPointerDown);
     }

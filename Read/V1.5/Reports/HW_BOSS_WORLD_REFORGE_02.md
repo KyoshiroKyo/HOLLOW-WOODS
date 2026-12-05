@@ -66,3 +66,9 @@ Lượt Mordric sau thay đổi ghi nhận kết trận một lần, nhận mộ
 - Hai hộ vệ Mordric dùng sheet và khóa clip riêng trong bản mặc định. Sheet lấy từ bản thử nhận diện R1 với asset sẵn có. Sir Vaelen dùng sheet và chân dung riêng. Hạ cả hai hộ vệ để lại boss ở 300 HP và chưa cấp huy hiệu. Trận Mordric hoàn chỉnh kết thúc với một huy hiệu, tiếp tục trò chơi và quay lại Rừng Sâu không hồi sinh boss.
 - Deep Forest chuyển trang trí nằm sát mặt đất vào lớp `Ground Details` trong Tiled. Lớp này được vẽ vào nền tĩnh một lần. Đường đến vòng nghi lễ đổi từ sân đá rộng sang lối đá mòn liền mạch, giữ các cột và dấu nghi lễ. Lượt đo tương đương ghi nhận 856 → 835 đối tượng đăng ký culling. Đã đi qua ranh giới Deep Forest và Whispering Clearing bằng phím di chuyển.
 - Build, dữ liệu 15/15, quest và ending 23/23, P2Game 23/23 và Save Schema 3 đạt. Kiểm tra bản Windows qua launcher cục bộ gồm New Game, di chuyển, tài nguyên hộ vệ, checksum sheet Mordric và Binary Motion preview. Lượt này chơi lại Mordric theo phạm vi phản hồi Owner.
+
+## Owner R3
+
+Ảnh Owner khớp nhất với `armed_idle_left_1` của atlas `meliodas_locomotion`. Trên R2, bản ghi từng khung hình bắt được tám lần dùng Idle khi thân nhân vật vẫn dịch chuyển trong kịch bản thử. Chuyển Walk/Run cũng đi trước bước vật lý khi đổi Shift. Arcade Physics dùng lệnh vận tốc từ lượt trước, trong khi player đã chuyển clip theo lệnh kế tiếp.
+
+R3 ghi nhận gait và hướng lúc Arcade hoàn thành bước, rồi chọn clip theo chuyển động đã áp dụng lên sprite. Kiểm tra WASD, phím mũi tên, rút và cất kiếm, đổi tay Shift, góc vật cản và đường từ Deep Forest đến Whispering Clearing. Tại 773 khung hình kiểm tra không ghi nhận Idle khi đang dịch chuyển, Run khi đi bộ hoặc sai nhịp lúc đổi Shift. Sheet sprite giữ nguyên theo ảnh đối chiếu.
