@@ -53,3 +53,9 @@ Preview độc lập đọc alpha của từng frame Behemoth và tạo ký tự
 | Silhouette | 59.95 | 0.157 ms | 0.30 ms | 8.38 MB | 1 |
 
 Các phép đo cùng máy Chrome headless có quay video. Heap gồm code trang và phép đo. Cả ba bắt đầu khoảng 5.6 MB. Số liệu mô tả preview độc lập, chưa đo trong gameplay production.
+
+## Lượt xác minh tiếp tục
+
+Quét 60 frame thực sự được đăng ký cho Mordric. Idle 4–7 đều sạch mảnh trắng dưới chân. Giữ các pixel báo chiêu đã đối chiếu với bản powerup gốc của họa sĩ. Sửa thêm frame tấn công 35–38 để giữ đủ mũi kiếm và bỏ năm pixel rời của 36–38. Kích thước ô, chuỗi idle, tốc độ, collider và điều kiện kết trận giữ nguyên.
+
+Lượt Mordric sau thay đổi ghi nhận kết trận một lần, nhận một huy hiệu, hoàn tất Continue và quay lại Deep Forest. Vaelen giữ nguyên sheet và portrait khi bật hoặc tắt preview hộ vệ. Cả hai hộ vệ dùng sheet preview riêng khi bật; mỗi hộ vệ giữ 100 HP. Bản mặc định chờ Owner duyệt artwork thay thế.

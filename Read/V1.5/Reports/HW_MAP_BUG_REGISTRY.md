@@ -54,3 +54,5 @@ Bằng chứng và giới hạn kiểm thử được tổng hợp trong HW_PHAS
 | BOSS-VIS-02 | Warden lật quanh thân. Behemoth có bóng neo chân và các clip báo đòn, đập và thu đòn riêng. Đã loại các chấm sáng rời ở hàng 67 khi Behemoth còn sống. | Video gameplay ba boss và contact sheet. |
 | BOSS-HUD-01 | HP người chơi và HP boss dùng giá trị số chung với thanh. Warden tách HP khỏi phong ấn, đồng hồ và thông báo. | Ảnh HUD khi vỡ khiên và video giao chiến. Ảnh Owner chưa có trong attachment để chốt biểu tượng cụ thể. |
 | BOSS-ART-01 | Sir Vaelen được chọn bằng ID. Fallen Knight dùng chung hình giáp Vaelen qua hai sheet khác nhau. | Preview tạm dùng frame Blind Huntress. Tình trạng artwork thay thế production là NEED_ARTWORK. |
+
+BOSS-VIS-01 đã quét toàn bộ 60 frame runtime của Mordric. Trong lượt tiếp tục, frame tấn công 35–38 được sửa để giữ mũi kiếm và bỏ phần thừa tại 36–38. Clip powerup giữ tín hiệu hình ảnh từ asset nguồn.
