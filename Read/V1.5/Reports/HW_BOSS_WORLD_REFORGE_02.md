@@ -98,3 +98,9 @@ R3 ghi nhận gait và hướng lúc Arcade hoàn thành bước, rồi chọn c
 - R6 hủy và tạo lại quái khi bước qua ranh giới giữa Silent Mire và Ancient Rune Puzzle. R7 chia sẻ vòng đời của Behemoth và quái đêm trên hai phân khu này. Lượt đi bằng phím hai chiều giữ đúng đối tượng và 138 HP của Behemoth, đồng thời Sói Xương còn hiện diện.
 - Hai lính gác áo bạc 70 HP ở Rừng Sâu dùng atlas Loreon. Cả hai phải bị hạ trước khi Mordric và hai hộ vệ xuất hiện. Đã kiểm tra mốc 0, 1 và 2 lính bị hạ. Giữ tuyến Ba Cột Đá và Phong Ấn Rễ Cổ tới Miếu Chuông. Asset từ [Loreon Knight của sanctumpixel](https://sanctumpixel.itch.io/loreon-knight-character). Đã kiểm kê `Assets.zip`, chưa xác minh được nguồn và giấy phép để đưa gói này vào bản bàn giao.
 - The Listener dùng tiếng thì thầm sẵn có và hiệu ứng tan trong 520 ms khi rút lui. Ban ngày gặp trực diện trừ 24 Tinh Thần, chạm sát trừ 28 Tinh Thần và 8 HP. Va chạm tắt khi bắt đầu tan, còn truy đuổi ban đêm giữ nguyên hành vi. Kịch bản thử xác nhận tan và trở lại ở đêm.
+
+## Owner R8
+
+- Ảnh Owner khớp với frame `armed_idle_left_4` trong atlas runtime `meliodas_locomotion`. Lượt chơi trước sửa phát cả sáu frame đứng cầm kiếm hướng trái từ sheet K1. Đây là chuỗi xuất hiện sau khi nhả phím khi đang nhìn trái.
+- Thay sáu ô 64 × 64 bằng bản lật ngang của sáu frame đứng cầm kiếm hướng phải từ sheet K2 trong cùng atlas. Giữ frame key, timing, điểm đặt chân, bóng, clip đi và clip chạy. Kiểm tra RGBA xác nhận 138 ô còn lại giữ nguyên.
+- Lượt chơi bằng phím ở Ngã Tư Sương Mù kiểm tra đi phải, đi trái, giữ Shift để chạy trái, nhả Shift để đi và dừng. Trình duyệt phát đủ sáu frame đứng mới theo đúng atlas. Không ghi nhận frame đứng trong các chặng đang di chuyển.
