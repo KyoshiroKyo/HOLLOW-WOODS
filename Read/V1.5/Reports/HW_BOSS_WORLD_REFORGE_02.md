@@ -85,3 +85,9 @@ R3 ghi nhận gait và hướng lúc Arcade hoàn thành bước, rồi chọn c
 - R4 tạo lại Fallen Knight và Dread Horseman ngay khi cá thể cuối cùng biến mất khỏi danh sách đang chạy. R5 ghi lần bị hạ theo phân khu, loại quái và tọa độ sinh cảnh gốc. Các cờ đi theo Save Schema 3. Quái còn sống tiếp tục xuất hiện đúng sinh cảnh và giờ. Save cũ không có dữ liệu về lần hạ quái thường trước R5.
 - Fallen Knight dùng bộ hiệp sĩ của Maxime Nourry. Chuỗi chết trích từ `knight_death2_sheet.png` và giữ tám frame chết, tan rã. Ảo ảnh tiếp tục thể hiện cùng nhân vật Fallen Knight. Hộ vệ dùng bộ Knight Hero của Jahnu. Hai nguồn lấy từ `HOLLOW_WOODS_EXPORT/Pixel_Art/Characters/Knights`. Runtime mỗi loại dùng sheet 512 × 384 với ô 64 × 64. Dread Horseman dùng bộ PixelHorse V1.0 đã tích hợp. Vaelen và Mordric dùng sheet riêng.
 - Kiểm tra hồi sinh trong cùng vùng, khi quay lại vùng, qua chu kỳ ngày đêm và tải Continue. Fallen Knight, Dread Horseman, Sói Xương, Quạ Bóng Tối, Bóng Mắt, hai hộ vệ và Shadow Behemoth đều giữ trạng thái đã hạ theo lượt thử. Hạ cả hai hộ vệ vẫn để Mordric đạt 1.000 HP. Shadow Behemoth cấp một Tinh Chất Bóng Tối và không trở lại ở Silent Mire.
+
+## Owner R6
+
+- Ảnh Owner khớp nhất với `armed_idle_left_2` trong atlas `meliodas_locomotion`. Trong bài tái hiện R5, khi tháo vật cản trong lúc giữ A, tọa độ X vẫn đứng tại 335. Đi chéo dọc tường theo chiều dọc phát clip đi sang trái.
+- R6 tiếp tục gửi vận tốc cho Arcade để giải phóng hướng khi vật cản thôi chặn. Khi trượt chéo, giữ một thành phần vận tốc nhỏ hướng vào vật cản để kiểm tra tiếp xúc và chuẩn hóa toàn bộ vector. Chuyển động thực tế quyết định clip đứng, đi, chạy và hướng hiển thị. Trượt góc cập nhật thân vật lý một lần rồi Arcade chuyển độ dịch sang sprite.
+- Đã kiểm tra nút giữ qua vật cản thay đổi, hướng trượt, nhả phím, đổi tay Shift, rút/cất kiếm, tải Continue và đường đi từ Rừng Sâu sang Khoảng Trống Thì Thầm. Kịch bản Continue đo 86 px/giây khi đi bộ và 142 px/giây khi chạy.

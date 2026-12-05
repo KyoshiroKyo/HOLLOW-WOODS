@@ -93,17 +93,14 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
   public isPhysicalShiftHeld: boolean = false;
   public shiftExpiresAt: number = 0;
   public lastModifierShift: boolean = false;
-  private blockedMovementStartTime: number = 0;
-  private latchedBlockedDir: { left: boolean; right: boolean; up: boolean; down: boolean } = {
-    left: false, right: false, up: false, down: false
-  };
   private lastPostPhysicsX: number = Number.NaN;
   private lastPostPhysicsY: number = Number.NaN;
+  private hasResolvedMovement = false;
   private nextPhysicsGait: LocomotionGait = 'idle';
   private steppedGait: LocomotionGait | null = null;
   private steppedFacing: FacingDirection = 'down';
   private static readonly SHIFT_WATCHDOG_TIMEOUT_MS = 600;
-  private static readonly BLOCKED_MOVEMENT_GUARDRAIL_MS = 250;
+  private static readonly MIN_MOVEMENT_DELTA = 0.15;
 
   private readonly boundKeyDown = (e: KeyboardEvent) => this.handleDOMKeyDown(e);
   private readonly boundKeyUp = (e: KeyboardEvent) => this.handleDOMKeyUp(e);
@@ -853,7 +850,7 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     this.isPhysicalShiftHeld = false;
     this.shiftExpiresAt = 0;
     this.lastModifierShift = false;
-    this.blockedMovementStartTime = 0;
+    this.hasResolvedMovement = false;
     this.stats.isSprinting = false;
     this.nextPhysicsGait = 'idle';
     this.steppedGait = null;
@@ -930,6 +927,7 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     }
     this.stats.isSprinting = false;
     this._wasMoving = false;
+    this.hasResolvedMovement = false;
     this.nextPhysicsGait = 'idle';
     this.steppedGait = null;
     this.lastPostPhysicsX = this.x;
@@ -1388,8 +1386,13 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
 
   private captureSteppedLocomotion(): void {
     // Arcade steps before GameScene.update selects the next velocity and gait.
+    const body = this.body as Phaser.Physics.Arcade.Body | null;
+    if (!body?.enable) return;
     this.steppedGait = this.nextPhysicsGait;
     this.steppedFacing = this.facing;
+    this.hasResolvedMovement = Math.hypot(body.x - body.prevFrame.x, body.y - body.prevFrame.y) >=
+      BlackKnightPlayer.MIN_MOVEMENT_DELTA;
+    this.stats.isSprinting = this.steppedGait === 'run' && this.hasResolvedMovement;
   }
 
   private syncAfterPhysics(): void {
@@ -1408,10 +1411,16 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
       !this.isCinematicInputBlocked()
     ) {
       const actualDisp = Math.hypot(actualDx, actualDy);
-      if ((steppedGait === 'walk' || steppedGait === 'run') && actualDisp >= 0.15 && actualDisp < 28) {
-        this.playLocomotion(steppedGait, this.steppedFacing);
-      } else if (steppedGait !== null || this.nextPhysicsGait === 'idle') {
-        // A render frame without an Arcade step keeps the current gait until physics catches up.
+      if ((steppedGait === 'walk' || steppedGait === 'run') && this.hasResolvedMovement &&
+          actualDisp >= BlackKnightPlayer.MIN_MOVEMENT_DELTA && actualDisp < 28) {
+        // A wall can redirect a diagonal input into a step along one axis.
+        const absX = Math.abs(actualDx);
+        const absY = Math.abs(actualDy);
+        let facing = this.steppedFacing;
+        if (absX > 2 * absY) facing = actualDx < 0 ? 'left' : 'right';
+        else if (absY > 2 * absX) facing = actualDy < 0 ? 'up' : 'down';
+        this.playLocomotion(steppedGait, facing);
+      } else if (steppedGait !== null) {
         this.playIdleAnim();
       }
     }
@@ -1470,45 +1479,12 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     const nowPerf = performance.now();
     const shiftDown = this.isPhysicalShiftHeld;
 
-    // HW-BUG-26B: Collision Motion Guardrail
-    // Phát hiện va chạm vật cản theo hướng di chuyển (tránh trường hợp kẹt cản mà vẫn phát hoạt ảnh chạy dữ dội)
-    // Release latched wall lock once the player stops pressing into that direction or moves orthogonally past corners
-    if (moveX >= 0 || moveY !== 0) this.latchedBlockedDir.left = false;
-    if (moveX <= 0 || moveY !== 0) this.latchedBlockedDir.right = false;
-    if (moveY >= 0 || moveX !== 0) this.latchedBlockedDir.up = false;
-    if (moveY <= 0 || moveX !== 0) this.latchedBlockedDir.down = false;
-
     const body = this.body as Phaser.Physics.Arcade.Body;
-    const hitLeft = body.blocked.left || body.touching.left;
-    const hitRight = body.blocked.right || body.touching.right;
-    const hitUp = body.blocked.up || body.touching.up;
-    const hitDown = body.blocked.down || body.touching.down;
-
-    if (moveX < 0 && hitLeft) this.latchedBlockedDir.left = true;
-    if (moveX > 0 && hitRight) this.latchedBlockedDir.right = true;
-    if (moveY < 0 && hitUp) this.latchedBlockedDir.up = true;
-    if (moveY > 0 && hitDown) this.latchedBlockedDir.down = true;
-
-    const isBlockedX = (moveX < 0 && (hitLeft || this.latchedBlockedDir.left)) ||
-                       (moveX > 0 && (hitRight || this.latchedBlockedDir.right));
-    const isBlockedY = (moveY < 0 && (hitUp || this.latchedBlockedDir.up)) ||
-                       (moveY > 0 && (hitDown || this.latchedBlockedDir.down));
-
-    const isCompletelyBlocked = isMoving && (
-      (moveX !== 0 && isBlockedX && (moveY === 0 || isBlockedY)) ||
-      (moveY !== 0 && isBlockedY && (moveX === 0 || isBlockedX))
-    );
-
-    if (isCompletelyBlocked) {
-      if (this.blockedMovementStartTime === 0) {
-        this.blockedMovementStartTime = nowPerf;
-      }
-    } else {
-      this.blockedMovementStartTime = 0;
-    }
-
-    const isBlockedLongEnough = this.blockedMovementStartTime > 0 &&
-      (nowPerf - this.blockedMovementStartTime > BlackKnightPlayer.BLOCKED_MOVEMENT_GUARDRAIL_MS);
+    const isBlockedX = (moveX < 0 && (body.blocked.left || body.touching.left)) ||
+                       (moveX > 0 && (body.blocked.right || body.touching.right));
+    const isBlockedY = (moveY < 0 && (body.blocked.up || body.touching.up)) ||
+                       (moveY > 0 && (body.blocked.down || body.touching.down));
+    const isCompletelyBlocked = (moveX === 0 || isBlockedX) && (moveY === 0 || isBlockedY);
 
     const wantsToSprint = shiftDown && isMoving;
 
@@ -1531,8 +1507,7 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
       }
     }
 
-    const canSprint = wantsToSprint && !this._isStaminaExhausted && this.stats.stamina > 0 && !isBlockedLongEnough;
-    this.stats.isSprinting = canSprint;
+    const canSprint = wantsToSprint && !this._isStaminaExhausted && this.stats.stamina > 0 && !isCompletelyBlocked;
 
     // HW-STAB-34: Khi đang di chuyển liên tục, gia hạn hold timer cho các phím di chuyển phần cứng đã xác nhận
     if (isMoving) {
@@ -1563,31 +1538,29 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     // Ngưỡng Bất An (25 đến 40/100): Tốc độ di chuyển bình thường (100%)
     const currentSpeed = baseSpeed * speedMultiplier * (dev.isEnabled ? dev.speedMultiplier : 1);
 
-    // Chuẩn hóa vector di chuyển (tránh đi chéo chạy nhanh hơn và chống vọt lố vào vật cản)
+    // Keep sending movement into Arcade so a released world collider or NPC can unblock a held key.
+    let velocityX = moveX * currentSpeed;
+    let velocityY = moveY * currentSpeed;
+    let facingX = moveX;
+    let facingY = moveY;
     if (dev.isEnabled) body.checkCollision.none = dev.isNoclip;
-    if (isMoving && !isBlockedLongEnough) {
-      if (moveX !== 0 && moveY !== 0) {
-        // V15-03: Cơ chế Trượt Tiếp Tuyến (Tangent Corner Slide):
-        // Khi đi chéo mà 1 trục bị chặn bởi tường/vật cản vuông góc (blocked hoặc touching),
-        // tự động chuyển hướng và truyền 100% vận tốc sang trục còn lại thay vì khựng cứng tại chỗ
-        if (isBlockedX && !isBlockedY) {
-          body.setVelocity(0, moveY * currentSpeed);
-        } else if (isBlockedY && !isBlockedX) {
-          body.setVelocity(moveX * currentSpeed, 0);
-        } else {
-          // Chuẩn hóa bằng hệ số chia căn bậc 2 (Math.SQRT1_2 = 1 / Math.SQRT2 ≈ 0.70710678)
-          // để độ lớn vận tốc vector đi chéo bằng đúng tốc độ đi thẳng, triệt tiêu hiện tượng vọt lố vào vật cản
-          body.setVelocity(moveX * Math.SQRT1_2 * currentSpeed, moveY * Math.SQRT1_2 * currentSpeed);
-        }
+    if (moveX !== 0 && moveY !== 0) {
+      if (isBlockedX !== isBlockedY) {
+        // Preserve almost all of the tangential speed while retaining contact on the blocked axis.
+        const probeRatio = 0.125;
+        const slideRatio = Math.sqrt(1 - probeRatio * probeRatio);
+        velocityX *= isBlockedX ? probeRatio : slideRatio;
+        velocityY *= isBlockedY ? probeRatio : slideRatio;
+        if (isBlockedX) facingX = 0;
+        else facingY = 0;
       } else {
-        // Giữ velocity ngắn trong 250ms đầu để applyCornerAssistWith hỗ trợ trượt mép vật cản
-        body.setVelocity(moveX * currentSpeed, moveY * currentSpeed);
+        velocityX *= Math.SQRT1_2;
+        velocityY *= Math.SQRT1_2;
       }
-    } else {
-      body.setVelocity(0, 0);
     }
-    this.updateFacingDirection(moveX, moveY);
-    this.nextPhysicsGait = !isMoving || isBlockedLongEnough ? 'idle' : canSprint ? 'run' : 'walk';
+    body.setVelocity(velocityX, velocityY);
+    this.updateFacingDirection(facingX, facingY);
+    this.nextPhysicsGait = !isMoving ? 'idle' : canSprint ? 'run' : 'walk';
   }
 
   /**
@@ -1784,11 +1757,7 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
   }
 
   public isMoving(): boolean {
-    if (this.body) {
-      const b = this.body as Phaser.Physics.Arcade.Body;
-      return Math.hypot(b.velocity.x, b.velocity.y) > 10;
-    }
-    return false;
+    return this.hasResolvedMovement;
   }
 
   public isHurt(): boolean {
@@ -1890,18 +1859,12 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
       }
     }
 
-    // Áp dụng trượt vị trí thuần túy theo phương tiếp tuyến để tránh dao động/rung cạnh collider
+    // Arcade postUpdate applies the body displacement to the sprite.
     if (nudgeX !== 0 && Math.abs(pBody.velocity.x) < 1) {
-      this.x += nudgeX;
       pBody.x += nudgeX;
-      this.blockedMovementStartTime = 0;
-      this.latchedBlockedDir = { left: false, right: false, up: false, down: false };
     }
     if (nudgeY !== 0 && Math.abs(pBody.velocity.y) < 1) {
-      this.y += nudgeY;
       pBody.y += nudgeY;
-      this.blockedMovementStartTime = 0;
-      this.latchedBlockedDir = { left: false, right: false, up: false, down: false };
     }
   }
 
