@@ -84,6 +84,7 @@ import {
   SPRITE_BOSS_WETLANDS_ATTACK2,
   SPRITE_BOSS_WETLANDS_HIT,
   SPRITE_BOSS_WETLANDS_DEATH,
+  SPRITE_FALLEN_KNIGHT,
   SPRITE_MORDRIC_GUARD,
   PORTRAIT_FALLEN_KNIGHT,
   SPRITE_DREAD_HORSEMAN,
@@ -794,7 +795,10 @@ export class PreloadScene extends Phaser.Scene {
 
     // V1.4 - P8-10: Nhóm Hiệp Sĩ Tà Ác (Evil Knights Faction)
     this.load.image(PORTRAIT_FALLEN_KNIGHT, 'assets/characters/enemies/portrait_fallen_knight.png');
-    this.load.spritesheet(SPRITE_MORDRIC_GUARD, 'assets/characters/enemies/fallen_knight_review_sheet.png', {
+    this.load.spritesheet(SPRITE_FALLEN_KNIGHT, 'assets/characters/enemies/fallen_knight_sheet.png', {
+      frameWidth: 64, frameHeight: 64
+    });
+    this.load.spritesheet(SPRITE_MORDRIC_GUARD, 'assets/characters/enemies/mordric_guard_sheet.png', {
       frameWidth: 64, frameHeight: 64
     });
     this.load.spritesheet(SPRITE_DREAD_HORSEMAN, 'assets/characters/enemies/dread_horseman_sheet.png', {

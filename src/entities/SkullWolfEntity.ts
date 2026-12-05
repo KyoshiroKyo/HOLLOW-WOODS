@@ -418,6 +418,7 @@ export class SkullWolfEntity extends Phaser.Physics.Arcade.Sprite {
     this.isDefeated = true;
     this.wolfState = 'dissolve';
     this.setVelocity(0, 0);
+    this.emit('defeated');
 
     // Sound effect: bone dissolving into ash
     AudioManager.getInstance().playWolfDissolve();

@@ -39,6 +39,7 @@ export class WildlifeSystem {
   private spawnedShadowBehemothThisVisit = false;
   private fallenKnights: FallenKnightEntity[] = [];
   private dreadHorsemen: DreadHorsemanEntity[] = [];
+  private spawnedKnightHabitatsThisVisit = false;
   private hoodedKnight: HoodedKnightBoss | null = null;
   private mistBats: MistBatAmbushEntity[] = [];
   private wanderingShades: WanderingShadeEntity[] = [];
@@ -287,6 +288,21 @@ export class WildlifeSystem {
       !CampSanctuarySystem.getInstance().isPlayerInSanctuary(x, y, this.currentZoneId);
   }
 
+  private spawnHabitatEnemy<T extends Phaser.Physics.Arcade.Sprite>(
+    species: string, spot: { x: number; y: number }, spawn: () => T
+  ): T | undefined {
+    // Use the authored point rather than the creature's position at defeat.
+    // Save Schema 3 already stores these flags alongside encounter completion flags.
+    const state = PlayerState.getInstance();
+    const flag = `habitat_defeated:${this.currentZoneId}:${species}:${spot.x}:${spot.y}`;
+    if (state.hasFlag(flag)) return undefined;
+
+    const entity = spawn();
+    entity.setData('habitatDefeatFlag', flag);
+    entity.once('defeated', () => state.setFlag(flag));
+    return entity;
+  }
+
   private keepInHabitat(animal: Phaser.Physics.Arcade.Sprite): void {
     const home = this.homes.get(animal);
     if (home && !this.isHostileHabitat(animal.x, animal.y)) {
@@ -399,7 +415,8 @@ export class WildlifeSystem {
       for (let i = 0; i < spawnCount; i++) {
         const h = wolfHabitats[i];
         if (!this.isHostileHabitat(h.x, h.y)) continue;
-        const wolf = new SkullWolfEntity(this.scene, h.x, h.y, this.currentZoneId);
+        const wolf = this.spawnHabitatEnemy('skull_wolf', h, () => new SkullWolfEntity(this.scene, h.x, h.y, this.currentZoneId));
+        if (!wolf) continue;
         this.homes.set(wolf, h);
         this.skullWolves.push(wolf);
       }
@@ -476,7 +493,8 @@ export class WildlifeSystem {
       if (crowSpots) {
         for (const spot of crowSpots) {
           if (!this.isHostileHabitat(spot.x, spot.y)) continue;
-          const crow = new ShadowCrowEntity(this.scene, spot.x, spot.y);
+          const crow = this.spawnHabitatEnemy('shadow_crow', spot, () => new ShadowCrowEntity(this.scene, spot.x, spot.y));
+          if (!crow) continue;
           this.homes.set(crow, spot);
           this.shadowCrows.push(crow);
         }
@@ -489,7 +507,8 @@ export class WildlifeSystem {
       if (eyeSpots) {
         for (const spot of eyeSpots) {
           if (!this.isHostileHabitat(spot.x, spot.y)) continue;
-          this.shadowEyes.push(new ShadowEyesEntity(this.scene, spot.x, spot.y));
+          const eyes = this.spawnHabitatEnemy('shadow_eyes', spot, () => new ShadowEyesEntity(this.scene, spot.x, spot.y));
+          if (eyes) this.shadowEyes.push(eyes);
         }
       }
     }
@@ -505,8 +524,12 @@ export class WildlifeSystem {
         );
         this.spawnedShadowBehemothThisVisit = true;
         if (spawn) {
-          this.shadowBehemoth = new ShadowBehemothBoss(this.scene, spawn.x, spawn.y);
-          this.shadowBehemothOrigins.set(this.shadowBehemoth, { zone: this.currentZoneId, authored: bossSpot });
+          const behemoth = this.spawnHabitatEnemy('shadow_behemoth', bossSpot,
+            () => new ShadowBehemothBoss(this.scene, spawn.x, spawn.y));
+          if (behemoth) {
+            this.shadowBehemoth = behemoth;
+            this.shadowBehemothOrigins.set(behemoth, { zone: this.currentZoneId, authored: bossSpot });
+          }
         }
       }
     }
@@ -551,28 +574,21 @@ export class WildlifeSystem {
       isPlayerHiding: (this.scene as any).player?.stats?.isHiding
     };
 
-    // 1. Hiệp Sĩ Sa Ngã (Fallen Knight)
-    if (!isSafeZone && this.fallenKnights.length === 0) {
-      const fallenSpots = WildlifeSystem.FALLEN_KNIGHT_HABITATS[this.currentZoneId];
-      if (fallenSpots) {
-        for (const spot of fallenSpots) {
-          const knight = new FallenKnightEntity(this.scene, spot.x, spot.y);
-          this.homes.set(knight, spot);
-          this.fallenKnights.push(knight);
-        }
+    if (!isSafeZone && !this.spawnedKnightHabitatsThisVisit) {
+      this.spawnedKnightHabitatsThisVisit = true;
+      for (const spot of WildlifeSystem.FALLEN_KNIGHT_HABITATS[this.currentZoneId] ?? []) {
+        const knight = this.spawnHabitatEnemy('fallen_knight', spot, () => new FallenKnightEntity(this.scene, spot.x, spot.y));
+        if (!knight) continue;
+        this.homes.set(knight, spot);
+        this.fallenKnights.push(knight);
       }
-    }
-
-    // 2. Kỵ Binh Hắc Ám (Dread Horseman)
-    if (!isSafeZone && this.dreadHorsemen.length === 0) {
-      const horseSpots = WildlifeSystem.DREAD_HORSEMAN_HABITATS[this.currentZoneId];
-      if (horseSpots) {
-        for (const spot of horseSpots) {
-          if (!this.isHostileHabitat(spot.x, spot.y)) continue;
-          const horseman = new DreadHorsemanEntity(this.scene, spot.x, spot.y, spot.patrolRange);
-          this.homes.set(horseman, spot);
-          this.dreadHorsemen.push(horseman);
-        }
+      for (const spot of WildlifeSystem.DREAD_HORSEMAN_HABITATS[this.currentZoneId] ?? []) {
+        if (!this.isHostileHabitat(spot.x, spot.y)) continue;
+        const horseman = this.spawnHabitatEnemy('dread_horseman', spot,
+          () => new DreadHorsemanEntity(this.scene, spot.x, spot.y, spot.patrolRange));
+        if (!horseman) continue;
+        this.homes.set(horseman, spot);
+        this.dreadHorsemen.push(horseman);
       }
     }
 
@@ -582,10 +598,12 @@ export class WildlifeSystem {
       if (bossSpot) {
         this.hoodedKnight = new HoodedKnightBoss(this.scene, bossSpot.x, bossSpot.y);
         const guardHp = BALANCE_CONFIG.enemies.hooded_knight.guardMaxHp;
-        this.fallenKnights.push(
-          new FallenKnightEntity(this.scene, bossSpot.x - 110, bossSpot.y + 15, guardHp, true),
-          new FallenKnightEntity(this.scene, bossSpot.x + 110, bossSpot.y + 15, guardHp, true)
-        );
+        for (const offsetX of [-110, 110]) {
+          const spot = { x: bossSpot.x + offsetX, y: bossSpot.y + 15 };
+          const guard = this.spawnHabitatEnemy('mordric_guard', spot,
+            () => new FallenKnightEntity(this.scene, spot.x, spot.y, guardHp, true));
+          if (guard) this.fallenKnights.push(guard);
+        }
       }
     }
 
@@ -834,6 +852,7 @@ export class WildlifeSystem {
   public clearEntities(): void {
     this.currentZoneId = '';
     this.spawnedShadowBehemothThisVisit = false;
+    this.spawnedKnightHabitatsThisVisit = false;
     for (const ent of this.entities) {
       ent.destroy();
     }

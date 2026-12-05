@@ -236,6 +236,7 @@ export class ShadowCrowEntity extends Phaser.Physics.Arcade.Sprite {
       this.isDefeated = true;
       this.crowState = 'dissolve';
       this.setVelocity(0, 0);
+      this.emit('defeated');
       this.play('shadow_crow_death', true);
       PlayerState.getInstance().observeCreature('shadow_crow');
       PlayerState.getInstance().addItem('res_dry_wood', 1);
@@ -365,6 +366,7 @@ export class ShadowEyesEntity extends Phaser.Physics.Arcade.Sprite {
   public dissolveByLight(): void {
     if (this.isDissolving) return;
     this.isDissolving = true;
+    this.emit('defeated');
 
     AudioManager.getInstance().playShadowEyesDissolve();
     this.play('shadow_eyes_dissolve', true);
@@ -630,6 +632,7 @@ export class ShadowBehemothBoss extends Phaser.Physics.Arcade.Sprite {
     this.isDefeated = true;
     this.bossState = 'death';
     this.setVelocity(0, 0);
+    this.emit('defeated');
     this.clearTint();
 
     this.footShadow.setVisible(false);

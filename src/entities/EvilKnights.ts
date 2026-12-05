@@ -5,7 +5,8 @@
  * QUY TẮC TÁCH BẠCH TÀI NGUYÊN (ASSET ISOLATION CONTRACT — V14-P8-14A):
  * - Toàn bộ các thực thể thuộc phe Hiệp Sĩ Tà Ác trong rừng (FallenKnightEntity, DreadHorsemanEntity, HoodedKnightBoss)
  *   tuyệt đối CHỈ sử dụng bộ tài nguyên bóng tối/kẻ thù tha hóa (assets/characters/enemies/ và assets/characters/bosses/):
- *     + Fallen Knight: SPRITE_FALLEN_KNIGHT (shared armor for fallen knights and Mordric's guards)
+ *     + Fallen Knight: Maxime Nourry's vanishing knight
+ *     + Mordric Guard: Jahnu's Knight Hero
  *     + Dread Horseman: SPRITE_DREAD_HORSEMAN ('dread_horseman_sheet' - kỵ binh hắc ám từ PixelHorse_V1.0)
  *     + Hooded Knight Boss: SPRITE_HOODED_KNIGHT ('hooded_knight_sheet' - chỉ huy trùm mũ từ Hooded Knight Sprites)
  * - TUYỆT ĐỐI KHÔNG sử dụng hay dùng chung bộ tài nguyên Giáp Bạc nguyên bản của NPC Hiệp Sĩ Canh Lửa.
@@ -16,9 +17,9 @@
  */
 
 import * as Phaser from 'phaser';
-import { isGuardArtReview } from '../debug/GuardArtReview';
 import {
   SPRITE_FALLEN_KNIGHT,
+  SPRITE_MORDRIC_GUARD,
   SPRITE_DREAD_HORSEMAN,
   SPRITE_HOODED_KNIGHT,
   SPRITE_CAMPFIRE_KNIGHT_IDLE
@@ -34,7 +35,7 @@ import { EquipmentSystem } from '../systems/EquipmentSystem';
 export const EVIL_KNIGHTS_ASSET_CONTRACT = {
   FACTION: 'EVIL_KNIGHTS' as const,
   IS_CORRUPTED_ENEMY: true,
-  ALLOWED_SPRITES: [SPRITE_FALLEN_KNIGHT, SPRITE_DREAD_HORSEMAN, SPRITE_HOODED_KNIGHT] as const,
+  ALLOWED_SPRITES: [SPRITE_FALLEN_KNIGHT, SPRITE_MORDRIC_GUARD, SPRITE_DREAD_HORSEMAN, SPRITE_HOODED_KNIGHT] as const,
   PROHIBITED_NPC_ASSETS: [
     'campfire_knight_pray_sheet',
     'campfire_knight_idle_sheet',
@@ -81,9 +82,8 @@ export class FallenKnightEntity extends Phaser.Physics.Arcade.Sprite {
     maxHp = BALANCE_CONFIG.enemies.fallen_knight.maxHp,
     private readonly guardsCommander = false
   ) {
-    const distinctGuard = guardsCommander || isGuardArtReview();
-    super(scene, x, y, SPRITE_FALLEN_KNIGHT);
-    this.animationPrefix = distinctGuard ? 'mordric_guard' : 'fallen_knight';
+    super(scene, x, y, guardsCommander ? SPRITE_MORDRIC_GUARD : SPRITE_FALLEN_KNIGHT);
+    this.animationPrefix = guardsCommander ? 'mordric_guard' : 'fallen_knight';
     this.maxHp = maxHp;
     this.hp = maxHp;
     this.spawnX = x;
@@ -131,7 +131,8 @@ export class FallenKnightEntity extends Phaser.Physics.Arcade.Sprite {
   private initAnims(): void {
     const clips = [
       ['idle', 0, 3, 6, -1], ['run', 8, 15, 10, -1], ['attack', 16, 21, 12, 0],
-      ['pray', 24, 27, 4, -1], ['hurt', 32, 34, 8, 0], ['death', 40, 44, 8, 0]
+      ['pray', 24, 27, 4, -1], ['hurt', 32, 34, 8, 0],
+      ['death', 40, this.guardsCommander ? 44 : 47, this.guardsCommander ? 8 : 11, 0]
     ] as const;
     for (const [action, start, end, frameRate, repeat] of clips) {
       const key = this.animationPrefix + '_' + action;
@@ -330,6 +331,10 @@ export class FallenKnightEntity extends Phaser.Physics.Arcade.Sprite {
     this.isDefeated = true;
     this.knightState = 'death';
     this.setVelocity(0, 0);
+    if (this.body) this.body.enable = false;
+    this.footShadowGfx?.setVisible(false);
+    this.darkAuraGfx?.setVisible(false);
+    this.emit('defeated');
     this.clearTint();
 
     AudioManager.getInstance().playKnightDefeat();
@@ -640,6 +645,10 @@ export class DreadHorsemanEntity extends Phaser.Physics.Arcade.Sprite {
     this.isDefeated = true;
     this.horseState = 'death';
     this.setVelocity(0, 0);
+    if (this.body) this.body.enable = false;
+    this.footShadowGfx?.setVisible(false);
+    this.darkAuraGfx?.setVisible(false);
+    this.emit('defeated');
     this.clearTint();
 
     AudioManager.getInstance().playKnightDefeat();
