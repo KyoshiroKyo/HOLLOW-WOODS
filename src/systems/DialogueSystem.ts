@@ -446,7 +446,7 @@ export class DialogueSystem {
 
     this.state = 'APPLY_EFFECTS_ONCE';
     const state = PlayerState.getInstance();
-    const rootPayload = this.sessionChain[this.sessionChain.length - 1].payload;
+    const finalEntry = this.sessionChain[this.sessionChain.length - 1];
     const hadRuneCharmBeforePass = state.hasFlag('edda_rune_charm_granted') || state.hasStoryFlag('edda_rune_charm_granted');
     let shouldHealService = false;
 
@@ -577,7 +577,7 @@ export class DialogueSystem {
 
     this.state = 'COMPLETE';
     this.closeInternal();
-    this.scene.events.emit('dialogue_completed', rootPayload);
+    this.scene.events.emit('dialogue_completed', { ...finalEntry.payload, dialogueKey: finalEntry.dialogueKey });
   }
 
   /** Close an interrupted conversation without applying the completion effects. */

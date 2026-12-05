@@ -11,6 +11,7 @@ export class TheListener extends Monster {
   private alertText!: Phaser.GameObjects.Text;
   private visualGfx!: Phaser.GameObjects.Graphics;
   private eyesGfx!: Phaser.GameObjects.Graphics;
+  private daylightRetreatUntil = 0;
 
   constructor(scene: Phaser.Scene, x: number, y: number, waypoints: Waypoint[]) {
     // Sử dụng spritesheet thật của The Listener (64×64 px, 4 frames) từ Pixel_Art (GATE 2B)
@@ -96,13 +97,14 @@ export class TheListener extends Monster {
   public setTimePhase(phase: TimePhase): void {
     this.ai.setTimePhase(phase);
     this.hearingRadius = this.ai.getAggressionConfig().listenerHearingRadius;
+    if (phase === 'NIGHT') this.endDaylightRetreat();
 
     if (this.eyesGfx) {
       if (phase === 'NIGHT') {
-        this.eyesGfx.setVisible(true);
+        this.eyesGfx.setVisible(this.visible);
         this.eyesGfx.setAlpha(0.95);
       } else if (phase === 'DUSK') {
-        this.eyesGfx.setVisible(true);
+        this.eyesGfx.setVisible(this.visible);
         this.eyesGfx.setAlpha(0.45);
       } else {
         this.eyesGfx.setVisible(false);
@@ -200,7 +202,34 @@ export class TheListener extends Monster {
   }
 
   public canAttack(): boolean {
-    return this.ai.canAttack();
+    return !this.isDaylightRetreating() && this.ai.canAttack();
+  }
+
+  public isDaylightRetreating(): boolean {
+    return this.daylightRetreatUntil > 0;
+  }
+
+  public retreatInDaylight(): void {
+    this.daylightRetreatUntil = this.scene.time.now + 8000;
+    this.onChaseEnded();
+    this.ai.resetToPatrol(this.x, this.y);
+    if (this.body) this.body.enable = false;
+    this.setWorldVisibility(false);
+  }
+
+  private endDaylightRetreat(): void {
+    if (!this.isDaylightRetreating()) return;
+    this.daylightRetreatUntil = 0;
+    if (this.body) {
+      this.body.reset(this.x, this.y);
+      this.body.enable = true;
+    }
+  }
+
+  public setWorldVisibility(visible: boolean): void {
+    this.setVisible(visible && !this.isDaylightRetreating());
+    this.visualGfx.setVisible(this.visible);
+    this.eyesGfx.setVisible(this.visible && this.ai.getTimePhase() !== 'DAY');
   }
 
   public triggerAttackCooldown(ms: number = 1500): void {
@@ -208,6 +237,7 @@ export class TheListener extends Monster {
   }
 
   public hearSound(x: number, y: number, volume: number = 1.0, originX?: number, originY?: number, isLanternLit: boolean = false): void {
+    if (this.isDaylightRetreating()) return;
     const dist = Math.hypot(this.x - x, this.y - y);
     // V15-58B: Nghịch lý ánh sáng [F] - Khi bật đèn lồng: tăng +30% độ nhạy cảm nhận thính giác
     const lanternMod = isLanternLit ? 1.3 : 1.0;
@@ -216,8 +246,9 @@ export class TheListener extends Monster {
     }
   }
 
-  public forceChase(): void {
-    this.ai.forceChase();
+  public forceChase(scripted = false): void {
+    if (scripted) this.endDaylightRetreat();
+    this.ai.forceChase(scripted);
   }
 
   public repelByFlare(flareX: number, flareY: number, durationMs: number = 15000): void {
@@ -225,6 +256,7 @@ export class TheListener extends Monster {
   }
 
   public triggerFlareRepel(flareX: number, flareY: number, durationMs: number = 3500): void {
+    if (this.isDaylightRetreating()) return;
     this.ai.triggerFlareRepel(flareX, flareY, durationMs);
     this.setTint(0xffbb77);
     this.scene.time.delayedCall(Math.min(1500, durationMs), () => {
@@ -237,6 +269,11 @@ export class TheListener extends Monster {
   }
 
   public update(delta: number, playerX: number, playerY: number, isPlayerHiding: boolean, isPlayerDead: boolean = false, timePhase?: TimePhase, isLanternLit: boolean = false): void {
+    if (timePhase && timePhase !== this.ai.getTimePhase()) this.setTimePhase(timePhase);
+    if (this.isDaylightRetreating()) {
+      if (this.scene.time.now < this.daylightRetreatUntil || Math.hypot(this.x - playerX, this.y - playerY) < 145) return;
+      this.endDaylightRetreat();
+    }
     this.ai.update(delta, playerX, playerY, isPlayerHiding, isPlayerDead, timePhase, isLanternLit);
 
     // Cập nhật hướng mặt theo vận tốc di chuyển

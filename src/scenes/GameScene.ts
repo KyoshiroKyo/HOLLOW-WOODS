@@ -2098,41 +2098,75 @@ export class GameScene extends Phaser.Scene {
     // Va chạm giữa The Listener và thế giới
     this.physics.add.collider(this.listenerMonster, this.worldBuilder.colliderGroup);
 
-    // Va chạm rượt đuổi: nếu The Listener chạm vào Satyr ngoài chỗ nấp
-    this.physics.add.overlap(this.player, this.listenerMonster, () => {
-      if (!this.canTakeEncounterDamage()) return;
-      if (this.isGameOverPending || (this.player && this.player.isDead())) return;
-
-      if (!this.player.stats.isHiding && !this.player.isHurt() && this.listenerMonster.canAttack()) {
-        // Kích hoạt hồi chiêu tấn công 1.5s để người chơi có cơ hội chạy trốn hoặc nấp
-        this.listenerMonster.triggerAttackCooldown(1500);
-
-        // Tấn công gây sát thương vừa phải (25 HP, 25 Composure)
-        this.playerState.stats.health = Math.max(0, this.playerState.stats.health - 25);
-        this.playerState.stats.composure = Math.max(5, this.playerState.stats.composure - 25);
-        this.cameraSystem.shake(250, 0.015);
-        this.cameraSystem.flash(200, 180, 0, 0);
-
-        if (this.playerState.stats.health <= 0) {
-          this.triggerPlayerDeath('Bị Kẻ Lắng Nghe bắt kịp và tấn công hạ gục...');
-          return;
-        }
-
-        if (this.uiScene) {
-          this.uiScene.showPopupMessage('⚠️ BẠN ĐÃ BỊ KẺ LẮNG NGHE TẤN CÔNG! Hãy nấp ngay vào Thân Cây Rỗng hoặc ném Mồi Nhử [Q]!');
-        }
-
-        // Đẩy Satyr lùi lại 55px tạo khoảng cách phản xạ
-        const pushAngle = Math.atan2(this.player.y - this.listenerMonster.y, this.player.x - this.listenerMonster.x);
-        this.player.setPosition(this.player.x + Math.cos(pushAngle) * 55, this.player.y + Math.sin(pushAngle) * 55);
-        this.player.playHurt();
-      }
-    });
+    this.physics.add.overlap(this.player, this.listenerMonster, () => this.handleListenerContact());
 
     // RT-002 / V15-48: Chỉ trả tiêu điểm bàn phím cho Canvas khi có tương tác người dùng (pointerdown)
     this.input.on('pointerdown', () => {
       focusGameCanvasSafely(this.game?.canvas);
     });
+  }
+
+  private canEncounterListener(): boolean {
+    return this.canTakeEncounterDamage() && !this.isGameplayInputLocked() && !this.player.stats.isHiding &&
+      !isVillageSanctuary(this.currentZoneId) && this.currentZoneId !== 'fog_crossing' &&
+      !CampSanctuarySystem.getInstance().isPlayerInSanctuary(this.player.x, this.player.y, this.currentZoneId);
+  }
+
+  private handleListenerContact(): void {
+    const listener = this.listenerMonster;
+    if (!listener?.body?.enable || listener.isDaylightRetreating() || !this.canEncounterListener() || this.player.isHurt()) return;
+    if (this.timeSystem?.getCurrentPhase() !== 'NIGHT') {
+      this.triggerListenerDaylightEncounter(true);
+      return;
+    }
+    if (!listener.canAttack()) return;
+    listener.triggerAttackCooldown(1500);
+    if (!this.player.playHurt(undefined, undefined, listener)) return;
+    this.playerState.stats.health = Math.max(0, this.playerState.stats.health - 25);
+    this.playerState.stats.composure = Math.max(5, this.playerState.stats.composure - 25);
+    this.cameraSystem.shake(250, 0.015);
+    this.cameraSystem.flash(200, 180, 0, 0);
+    if (this.playerState.stats.health <= 0) {
+      this.triggerPlayerDeath('Bị Kẻ Lắng Nghe bắt kịp và tấn công hạ gục...');
+      return;
+    }
+    this.uiScene?.showPopupMessage('⚠️ Kẻ Lắng Nghe đã bắt kịp bạn! Hãy nấp vào Thân Cây Rỗng hoặc dùng Mồi Nhử [Q]!');
+    const angle = Math.atan2(this.player.y - listener.y, this.player.x - listener.x);
+    this.player.setPosition(this.player.x + Math.cos(angle) * 55, this.player.y + Math.sin(angle) * 55);
+  }
+
+  private triggerListenerDaylightEncounter(contact: boolean): void {
+    const listener = this.listenerMonster;
+    if (!listener || listener.isDaylightRetreating()) return;
+    const struck = contact && this.player.playHurt(undefined, undefined, listener);
+    listener.retreatInDaylight();
+    this.playerState.observeCreature('listener');
+    this.playerState.stats.composure = Math.max(5, this.playerState.stats.composure - (struck ? 22 : 18));
+    this.audioManager.playListenerAlert();
+    this.cameraSystem.shake(180, 0.008);
+    this.cameraSystem.flash(150, 96, 68, 46);
+    this.uiScene?.showPopupMessage(struck
+      ? 'Kẻ Lắng Nghe vụt tấn công rồi lẩn vào sương.'
+      : 'Kẻ Lắng Nghe dọa bạn rồi biến vào sương. Tinh Thần giảm!');
+    if (struck) {
+      this.playerState.stats.health = Math.max(0, this.playerState.stats.health - 8);
+      if (this.playerState.stats.health <= 0) this.triggerPlayerDeath('Gục ngã sau cú tập kích của Kẻ Lắng Nghe.');
+    }
+  }
+
+  private checkListenerDaylightSighting(): void {
+    const listener = this.listenerMonster;
+    const player = this.player;
+    if (!listener?.visible || listener.isDaylightRetreating() ||
+        Phaser.Math.Distance.Between(player.x, player.y, listener.x, listener.y) > 100 || !this.canEncounterListener()) return;
+    const sightLine = new Phaser.Geom.Line(player.x, player.y - 12, listener.x, listener.y - 12);
+    for (const collider of this.worldBuilder.colliderGroup.getChildren()) {
+      const body = (collider as Phaser.Physics.Arcade.Sprite).body;
+      if (!body?.enable || body.checkCollision.none) continue;
+      const bounds = new Phaser.Geom.Rectangle(body.x, body.y, body.width, body.height);
+      if (Phaser.Geom.Intersects.LineToRectangle(sightLine, bounds)) return;
+    }
+    this.triggerListenerDaylightEncounter(false);
   }
 
   private setupFogOfWar(): void {
@@ -2670,7 +2704,7 @@ export class GameScene extends Phaser.Scene {
     const comp = this.playerState.stats.composure;
 
     // Kiểm tra quái vật đang săn đuổi hoặc áp sát trong bán kính 220px (hoặc The Listener trong 260px)
-    const distToListener = (this.listenerMonster && this.listenerMonster.active)
+    const distToListener = (this.listenerMonster && this.listenerMonster.active && !this.listenerMonster.isDaylightRetreating())
       ? Math.hypot(this.player.x - this.listenerMonster.x, this.player.y - this.listenerMonster.y)
       : 99999;
     const isListenerNear = distToListener <= 260 && !this.player.stats.isHiding;
@@ -2928,15 +2962,16 @@ export class GameScene extends Phaser.Scene {
         const hoodedBoss = this.wildlifeSystem.getHoodedKnight();
         if (hoodedBoss && hoodedBoss.active && !hoodedBoss.isDefeated && hoodedBoss.isSlashActive() && !hoodedBoss.hasHitPlayerInCurrentAttack) {
           const dist = Math.hypot(this.player.x - hoodedBoss.x, this.player.y - hoodedBoss.y);
-          if (dist <= 75 && !this.player.isHurt()) {
-            hoodedBoss.hasHitPlayerInCurrentAttack = true;
-            this.playerState.stats.health = Math.max(0, this.playerState.stats.health - 26);
-            this.playerState.stats.composure = Math.max(5, this.playerState.stats.composure - 18);
+          const inRange = dist <= 75 && !this.player.isHurt();
+          if (inRange) hoodedBoss.hasHitPlayerInCurrentAttack = true;
+          if (inRange && this.player.playHurt(undefined, undefined, hoodedBoss)) {
+            const balance = BALANCE_CONFIG.enemies.hooded_knight;
+            this.playerState.stats.health = Math.max(0, this.playerState.stats.health - balance.slashHpDamage);
+            this.playerState.stats.composure = Math.max(5, this.playerState.stats.composure - balance.slashComposureDamage);
             this.cameraSystem.shake(320, 0.018);
             this.cameraSystem.flash(180, 140, 20, 20);
             const pushAngle = Math.atan2(this.player.y - hoodedBoss.y, this.player.x - hoodedBoss.x);
             this.player.setPosition(this.player.x + Math.cos(pushAngle) * 55, this.player.y + Math.sin(pushAngle) * 55);
-            this.player.playHurt(undefined, undefined, hoodedBoss);
             if (this.playerState.stats.health <= 0) {
               this.triggerPlayerDeath('Gục ngã trước nhát chém cuồng bạo của Kỵ Sĩ Trùm Mũ...');
               return;
@@ -3282,13 +3317,14 @@ export class GameScene extends Phaser.Scene {
     const isLanternLit = Boolean(this.playerState.stats.isLanternOn);
     if (DeveloperModeManager.getInstance().isFreezeAI) this.listenerMonster.setVelocity(0, 0);
     else this.listenerMonster.update(delta, this.player.x, this.player.y, this.player.stats.isHiding, this.player.isDead(), currentPhase, isLanternLit);
+    if (currentPhase !== 'NIGHT' && !this.isAct5ChaseActive) this.checkListenerDaylightSighting();
 
     // C4-13-05 & C4-132-05: Toàn bộ Làng Bellhollow và khu vực cổng làng là Khu Vực An Toàn (Safe Zone)
     const isPlayerInSafeZone = isVillageSanctuary(this.currentZoneId) || this.currentZoneId === 'fog_crossing';
 
     // V14-P7-01: Chỉ báo thị giác nguy hiểm (Visual Threat Accessibility Indicator) khi mưa sương át âm thanh
     if (this.veilSystem) {
-      const dist = (this.listenerMonster && !isPlayerInSafeZone)
+      const dist = (this.listenerMonster && !isPlayerInSafeZone && !this.listenerMonster.isDaylightRetreating())
         ? Math.hypot(this.player.x - this.listenerMonster.x, this.player.y - this.listenerMonster.y)
         : 9999;
       if (dist < 380) {
@@ -3385,7 +3421,7 @@ export class GameScene extends Phaser.Scene {
     }
 
     // 2. Quét thực thể The Listener trong tầm quét bán kính hitbox
-    if (this.listenerMonster && this.listenerMonster.active && this.listenerMonster.body) {
+    if (this.listenerMonster?.active && this.listenerMonster.body?.enable && !this.listenerMonster.isDaylightRetreating()) {
       const distToListener = Math.hypot(this.listenerMonster.x - hitbox.x, this.listenerMonster.y - hitbox.y);
       if (distToListener <= hitbox.radius + 24) {
         const now = Date.now();
@@ -4368,7 +4404,7 @@ export class GameScene extends Phaser.Scene {
     // Đưa The Listener tới gần lối thoát miếu chuông (X: 4200, Y: 260)
     if (this.listenerMonster) {
       this.listenerMonster.setPosition(4200, 260);
-      this.listenerMonster.forceChase();
+      this.listenerMonster.forceChase(true);
     }
   }
 
@@ -4667,8 +4703,7 @@ export class GameScene extends Phaser.Scene {
 
       // The Listener dừng lại ở bìa rừng phía đông làng
       if (this.listenerMonster) {
-        this.listenerMonster.setPosition(1550, 280);
-        this.listenerMonster.setVelocity(0, 0);
+        this.listenerMonster.resetToPatrol(1550, 280);
       }
 
       this.cameraSystem.shake(300, 0.006);
@@ -7514,9 +7549,9 @@ export class GameScene extends Phaser.Scene {
         this.listenerMonster.y >= viewTop - 60 &&
         this.listenerMonster.y <= viewBottom + 60
       );
-      const shouldBeVisible = isChase || isInside;
+      const shouldBeVisible = (isChase || isInside) && !this.listenerMonster.isDaylightRetreating();
       if (this.listenerMonster.visible !== shouldBeVisible) {
-        this.listenerMonster.setVisible(shouldBeVisible);
+        this.listenerMonster.setWorldVisibility(shouldBeVisible);
       }
     }
 

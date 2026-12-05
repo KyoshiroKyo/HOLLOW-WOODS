@@ -832,6 +832,13 @@
         }
       ]
     },
+    "hooded_knight_vaelen_assist": {
+      "speaker": "Sir Vaelen — Kỵ Sĩ Trầm Mặc",
+      "portrait": "portrait_campfire_knight",
+      "lines": [
+        "Mordric, nhìn ta đây! Ta sẽ ghìm lưỡi kiếm của hắn. Ra đòn khi hắn mất thế!"
+      ]
+    },
     "hooded_knight_encounter_defeat": {
       "speaker": "Sir Mordric — Kỵ Sĩ Bóng Tối",
       "portrait": "portrait_hooded_knight",

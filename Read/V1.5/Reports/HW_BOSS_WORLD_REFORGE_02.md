@@ -72,3 +72,10 @@ Lượt Mordric sau thay đổi ghi nhận kết trận một lần, nhận mộ
 Ảnh Owner khớp nhất với `armed_idle_left_1` của atlas `meliodas_locomotion`. Trên R2, bản ghi từng khung hình bắt được tám lần dùng Idle khi thân nhân vật vẫn dịch chuyển trong kịch bản thử. Chuyển Walk/Run cũng đi trước bước vật lý khi đổi Shift. Arcade Physics dùng lệnh vận tốc từ lượt trước, trong khi player đã chuyển clip theo lệnh kế tiếp.
 
 R3 ghi nhận gait và hướng lúc Arcade hoàn thành bước, rồi chọn clip theo chuyển động đã áp dụng lên sprite. Kiểm tra WASD, phím mũi tên, rút và cất kiếm, đổi tay Shift, góc vật cản và đường từ Deep Forest đến Whispering Clearing. Tại 773 khung hình kiểm tra không ghi nhận Idle khi đang dịch chuyển, Run khi đi bộ hoặc sai nhịp lúc đổi Shift. Sheet sprite giữ nguyên theo ảnh đối chiếu.
+
+## Owner R4
+
+- The Listener săn đuổi và gây 25 HP khi chạm vào ban đêm. Ban ngày và hoàng hôn, gặp trực diện trong tầm nhìn làm mất 18 Tinh Thần. Nếu chạm sát trước khi bị phát hiện, nó có thể đánh một lần gây 8 HP và 22 Tinh Thần. Cả hai hành vi đều dẫn đến rút lui và tắt va chạm. Kiểm tra ban ngày, hoàng hôn, ban đêm và vùng Sanctuary.
+- Fallen Knight thường ở lối vào Rừng Sâu còn dùng tạo hình giáp giống Vaelen trong R3. Bản này dùng lại sheet hộ vệ hiện có cho Fallen Knight thường, hai hộ vệ và ảo ảnh. Hoạt ảnh của hộ vệ và lính thường giữ các khóa riêng. Vaelen tiếp tục dùng sprite và chân dung riêng.
+- Mordric có 1.000 HP. Nhát chém gây 36 HP, tăng từ 26. Tụ chiêu và vung kiếm lần lượt 780 và 640 ms. Hồi giữa các đòn 1.250 ms ban ngày và 950 ms ban đêm. Đo trong game ban ngày lần lượt 784, 651 và 1.251 ms. Kiểm tra đỡ đòn không mất HP và Vòng Sáng ngắt tụ chiêu.
+- Lượt trợ chiến ở 150 HP mở thoại Sir Vaelen. Sau thoại, Vaelen lao vào, tạo cơ hội 2,8 giây để gây gấp đôi sát thương lên Mordric. Trận đấu thật đi hết từ 1.000 đến 0 HP, cấp một huy hiệu, qua được Continue và không tái sinh boss khi quay lại. Lượt hạ riêng cả hai hộ vệ giữ nguyên 1.000 HP của Mordric, không hoàn thành trận và không cấp huy hiệu.

@@ -5,7 +5,7 @@
  * QUY TẮC TÁCH BẠCH TÀI NGUYÊN (ASSET ISOLATION CONTRACT — V14-P8-14A):
  * - Toàn bộ các thực thể thuộc phe Hiệp Sĩ Tà Ác trong rừng (FallenKnightEntity, DreadHorsemanEntity, HoodedKnightBoss)
  *   tuyệt đối CHỈ sử dụng bộ tài nguyên bóng tối/kẻ thù tha hóa (assets/characters/enemies/ và assets/characters/bosses/):
- *     + Fallen Knight: SPRITE_FALLEN_KNIGHT ('fallen_knight_sheet' - bộ giáp tà ác tha hóa)
+ *     + Fallen Knight: SPRITE_FALLEN_KNIGHT (shared armor for fallen knights and Mordric's guards)
  *     + Dread Horseman: SPRITE_DREAD_HORSEMAN ('dread_horseman_sheet' - kỵ binh hắc ám từ PixelHorse_V1.0)
  *     + Hooded Knight Boss: SPRITE_HOODED_KNIGHT ('hooded_knight_sheet' - chỉ huy trùm mũ từ Hooded Knight Sprites)
  * - TUYỆT ĐỐI KHÔNG sử dụng hay dùng chung bộ tài nguyên Giáp Bạc nguyên bản của NPC Hiệp Sĩ Canh Lửa.
@@ -19,7 +19,6 @@ import * as Phaser from 'phaser';
 import { isGuardArtReview } from '../debug/GuardArtReview';
 import {
   SPRITE_FALLEN_KNIGHT,
-  SPRITE_MORDRIC_GUARD,
   SPRITE_DREAD_HORSEMAN,
   SPRITE_HOODED_KNIGHT,
   SPRITE_CAMPFIRE_KNIGHT_IDLE
@@ -35,7 +34,7 @@ import { EquipmentSystem } from '../systems/EquipmentSystem';
 export const EVIL_KNIGHTS_ASSET_CONTRACT = {
   FACTION: 'EVIL_KNIGHTS' as const,
   IS_CORRUPTED_ENEMY: true,
-  ALLOWED_SPRITES: [SPRITE_FALLEN_KNIGHT, SPRITE_MORDRIC_GUARD, SPRITE_DREAD_HORSEMAN, SPRITE_HOODED_KNIGHT] as const,
+  ALLOWED_SPRITES: [SPRITE_FALLEN_KNIGHT, SPRITE_DREAD_HORSEMAN, SPRITE_HOODED_KNIGHT] as const,
   PROHIBITED_NPC_ASSETS: [
     'campfire_knight_pray_sheet',
     'campfire_knight_idle_sheet',
@@ -83,7 +82,7 @@ export class FallenKnightEntity extends Phaser.Physics.Arcade.Sprite {
     private readonly guardsCommander = false
   ) {
     const distinctGuard = guardsCommander || isGuardArtReview();
-    super(scene, x, y, distinctGuard ? SPRITE_MORDRIC_GUARD : SPRITE_FALLEN_KNIGHT);
+    super(scene, x, y, SPRITE_FALLEN_KNIGHT);
     this.animationPrefix = distinctGuard ? 'mordric_guard' : 'fallen_knight';
     this.maxHp = maxHp;
     this.hp = maxHp;
@@ -695,10 +694,11 @@ export class HoodedKnightBoss extends Phaser.Physics.Arcade.Sprite {
   private slashPlayed = false;
   private assistSprite?: Phaser.GameObjects.Sprite;
   private assistTimer?: Phaser.Time.TimerEvent;
+  private clearAssistDialogueListeners?: () => void;
   private clearDefeatDialogueListeners?: () => void;
 
   private stateTimer: number = 0;
-  private attackCooldown: number = 2400;
+  private attackCooldown: number = BALANCE_CONFIG.enemies.hooded_knight.cooldownMs;
   private spawnX: number;
   private spawnY: number;
   private navTracker: SteeringTracker;
@@ -779,7 +779,7 @@ export class HoodedKnightBoss extends Phaser.Physics.Arcade.Sprite {
       anims.create({
         key: 'hooded_knight_powerup',
         frames: anims.generateFrameNumbers(SPRITE_HOODED_KNIGHT, { start: 12, end: 25 }),
-        frameRate: 10,
+        duration: BALANCE_CONFIG.enemies.hooded_knight.windupMs,
         repeat: -1
       });
     }
@@ -787,7 +787,7 @@ export class HoodedKnightBoss extends Phaser.Physics.Arcade.Sprite {
       anims.create({
         key: 'hooded_knight_attack',
         frames: anims.generateFrameNumbers(SPRITE_HOODED_KNIGHT, { start: 26, end: 42 }),
-        frameRate: 14,
+        duration: BALANCE_CONFIG.enemies.hooded_knight.swingMs,
         repeat: 0
       });
     }
@@ -895,6 +895,9 @@ export class HoodedKnightBoss extends Phaser.Physics.Arcade.Sprite {
     }
 
     this.setFlipX(ctx.playerX < this.x);
+    if (!this.assistUsed && this.currentHp <= BALANCE_CONFIG.enemies.hooded_knight.vaelenAssistHp && distToPlayer <= 320) {
+      if (this.callVaelen()) return;
+    }
 
     switch (this.bossState) {
       case 'idle':
@@ -903,7 +906,7 @@ export class HoodedKnightBoss extends Phaser.Physics.Arcade.Sprite {
           // Bắt đầu tụ năng lượng hắc ám (Powerup)
           this.bossState = 'powerup';
           this.anims.timeScale = 1;
-          this.stateTimer = 1500;
+          this.stateTimer = BALANCE_CONFIG.enemies.hooded_knight.windupMs;
           this.setVelocity(0, 0);
           AudioManager.getInstance().playKnightPowerup();
           this.play('hooded_knight_powerup', true);
@@ -914,7 +917,7 @@ export class HoodedKnightBoss extends Phaser.Physics.Arcade.Sprite {
             radius: 80
           });
         } else if (distToPlayer > 40 && distToPlayer <= 260) {
-          const bossSpeed = isNight ? 65 : 52;
+          const bossSpeed = isNight ? 78 : 62;
           steerAroundObstacles(this, this.navTracker, ctx.playerX, ctx.playerY, bossSpeed, delta);
           this.bossState = 'walk';
           this.playLocomotion();
@@ -947,9 +950,9 @@ export class HoodedKnightBoss extends Phaser.Physics.Arcade.Sprite {
           this.bossState = 'attack';
           this.hasHitPlayerInCurrentAttack = false;
           this.slashPlayed = false;
-          this.stateTimer = 1100;
+          this.stateTimer = BALANCE_CONFIG.enemies.hooded_knight.swingMs;
           this.setVelocity(0, 0);
-          this.play({ key: 'hooded_knight_attack', duration: this.stateTimer }, true);
+          this.play('hooded_knight_attack', true);
 
           this.scene.events.emit('hooded_knight_attack_warning', {
             x: this.x,
@@ -968,7 +971,9 @@ export class HoodedKnightBoss extends Phaser.Physics.Arcade.Sprite {
         this.stateTimer -= delta;
         if (this.stateTimer <= 0) {
           this.bossState = 'idle';
-          this.attackCooldown = isNight ? Math.round(3200 * 0.75) : 3200;
+          this.attackCooldown = isNight
+            ? BALANCE_CONFIG.enemies.hooded_knight.nightCooldownMs
+            : BALANCE_CONFIG.enemies.hooded_knight.cooldownMs;
           this.play('hooded_knight_idle', true);
         }
         break;
@@ -979,7 +984,7 @@ export class HoodedKnightBoss extends Phaser.Physics.Arcade.Sprite {
         if (this.stateTimer <= 0) {
           this.isVulnerable = false;
           this.bossState = 'idle';
-          this.attackCooldown = isNight ? Math.round(2000 * 0.75) : 2000;
+          this.attackCooldown = BALANCE_CONFIG.enemies.hooded_knight.staggerCooldownMs;
           this.play('hooded_knight_idle', true);
         }
         break;
@@ -1022,7 +1027,7 @@ export class HoodedKnightBoss extends Phaser.Physics.Arcade.Sprite {
     const speed = (this.body as Phaser.Physics.Arcade.Body | null)?.velocity.length() ?? 0;
     if (this.bossState === 'walk' && speed > 3) {
       this.play('hooded_knight_walk', true);
-      this.anims.timeScale = Phaser.Math.Clamp(speed / 52, 0.8, 1.3);
+      this.anims.timeScale = Phaser.Math.Clamp(speed / 62, 0.8, 1.3);
     } else {
       this.anims.timeScale = 1;
       this.play('hooded_knight_idle', true);
@@ -1035,29 +1040,63 @@ export class HoodedKnightBoss extends Phaser.Physics.Arcade.Sprite {
     return Number.isFinite(frame);
   }
 
-  private callVaelen(): void {
-    this.assistUsed = true;
+  private callVaelen(): boolean {
     const scene = this.scene;
-    if (!scene.textures.exists(SPRITE_CAMPFIRE_KNIGHT_IDLE)) return;
+    const gameScene = scene as import('../scenes/GameScene').GameScene;
+    const dialogueKey = 'hooded_knight_vaelen_assist';
+    if (!gameScene.dialogueSystem || !scene.textures.exists(SPRITE_CAMPFIRE_KNIGHT_IDLE)) return false;
     const place = SafeSpawnResolver.findNearestSafePosition(scene, this.x - 52, this.y + 16, 48);
-    if (!place) return;
+    if (!place) return false;
 
     const ally = scene.add.sprite(place.x, place.y, SPRITE_CAMPFIRE_KNIGHT_IDLE);
     ally.setName('vaelen_encounter_ally').setOrigin(0.5, 1).setDepth(Math.floor(place.y));
+    ally.setFlipX(place.x > this.x);
     if (scene.anims.exists('anim_campfire_knight_idle')) ally.play('anim_campfire_knight_idle');
     this.assistSprite = ally;
-    // Support interrupts the assault and leaves all damage and the final blow to the player.
+    gameScene.dialogueSystem.startDialogue(dialogueKey);
+    if (gameScene.dialogueSystem.activeDialogueKey !== dialogueKey) {
+      this.clearVaelen();
+      return false;
+    }
+
+    this.assistUsed = true;
     this.bossState = 'stagger';
-    this.stateTimer = 1800;
+    this.stateTimer = BALANCE_CONFIG.enemies.hooded_knight.vaelenOpeningMs;
+    this.isVulnerable = true;
     this.setVelocity(0, 0);
+    this.anims.timeScale = 1;
     this.play('hooded_knight_stagger', true);
-    this.assistTimer = scene.time.delayedCall(1800, () => this.clearVaelen());
+
+    const onDialogueEnded = (payload?: { dialogueKey?: string }) => {
+      if (payload?.dialogueKey !== dialogueKey) return;
+      this.clearAssistDialogueListeners?.();
+      AudioManager.getInstance().playKnightSwordSlash();
+      scene.tweens.add({
+        targets: ally, x: Phaser.Math.Linear(place.x, this.x, 0.58), duration: 220, ease: 'Cubic.Out'
+      });
+      this.assistTimer = scene.time.delayedCall(BALANCE_CONFIG.enemies.hooded_knight.vaelenOpeningMs, () => {
+        scene.tweens.add({
+          targets: ally, x: place.x, alpha: 0, duration: 360,
+          onComplete: () => this.clearVaelen()
+        });
+      });
+    };
+    this.clearAssistDialogueListeners = () => {
+      scene.events.off('dialogue_completed', onDialogueEnded);
+      scene.events.off('dialogue_cancelled', onDialogueEnded);
+      this.clearAssistDialogueListeners = undefined;
+    };
+    scene.events.on('dialogue_completed', onDialogueEnded);
+    scene.events.on('dialogue_cancelled', onDialogueEnded);
     scene.events.emit('hooded_knight_vaelen_assist');
+    return true;
   }
 
   private clearVaelen(): void {
+    this.clearAssistDialogueListeners?.();
     this.assistTimer?.remove(false);
     this.assistTimer = undefined;
+    if (this.assistSprite) this.scene?.tweens.killTweensOf(this.assistSprite);
     this.assistSprite?.destroy();
     this.assistSprite = undefined;
   }
@@ -1070,15 +1109,16 @@ export class HoodedKnightBoss extends Phaser.Physics.Arcade.Sprite {
     }
 
     const effectiveDamage = this.isVulnerable ? amount * 2 : amount;
-    const before = this.currentHp;
-    this.currentHp = Math.max(0, before - effectiveDamage);
+    this.currentHp = Math.max(0, this.currentHp - effectiveDamage);
 
     AudioManager.getInstance().playArmorClank();
     this.setTint(0xff3333);
-    this.stateTimer = 400;
 
-    if (this.bossState !== 'stagger') {
+    // A landed hit cannot restart the committed swing or cut short an opening.
+    if (this.bossState === 'idle' || this.bossState === 'walk') {
       this.bossState = 'hurt';
+      this.stateTimer = 180;
+      this.setVelocity(0, 0);
       this.play('hooded_knight_stagger', true);
     }
 
@@ -1088,8 +1128,6 @@ export class HoodedKnightBoss extends Phaser.Physics.Arcade.Sprite {
 
     if (this.currentHp <= 0) {
       this.defeatBoss();
-    } else if (!this.assistUsed && before > 150 && this.currentHp <= 150) {
-      this.callVaelen();
     }
   }
 

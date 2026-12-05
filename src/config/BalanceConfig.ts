@@ -121,8 +121,17 @@ export const BALANCE_CONFIG = {
       contactComposureDamage: 12,
     },
     hooded_knight: {
-      maxHp: 300, // Canon BOSS-TEAM-RELEASE-01: Sir Mordric
+      maxHp: 1000,
       guardMaxHp: 100, // Canon BOSS-TEAM-RELEASE-01: Mordric's Guards
+      vaelenAssistHp: 150,
+      vaelenOpeningMs: 2800,
+      slashHpDamage: 36,
+      slashComposureDamage: 22,
+      windupMs: 780,
+      swingMs: 640,
+      cooldownMs: 1250,
+      nightCooldownMs: 950,
+      staggerCooldownMs: 900,
     },
     mire_warden: {
       maxHp: 500, // Canon BOSS-TEAM-RELEASE-01: Mire Warden
