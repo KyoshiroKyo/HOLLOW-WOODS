@@ -98,7 +98,6 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
   private lastPostPhysicsX: number = Number.NaN;
   private lastPostPhysicsY: number = Number.NaN;
   private hasMovementIntentThisFrame: boolean = false;
-  private wantsSprintThisFrame: boolean = false;
   private stationaryBlockedFrames: number = 0;
   private cornerAssistNudgedThisFrame: boolean = false;
   private static readonly SHIFT_WATCHDOG_TIMEOUT_MS = 600;
@@ -287,8 +286,7 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     this.lanternOverlayImg.setVisible(false);
 
     // Hoạt ảnh mặc định ban đầu: The Mossbound Wayfarer đứng thở nhẹ hướng DOWN
-    const defaultAnim = this.scene.anims.exists('wayfarer_idle_down') ? 'wayfarer_idle_down' : 'satyr_idle_down';
-    this.play(defaultAnim);
+    this.playIdleAnim();
     this.syncBodyFootAnchor();
   }
 
@@ -760,30 +758,25 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
       (event.isComposing && (!event.code || event.keyCode === 0));
   }
 
-  private syncPhysicalShift(event: KeyboardEvent, isShiftDown = false, isSyntheticPacket = false): void {
+  private syncPhysicalShift(event: KeyboardEvent, code: string | null, pressed: boolean, isSyntheticPacket: boolean): void {
     if (isSyntheticPacket) {
       // Chỉ bỏ qua gói ký tự tổng hợp (VK_PACKET không có event.code), vẫn cho phép event.code thật dưới IME 229 đồng bộ Shift
       return;
     }
 
-    const modifierShift = typeof event.getModifierState === 'function' ? event.getModifierState('Shift') : Boolean(event.shiftKey);
+    const modifierShift = event.getModifierState('Shift');
     this.lastModifierShift = modifierShift;
-    const nowPerf = performance.now();
+    const isShift = code === 'ShiftLeft' || code === 'ShiftRight';
+    if (isShift && pressed) this.activePhysicalCodes.add(code);
+    if (isShift && !pressed) this.activePhysicalCodes.delete(code);
 
-    if (isShiftDown) {
-      this.isPhysicalShiftHeld = true;
-      this.activePhysicalCodes.add('ShiftLeft');
-      this.shiftExpiresAt = nowPerf + BlackKnightPlayer.SHIFT_WATCHDOG_TIMEOUT_MS;
-    } else if (modifierShift) {
-      // HW-STAB-32: Đánh giá modifier state hợp lệ trên sự kiện bàn phím mới (non-IME).
-      // Cho phép tái hợp lệ hóa Shift khi người chơi giữ Shift từ trước (vd: giữ Shift 1000ms rồi mới bấm W).
-      this.isPhysicalShiftHeld = true;
-      this.activePhysicalCodes.add('ShiftLeft');
-      this.shiftExpiresAt = nowPerf + BlackKnightPlayer.SHIFT_WATCHDOG_TIMEOUT_MS;
+    const otherShift = code === 'ShiftLeft' ? 'ShiftRight' : 'ShiftLeft';
+    this.isPhysicalShiftHeld = isShift
+      ? pressed || this.isPhysicalCodeDown(otherShift)
+      : modifierShift;
+    if (this.isPhysicalShiftHeld) {
+      this.shiftExpiresAt = performance.now() + BlackKnightPlayer.SHIFT_WATCHDOG_TIMEOUT_MS;
     } else {
-      // modifierShift = false trên sự kiện bàn phím thực (non-IME): phím Shift chắc chắn đã được nhả
-      // (Bảo vệ chống trường hợp EVKey nuốt mất sự kiện keyup của Shift)
-      this.isPhysicalShiftHeld = false;
       this.shiftExpiresAt = 0;
       this.releasePhysicalCode('ShiftLeft');
       this.releasePhysicalCode('ShiftRight');
@@ -838,11 +831,10 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     this.movementHolds.delete(code);
     this.physicalKeyHeldForOneShot.delete(code);
     this.resetPhaserKeyForCode(code);
-    if (code === 'ShiftLeft' || code === 'ShiftRight') {
-      if (!this.activePhysicalCodes.has('ShiftLeft') && !this.activePhysicalCodes.has('ShiftRight')) {
-        this.isPhysicalShiftHeld = false;
-        this.shiftExpiresAt = 0;
-      }
+    if ((code === 'ShiftLeft' || code === 'ShiftRight') &&
+        !this.isPhysicalCodeDown('ShiftLeft') && !this.isPhysicalCodeDown('ShiftRight')) {
+      this.isPhysicalShiftHeld = false;
+      this.shiftExpiresAt = 0;
     }
   }
 
@@ -934,7 +926,6 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     this.stats.isSprinting = false;
     this._wasMoving = false;
     this.hasMovementIntentThisFrame = false;
-    this.wantsSprintThisFrame = false;
     this.stationaryBlockedFrames = 0;
     this.lastPostPhysicsX = this.x;
     this.lastPostPhysicsY = this.y;
@@ -1051,7 +1042,10 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
 
     // A repeat can maintain a current movement hold, but cannot recreate one
     // cleared by blur, a modal or a zone transition. Keep Phaser in sync.
-    if (event.repeat && code && (!this.isMovementOrSprintCode(code) || !this.activePhysicalCodes.has(code))) {
+    const switchingShift = (code === 'ShiftLeft' && this.isPhysicalCodeDown('ShiftRight')) ||
+      (code === 'ShiftRight' && this.isPhysicalCodeDown('ShiftLeft'));
+    if (event.repeat && code && !switchingShift &&
+        (!this.isMovementOrSprintCode(code) || !this.activePhysicalCodes.has(code))) {
       event.stopImmediatePropagation();
       return;
     }
@@ -1059,17 +1053,12 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     const isImePacket = BlackKnightPlayer.isImeMovementPacket(event);
     const isSyntheticPacket = isImePacket && !hasHardwareCode;
     const isShift = code === 'ShiftLeft' || code === 'ShiftRight';
-    this.syncPhysicalShift(event, isShift, isSyntheticPacket);
+    this.syncPhysicalShift(event, code, true, isSyntheticPacket);
     if (!code) return;
 
     if (this.isMovementOrSprintCode(code)) {
       if (isShift) {
-        if (!isSyntheticPacket) {
-          this.activePhysicalCodes.add(code);
-          this.shiftExpiresAt = performance.now() + BlackKnightPlayer.SHIFT_WATCHDOG_TIMEOUT_MS;
-        } else {
-          event.stopImmediatePropagation();
-        }
+        if (isSyntheticPacket) event.stopImmediatePropagation();
         return;
       }
 
@@ -1157,7 +1146,7 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     const hasHardwareCode = BlackKnightPlayer.hasHardwarePhysicalCode(event, code);
     const isImePacket = BlackKnightPlayer.isImeMovementPacket(event);
     const isSyntheticPacket = isImePacket && !hasHardwareCode;
-    this.syncPhysicalShift(event, false, isSyntheticPacket);
+    this.syncPhysicalShift(event, code, false, isSyntheticPacket);
     if (!code) return;
 
     if (
@@ -1173,12 +1162,6 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
       return;
     }
     this.releasePhysicalCode(code);
-    if (code === 'ShiftLeft' || code === 'ShiftRight') {
-      this.isPhysicalShiftHeld = false;
-      this.shiftExpiresAt = 0;
-      this.releasePhysicalCode('ShiftLeft');
-      this.releasePhysicalCode('ShiftRight');
-    }
   }
 
   public consumeAction(action: OneShotAction): boolean {
@@ -1355,8 +1338,9 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
       if (nowPerf < hold.expiresAt) continue;
       this.releasePhysicalCode(code);
     }
-    // HW-BUG-26B: Shift Watchdog Auto-Expiry
-    if (this.shiftExpiresAt > 0 && nowPerf >= this.shiftExpiresAt) {
+    // A Shift inferred from a modifier packet expires. A physical hold ends on release or focus reset.
+    const confirmedShift = this.isPhysicalCodeDown('ShiftLeft') || this.isPhysicalCodeDown('ShiftRight');
+    if (!confirmedShift && this.shiftExpiresAt > 0 && nowPerf >= this.shiftExpiresAt) {
       this.shiftExpiresAt = 0;
       this.isPhysicalShiftHeld = false;
       this.releasePhysicalCode('ShiftLeft');
@@ -1366,8 +1350,10 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     // Xử lý di chuyển nếu không đang bị khóa hành động
     if (!this.isActionLocked()) {
       this.handleMovement();
-    } else if (!this._isRolling) {
-      (this.body as Phaser.Physics.Arcade.Body).setVelocity(0, 0);
+    } else {
+      this.hasMovementIntentThisFrame = false;
+      this.stats.isSprinting = false;
+      if (!this._isRolling) this.setVelocity(0, 0);
     }
 
     // C4-14-11 Display Guardrail: Bảo đảm nhân vật chính luôn hiển thị đầy đủ Sprite (visible = true, alpha = 1)
@@ -1435,7 +1421,7 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
       } else if (isIdleAnim) {
         if (this.hasMovementIntentThisFrame && actualDisp >= 0.45 && actualDisp < 28 && !this.isCinematicInputBlocked()) {
           this.stationaryBlockedFrames = 0;
-          this.playLocomotion(this.wantsSprintThisFrame ? 'run' : 'walk');
+          this.playLocomotion(this.stats.isSprinting ? 'run' : 'walk');
         } else if (bodySpeed > 0.5 && actualDisp < 0.15 && !this.cornerAssistNudgedThisFrame && this.blockedMovementStartTime > 0) {
           body.setVelocity(0, 0);
         }
@@ -1492,23 +1478,7 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
 
     // HW-BUG-26B & HW-STAB-32: Shift consensus & watchdog verification
     const nowPerf = performance.now();
-    // Khi đang di chuyển (isMoving = true), watchdog 600ms bảo vệ chống phím Shift bị kẹt do EVKey nuốt keyup.
-    // Khi đứng yên (isMoving = false), không tự hủy phím Shift đang giữ để người chơi chuẩn bị chạy.
-    const isShiftTimeValid = !isMoving || this.shiftExpiresAt === 0 || nowPerf < this.shiftExpiresAt;
-    const isShiftPhysicallyActive = this.isPhysicalShiftHeld ||
-      this.isPhysicalCodeDown('ShiftLeft') ||
-      this.isPhysicalCodeDown('ShiftRight');
-
-    const shiftDown = isShiftPhysicallyActive && isShiftTimeValid;
-
-    if (!shiftDown &&
-        (this.activePhysicalCodes.has('ShiftLeft') || this.activePhysicalCodes.has('ShiftRight') ||
-         Boolean(this.keyShift && this.keyShift.isDown) || Boolean(this.cursors && this.cursors.shift && this.cursors.shift.isDown))) {
-      this.isPhysicalShiftHeld = false;
-      this.shiftExpiresAt = 0;
-      this.releasePhysicalCode('ShiftLeft');
-      this.releasePhysicalCode('ShiftRight');
-    }
+    const shiftDown = this.isPhysicalShiftHeld;
 
     // HW-BUG-26B: Collision Motion Guardrail
     // Phát hiện va chạm vật cản theo hướng di chuyển (tránh trường hợp kẹt cản mà vẫn phát hoạt ảnh chạy dữ dội)
@@ -1583,11 +1553,6 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
       }
     }
 
-    // A sustained collision pauses the gait, not an already-held Shift.
-    if (wantsToSprint && (canSprint || isBlockedLongEnough) && this.isPhysicalShiftHeld) {
-      this.shiftExpiresAt = nowPerf + BlackKnightPlayer.SHIFT_WATCHDOG_TIMEOUT_MS;
-    }
-
     const equipSys = EquipmentSystem.getInstance();
     const sprintSpeed = PLAYER_SPRINT_SPEED * equipSys.getSprintSpeedMultiplier();
     const baseSpeed = canSprint ? sprintSpeed : PLAYER_WALK_SPEED;
@@ -1609,7 +1574,6 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     const currentSpeed = baseSpeed * speedMultiplier * (dev.isEnabled ? dev.speedMultiplier : 1);
 
     this.hasMovementIntentThisFrame = isMoving;
-    this.wantsSprintThisFrame = canSprint;
 
     // Chuẩn hóa vector di chuyển (tránh đi chéo chạy nhanh hơn và chống vọt lố vào vật cản)
     if (dev.isEnabled) body.checkCollision.none = dev.isNoclip;
@@ -1736,7 +1700,7 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
 
   /**
    * Đồng bộ Idle, Walk và Run theo quyết định di chuyển của frame hiện tại.
-   * Ưu tiên khóa wayfarer_* và tương thích với satyr_*.
+   * Chọn clip theo đúng tư thế vũ khí và hướng trong atlas Meliodas.
    * Giữ pha bước khi đổi tốc độ hoặc hướng giữa các clip di chuyển,
    * kể cả khi hai clip có số frame khác nhau.
    */
@@ -1750,9 +1714,7 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     if (this.isActionLocked()) return;
 
     const action = this._isWeaponDrawn ? gait : `unarmed_${gait}`;
-    const wayfarerKey = `wayfarer_${action}_${this.facing}`;
-    const satyrKey = `satyr_${action}_${this.facing}`;
-    const targetKey = this.scene.anims.exists(wayfarerKey) ? wayfarerKey : satyrKey;
+    const targetKey = 'wayfarer_' + action + '_' + this.facing;
 
     const state = this.anims;
     if (state.currentAnim?.key === targetKey && state.isPlaying) {
@@ -1808,12 +1770,9 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
 
   private getIdleAnimationKey(): string | undefined {
     const action = this._isWeaponDrawn ? 'idle' : 'unarmed_idle';
-    const directional = `wayfarer_${action}_${this.facing}`;
-    if (this.scene.anims.exists(directional)) return directional;
-
-    return [
-      `satyr_${action}_${this.facing}`, `wayfarer_${action}_down`, `satyr_${action}_down`,
-    ].find(key => this.scene.anims.exists(key));
+    const directional = 'wayfarer_' + action + '_' + this.facing;
+    const clip = this.scene.anims.get(directional);
+    return clip?.frames[0]?.textureKey === MELIODAS_LOCOMOTION_KEY ? directional : undefined;
   }
 
   private playIdleAnim(): void {

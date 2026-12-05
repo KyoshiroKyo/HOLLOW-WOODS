@@ -16,9 +16,10 @@
  */
 
 import * as Phaser from 'phaser';
-import { GUARD_REVIEW_TEXTURE } from '../debug/GuardArtReview';
+import { isGuardArtReview } from '../debug/GuardArtReview';
 import {
   SPRITE_FALLEN_KNIGHT,
+  SPRITE_MORDRIC_GUARD,
   SPRITE_DREAD_HORSEMAN,
   SPRITE_HOODED_KNIGHT,
   SPRITE_CAMPFIRE_KNIGHT_IDLE
@@ -34,7 +35,7 @@ import { EquipmentSystem } from '../systems/EquipmentSystem';
 export const EVIL_KNIGHTS_ASSET_CONTRACT = {
   FACTION: 'EVIL_KNIGHTS' as const,
   IS_CORRUPTED_ENEMY: true,
-  ALLOWED_SPRITES: [SPRITE_FALLEN_KNIGHT, SPRITE_DREAD_HORSEMAN, SPRITE_HOODED_KNIGHT] as const,
+  ALLOWED_SPRITES: [SPRITE_FALLEN_KNIGHT, SPRITE_MORDRIC_GUARD, SPRITE_DREAD_HORSEMAN, SPRITE_HOODED_KNIGHT] as const,
   PROHIBITED_NPC_ASSETS: [
     'campfire_knight_pray_sheet',
     'campfire_knight_idle_sheet',
@@ -70,6 +71,7 @@ export class FallenKnightEntity extends Phaser.Physics.Arcade.Sprite {
   private spawnY: number;
   private navTracker: SteeringTracker;
   private provoked = false;
+  private readonly animationPrefix: 'fallen_knight' | 'mordric_guard';
   private stateTimer: number = 0;
   private attackCooldown: number = 0;
   private footShadowGfx: Phaser.GameObjects.Graphics | null = null;
@@ -80,8 +82,9 @@ export class FallenKnightEntity extends Phaser.Physics.Arcade.Sprite {
     maxHp = BALANCE_CONFIG.enemies.fallen_knight.maxHp,
     private readonly guardsCommander = false
   ) {
-    const texture = scene.textures.exists(GUARD_REVIEW_TEXTURE) ? GUARD_REVIEW_TEXTURE : SPRITE_FALLEN_KNIGHT;
-    super(scene, x, y, texture);
+    const distinctGuard = guardsCommander || isGuardArtReview();
+    super(scene, x, y, distinctGuard ? SPRITE_MORDRIC_GUARD : SPRITE_FALLEN_KNIGHT);
+    this.animationPrefix = distinctGuard ? 'mordric_guard' : 'fallen_knight';
     this.maxHp = maxHp;
     this.hp = maxHp;
     this.spawnX = x;
@@ -113,7 +116,7 @@ export class FallenKnightEntity extends Phaser.Physics.Arcade.Sprite {
     this.darkAuraGfx.setVisible(false);
 
     this.initAnims();
-    this.play('fallen_knight_pray', true);
+    this.play(this.animationPrefix + '_pray', true);
   }
 
   private drawDarkSmokeAura(): void {
@@ -127,54 +130,18 @@ export class FallenKnightEntity extends Phaser.Physics.Arcade.Sprite {
   }
 
   private initAnims(): void {
-    const anims = this.scene.anims;
-    if (!anims.exists('fallen_knight_idle')) {
-      anims.create({
-        key: 'fallen_knight_idle',
-        frames: anims.generateFrameNumbers(this.texture.key, { start: 0, end: 3 }),
-        frameRate: 6,
-        repeat: -1
-      });
-    }
-    if (!anims.exists('fallen_knight_run')) {
-      anims.create({
-        key: 'fallen_knight_run',
-        frames: anims.generateFrameNumbers(this.texture.key, { start: 8, end: 15 }),
-        frameRate: 10,
-        repeat: -1
-      });
-    }
-    if (!anims.exists('fallen_knight_attack')) {
-      anims.create({
-        key: 'fallen_knight_attack',
-        frames: anims.generateFrameNumbers(this.texture.key, { start: 16, end: 21 }),
-        frameRate: 12,
-        repeat: 0
-      });
-    }
-    if (!anims.exists('fallen_knight_pray')) {
-      anims.create({
-        key: 'fallen_knight_pray',
-        frames: anims.generateFrameNumbers(this.texture.key, { start: 24, end: 27 }),
-        frameRate: 4,
-        repeat: -1
-      });
-    }
-    if (!anims.exists('fallen_knight_hurt')) {
-      anims.create({
-        key: 'fallen_knight_hurt',
-        frames: anims.generateFrameNumbers(this.texture.key, { start: 32, end: 34 }),
-        frameRate: 8,
-        repeat: 0
-      });
-    }
-    if (!anims.exists('fallen_knight_death')) {
-      anims.create({
-        key: 'fallen_knight_death',
-        frames: anims.generateFrameNumbers(this.texture.key, { start: 40, end: 44 }),
-        frameRate: 8,
-        repeat: 0
-      });
+    const clips = [
+      ['idle', 0, 3, 6, -1], ['run', 8, 15, 10, -1], ['attack', 16, 21, 12, 0],
+      ['pray', 24, 27, 4, -1], ['hurt', 32, 34, 8, 0], ['death', 40, 44, 8, 0]
+    ] as const;
+    for (const [action, start, end, frameRate, repeat] of clips) {
+      const key = this.animationPrefix + '_' + action;
+      if (!this.scene.anims.exists(key)) {
+        this.scene.anims.create({
+          key, frames: this.scene.anims.generateFrameNumbers(this.texture.key, { start, end }),
+          frameRate, repeat
+        });
+      }
     }
   }
 
@@ -225,13 +192,13 @@ export class FallenKnightEntity extends Phaser.Physics.Arcade.Sprite {
           this.knightState = 'return';
           steerAroundObstacles(this, this.navTracker, this.spawnX, this.spawnY, 48, delta);
           this.setFlipX(this.spawnX < this.x);
-          this.play('fallen_knight_run', true);
+          this.play(this.animationPrefix + '_run', true);
         } else {
           this.setVelocity(0, 0);
           this.clearTint();
           this.knightState = 'pray';
           this.provoked = false;
-          this.play('fallen_knight_pray', true);
+          this.play(this.animationPrefix + '_pray', true);
         }
       }
       return;
@@ -250,18 +217,18 @@ export class FallenKnightEntity extends Phaser.Physics.Arcade.Sprite {
         if (distToPlayer <= detectRange) {
           this.knightState = 'chase';
           AudioManager.getInstance().playArmorClank();
-          this.play('fallen_knight_run', true);
+          this.play(this.animationPrefix + '_run', true);
         } else if (this.knightState === 'return') {
           const distToSpawn = Phaser.Math.Distance.Between(this.x, this.y, this.spawnX, this.spawnY);
           if (distToSpawn > 16) {
             steerAroundObstacles(this, this.navTracker, this.spawnX, this.spawnY, 48, delta);
             this.setFlipX(this.spawnX < this.x);
-            this.play('fallen_knight_run', true);
+            this.play(this.animationPrefix + '_run', true);
           } else {
             this.setVelocity(0, 0);
             this.knightState = 'pray';
             this.provoked = false;
-            this.play('fallen_knight_pray', true);
+            this.play(this.animationPrefix + '_pray', true);
           }
         }
         break;
@@ -275,13 +242,13 @@ export class FallenKnightEntity extends Phaser.Physics.Arcade.Sprite {
           this.stateTimer = 260;
           this.setVelocity(0, 0);
           this.setTint(0xffaa44);
-          this.play('fallen_knight_idle', true);
+          this.play(this.animationPrefix + '_idle', true);
         } else if (distToPlayer > 300) {
           // Mất dấu mục tiêu -> rút về điểm canh gác gốc
           this.knightState = 'return';
         } else {
           steerAroundObstacles(this, this.navTracker, ctx.playerX, ctx.playerY, 68, delta);
-          this.play('fallen_knight_run', true);
+          this.play(this.animationPrefix + '_run', true);
         }
         break;
       }
@@ -295,7 +262,7 @@ export class FallenKnightEntity extends Phaser.Physics.Arcade.Sprite {
           this.stateTimer = 580;
           this.setVelocity(0, 0);
           AudioManager.getInstance().playKnightSwordSlash();
-          this.play('fallen_knight_attack', true);
+          this.play(this.animationPrefix + '_attack', true);
         }
         break;
       }
@@ -310,7 +277,7 @@ export class FallenKnightEntity extends Phaser.Physics.Arcade.Sprite {
           this.stateTimer = isNight ? Math.round(900 * 0.75) : 900;
           this.attackCooldown = isNight ? Math.round(1800 * 0.75) : 1800;
           this.setVelocity(0, 0);
-          this.play('fallen_knight_idle', true);
+          this.play(this.animationPrefix + '_idle', true);
         }
         break;
       }
@@ -356,7 +323,7 @@ export class FallenKnightEntity extends Phaser.Physics.Arcade.Sprite {
     if (this.hp <= 0) {
       this.defeatKnight();
     } else {
-      this.play('fallen_knight_hurt', true);
+      this.play(this.animationPrefix + '_hurt', true);
     }
   }
 
@@ -367,7 +334,7 @@ export class FallenKnightEntity extends Phaser.Physics.Arcade.Sprite {
     this.clearTint();
 
     AudioManager.getInstance().playKnightDefeat();
-    this.play('fallen_knight_death', true);
+    this.play(this.animationPrefix + '_death', true);
 
     PlayerState.getInstance().observeCreature('fallen_knight');
     PlayerState.getInstance().addItem('res_dry_wood', 1);

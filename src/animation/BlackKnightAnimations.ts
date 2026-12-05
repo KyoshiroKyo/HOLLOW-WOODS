@@ -104,7 +104,8 @@ export function registerWayfarerAnimations(anims: Phaser.Animations.AnimationMan
   collect(BLACK_KNIGHT_CONVERSION_AIR_KEY, conversionClips.air);
   collect(BLACK_KNIGHT_CONVERSION_COMBAT_KEY, conversionClips.combat);
   collect(BLACK_KNIGHT_CONVERSION_STATES_KEY, conversionClips.states);
-  collect(BLACK_KNIGHT_CONVERSION_MOTION_KEY, conversionClips.motion);
+  const { armed_roll_sequence, unarmed_roll_sequence } = conversionClips.motion;
+  collect(BLACK_KNIGHT_CONVERSION_MOTION_KEY, { armed_roll_sequence, unarmed_roll_sequence });
   for (const [alias, action] of Object.entries(COMPATIBILITY_ACTIONS)) {
     const clip = actions.get(action);
     if (clip) actions.set(alias, clip);

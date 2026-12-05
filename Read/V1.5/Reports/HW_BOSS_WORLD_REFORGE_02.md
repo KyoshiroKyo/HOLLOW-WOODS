@@ -59,3 +59,10 @@ Các phép đo cùng máy Chrome headless có quay video. Heap gồm code trang 
 Quét 60 frame thực sự được đăng ký cho Mordric. Idle 4–7 đều sạch mảnh trắng dưới chân. Giữ các pixel báo chiêu đã đối chiếu với bản powerup gốc của họa sĩ. Sửa thêm frame tấn công 35–38 để giữ đủ mũi kiếm và bỏ năm pixel rời của 36–38. Kích thước ô, chuỗi idle, tốc độ, collider và điều kiện kết trận giữ nguyên.
 
 Lượt Mordric sau thay đổi ghi nhận kết trận một lần, nhận một huy hiệu, hoàn tất Continue và quay lại Deep Forest. Vaelen giữ nguyên sheet và portrait khi bật hoặc tắt preview hộ vệ. Cả hai hộ vệ dùng sheet preview riêng khi bật; mỗi hộ vệ giữ 100 HP. Bản mặc định chờ Owner duyệt artwork thay thế.
+
+## Owner R2
+
+- Atlas `meliodas_locomotion` cung cấp Idle, Walk và Run ở cả hai tư thế vũ khí. Registry ngừng đăng ký hai chuỗi chạy cũ. Thả một phím Shift trong khi vẫn giữ phím kia giữ đúng tốc độ chạy và clip. Thả phím thứ hai chuyển cả hai về đi bộ. Kịch bản phím thật xác nhận tốc độ 86 khi đi và 142 khi chạy.
+- Hai hộ vệ Mordric dùng sheet và khóa clip riêng trong bản mặc định. Sheet lấy từ bản thử nhận diện R1 với asset sẵn có. Sir Vaelen dùng sheet và chân dung riêng. Hạ cả hai hộ vệ để lại boss ở 300 HP và chưa cấp huy hiệu. Trận Mordric hoàn chỉnh kết thúc với một huy hiệu, tiếp tục trò chơi và quay lại Rừng Sâu không hồi sinh boss.
+- Deep Forest chuyển trang trí nằm sát mặt đất vào lớp `Ground Details` trong Tiled. Lớp này được vẽ vào nền tĩnh một lần. Đường đến vòng nghi lễ đổi từ sân đá rộng sang lối đá mòn liền mạch, giữ các cột và dấu nghi lễ. Lượt đo tương đương ghi nhận 856 → 835 đối tượng đăng ký culling. Đã đi qua ranh giới Deep Forest và Whispering Clearing bằng phím di chuyển.
+- Build, dữ liệu 15/15, quest và ending 23/23, P2Game 23/23 và Save Schema 3 đạt. Kiểm tra bản Windows qua launcher cục bộ gồm New Game, di chuyển, tài nguyên hộ vệ, checksum sheet Mordric và Binary Motion preview. Lượt này chơi lại Mordric theo phạm vi phản hồi Owner.

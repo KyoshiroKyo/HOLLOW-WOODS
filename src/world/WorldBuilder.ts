@@ -6717,32 +6717,10 @@ export class WorldBuilder {
     // 11. C4-14-B03: Lối vào Khoảng Trống Thì Thầm (1840, -40)
     this.createWhisperingClearingEntrance(1840, -40);
 
-    // V15-11: Rải thảm lá mục, dương xỉ rừng già và nấm phát sáng Rừng Sâu
-    const deepForestLeaves = [
-      { x: 1980, y: -220, s: 1.0 },
-      { x: 2150, y: -340, s: 1.1 },
-      { x: 2320, y: -260, s: 1.05 },
-      { x: 2540, y: -380, s: 1.0 }
-    ];
-    for (const lf of deepForestLeaves) {
-      this.createGroundDecal(lf.x, lf.y, SPRITE_DECAL_AUTUMN_LEAVES_V15, lf.s, 0.9);
-    }
-    const deepForestFerns = [
-      { x: 1880, y: -180, s: 1.05 },
-      { x: 2080, y: -420, s: 1.0 },
-      { x: 2420, y: -450, s: 1.1 },
-      { x: 2650, y: -210, s: 0.95 }
-    ];
-    for (const fn of deepForestFerns) {
-      this.createGroundDecal(fn.x, fn.y, SPRITE_DECAL_FERN_CLUSTER_V15, fn.s, 0.95);
-    }
-    const deepForestMushrooms = [
-      { x: 1920, y: -310, s: 1.0 },
-      { x: 2280, y: -480, s: 1.1 },
-      { x: 2490, y: -290, s: 0.95 }
-    ];
-    for (const gm of deepForestMushrooms) {
-      this.createGroundDecal(gm.x, gm.y, SPRITE_DECAL_GLOWING_MUSHROOMS_V15, gm.s, 1.0);
+    if (!this.tiledMaps.has('deep_forest')) {
+      this.createGroundDecal(1980, -220, SPRITE_DECAL_AUTUMN_LEAVES_V15, 1.0, 0.9);
+      this.createGroundDecal(2080, -420, SPRITE_DECAL_FERN_CLUSTER_V15, 1.0, 0.95);
+      this.createGroundDecal(2280, -480, SPRITE_DECAL_GLOWING_MUSHROOMS_V15, 1.1, 1.0);
     }
 
     // 12. Sương Mù Khí Quyển Rừng Sâu (Deep Forest Atmospheric Fog)

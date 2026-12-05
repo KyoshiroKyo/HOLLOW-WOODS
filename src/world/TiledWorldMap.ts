@@ -92,6 +92,7 @@ export class TiledWorldMap {
     private readonly tilesets: Tileset[],
     private readonly layers: TiledLayer[],
     public readonly scenery: readonly TiledProp[],
+    private readonly groundDetails: readonly TiledProp[],
     public readonly collisions: readonly TiledRectangle[],
     private readonly tileSize: number
   ) {}
@@ -159,8 +160,11 @@ export class TiledWorldMap {
       });
 
       const scenery: TiledProp[] = [];
+      const groundDetails: TiledProp[] = [];
       for (const layer of map.layers) {
-        if (layer.type !== 'objectgroup' || layer.name !== 'Scenery' || !layer.visible) continue;
+        if (layer.type !== 'objectgroup' || !layer.visible) continue;
+        const props = layer.name === 'Scenery' ? scenery : layer.name === 'Ground Details' ? groundDetails : undefined;
+        if (!props) continue;
         for (const obj of layer.objects ?? []) {
           const tileset = obj.gid && findTileset(obj.gid);
           const tile = tileset && tileset.tiles?.find(entry => entry.id === obj.gid! - tileset.firstgid);
@@ -168,14 +172,14 @@ export class TiledWorldMap {
               ![obj.x, obj.y, obj.width, obj.height].every(Number.isFinite) || obj.width <= 0 || obj.height <= 0) {
             throw new Error(`Unsupported scenery object ${obj.name}`);
           }
-          scenery.push({
+          props.push({
             name: obj.name, image: tile.image, width: obj.width, height: obj.height,
             x: bounds.x + (layer.offsetx ?? 0) + obj.x + obj.width / 2,
             y: bounds.y + (layer.offsety ?? 0) + obj.y
           });
         }
       }
-      return new TiledWorldMap(id, bounds, tilesets, layers, scenery, collisions, map.tilewidth);
+      return new TiledWorldMap(id, bounds, tilesets, layers, scenery, groundDetails, collisions, map.tilewidth);
     } catch (error) {
       console.warn(`[World Reforge] Using legacy map for ${id}.`, error);
       return undefined;
@@ -263,6 +267,11 @@ export class TiledWorldMap {
         });
       }
       context.globalAlpha = 1;
+      for (const prop of this.groundDetails) {
+        const image = scene.textures.get(textureKey(prop.image)).getSourceImage() as HTMLImageElement;
+        context.drawImage(image, prop.x - this.bounds.x - prop.width / 2,
+          prop.y - this.bounds.y - prop.height, prop.width, prop.height);
+      }
       texture.refresh();
     }
 
