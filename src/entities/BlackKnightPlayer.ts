@@ -662,6 +662,7 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     const focused = this.isEditableTextContext(eventTarget);
     this.isTextInputFocused = focused;
     if (focused || this.isComposingInTextInput) {
+      this.rawHeldPhysicalCodes.clear();
       this.setPhaserKeyboardsEnabled(false);
       this.resetAllInputState();
     } else {
@@ -884,6 +885,23 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     }
   }
 
+  public resumeHeldMovementAfterReading(): void {
+    this.resetAllInputState();
+    if (this.isCinematicInputBlocked() || this.isEditableTextContext() || this.isPostCinematicSuppressActive()) return;
+    this.forceIdleSync();
+
+    const expiresAt = performance.now() + 2000;
+    for (const code of this.rawHeldPhysicalCodes) {
+      if (!this.isMovementOrSprintCode(code)) continue;
+      this.activePhysicalCodes.add(code);
+      if (code === 'ShiftLeft' || code === 'ShiftRight') {
+        this.isPhysicalShiftHeld = true;
+      } else {
+        this.movementHolds.set(code, { confirmed: true, expiresAt });
+      }
+    }
+  }
+
   public isCinematicInputBlocked(): boolean {
     if (this.cinematicInputShieldActive) return true;
     const gameScene = this.scene as any;
@@ -1021,7 +1039,7 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
 
     const code = BlackKnightPlayer.resolvePhysicalCode(event);
     const hasHardwareCode = BlackKnightPlayer.hasHardwarePhysicalCode(event, code);
-    if (code) {
+    if (code && (hasHardwareCode || !this.isMovementOrSprintCode(code))) {
       this.rawHeldPhysicalCodes.add(code);
     }
 
@@ -1138,7 +1156,10 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     }
 
     const code = BlackKnightPlayer.resolvePhysicalCode(event);
-    if (code) {
+    const hasHardwareCode = BlackKnightPlayer.hasHardwarePhysicalCode(event, code);
+    const isImePacket = BlackKnightPlayer.isImeMovementPacket(event);
+    const isSyntheticPacket = isImePacket && !hasHardwareCode;
+    if (code && (!isSyntheticPacket || !this.isMovementOrSprintCode(code))) {
       this.rawHeldPhysicalCodes.delete(code);
       this.heldCodesDuringCinematicExit.delete(code);
     }
@@ -1146,9 +1167,6 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
       if (code) this.releasePhysicalCode(code);
       return;
     }
-    const hasHardwareCode = BlackKnightPlayer.hasHardwarePhysicalCode(event, code);
-    const isImePacket = BlackKnightPlayer.isImeMovementPacket(event);
-    const isSyntheticPacket = isImePacket && !hasHardwareCode;
     this.syncPhysicalShift(event, code, false, isSyntheticPacket);
     if (!code) return;
 

@@ -91,3 +91,10 @@ R3 ghi nhận gait và hướng lúc Arcade hoàn thành bước, rồi chọn c
 - Ảnh Owner khớp nhất với `armed_idle_left_2` trong atlas `meliodas_locomotion`. Trong bài tái hiện R5, khi tháo vật cản trong lúc giữ A, tọa độ X vẫn đứng tại 335. Đi chéo dọc tường theo chiều dọc phát clip đi sang trái.
 - R6 tiếp tục gửi vận tốc cho Arcade để giải phóng hướng khi vật cản thôi chặn. Khi trượt chéo, giữ một thành phần vận tốc nhỏ hướng vào vật cản để kiểm tra tiếp xúc và chuẩn hóa toàn bộ vector. Chuyển động thực tế quyết định clip đứng, đi, chạy và hướng hiển thị. Trượt góc cập nhật thân vật lý một lần rồi Arcade chuyển độ dịch sang sprite.
 - Đã kiểm tra nút giữ qua vật cản thay đổi, hướng trượt, nhả phím, đổi tay Shift, rút/cất kiếm, tải Continue và đường đi từ Rừng Sâu sang Khoảng Trống Thì Thầm. Kịch bản Continue đo 86 px/giây khi đi bộ và 142 px/giây khi chạy.
+
+## Owner R7
+
+- Tái hiện tại Mẩu Nhật Ký Cũ Bị Rách. R6 xóa phím đang giữ khi đóng trang giấy và xóa lần nữa sau tween 120 ms. R7 trả điều khiển khi đóng, khôi phục các phím hướng và Shift đang giữ, và chặn hành động bên dưới trang giấy khi đang đọc. Lượt chạy xác minh Escape, cất bằng E, giữ phím qua lúc đóng, đổi đi/chạy và nhả phím ngay trong modal.
+- R6 hủy và tạo lại quái khi bước qua ranh giới giữa Silent Mire và Ancient Rune Puzzle. R7 chia sẻ vòng đời của Behemoth và quái đêm trên hai phân khu này. Lượt đi bằng phím hai chiều giữ đúng đối tượng và 138 HP của Behemoth, đồng thời Sói Xương còn hiện diện.
+- Hai lính gác áo bạc 70 HP ở Rừng Sâu dùng atlas Loreon. Cả hai phải bị hạ trước khi Mordric và hai hộ vệ xuất hiện. Đã kiểm tra mốc 0, 1 và 2 lính bị hạ. Giữ tuyến Ba Cột Đá và Phong Ấn Rễ Cổ tới Miếu Chuông. Asset từ [Loreon Knight của sanctumpixel](https://sanctumpixel.itch.io/loreon-knight-character). Đã kiểm kê `Assets.zip`, chưa xác minh được nguồn và giấy phép để đưa gói này vào bản bàn giao.
+- The Listener dùng tiếng thì thầm sẵn có và hiệu ứng tan trong 520 ms khi rút lui. Ban ngày gặp trực diện trừ 24 Tinh Thần, chạm sát trừ 28 Tinh Thần và 8 HP. Va chạm tắt khi bắt đầu tan, còn truy đuổi ban đêm giữ nguyên hành vi. Kịch bản thử xác nhận tan và trở lại ở đêm.

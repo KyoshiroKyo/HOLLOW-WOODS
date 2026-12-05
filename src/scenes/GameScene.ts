@@ -886,6 +886,9 @@ export class GameScene extends Phaser.Scene {
     });
 
     // V1.4 - P8-10: Lắng nghe các sự kiện Nhóm Hiệp Sĩ Tà Ác (Evil Knights Faction)
+    this.events.on('mordric_approach_blocked', () => {
+      this.uiScene?.showPopupMessage('Hạ hai lính gác áo bạc ở Rừng Sâu để buộc Mordric xuất hiện.');
+    });
     this.events.on('fallen_knight_defeated', () => {
       if (this.uiScene) {
         this.uiScene.showPopupMessage('⚔ Hiệp Sĩ Sa Ngã đã gục ngã! Thu được Gỗ Khô!');
@@ -1118,6 +1121,7 @@ export class GameScene extends Phaser.Scene {
         'shadow_eyes_vanished',
         'behemoth_slam_warning',
         'shadow_behemoth_defeated',
+        'mordric_approach_blocked',
         'fallen_knight_defeated',
         'dread_horseman_defeated',
         'hooded_knight_powerup_start',
@@ -2141,9 +2145,9 @@ export class GameScene extends Phaser.Scene {
     const struck = contact && this.player.playHurt(undefined, undefined, listener);
     listener.retreatInDaylight();
     this.playerState.observeCreature('listener');
-    this.playerState.stats.composure = Math.max(5, this.playerState.stats.composure - (struck ? 22 : 18));
-    this.audioManager.playListenerAlert();
-    this.cameraSystem.shake(180, 0.008);
+    this.playerState.stats.composure = Math.max(5, this.playerState.stats.composure - (struck ? 28 : 24));
+    this.audioManager.playListenerScare();
+    this.cameraSystem.shake(250, 0.011);
     this.cameraSystem.flash(150, 96, 68, 46);
     this.uiScene?.showPopupMessage(struck
       ? 'Kẻ Lắng Nghe vụt tấn công rồi lẩn vào sương.'
@@ -7549,7 +7553,7 @@ export class GameScene extends Phaser.Scene {
         this.listenerMonster.y >= viewTop - 60 &&
         this.listenerMonster.y <= viewBottom + 60
       );
-      const shouldBeVisible = (isChase || isInside) && !this.listenerMonster.isDaylightRetreating();
+      const shouldBeVisible = (isChase || isInside) && this.listenerMonster.shouldRenderDuringRetreat();
       if (this.listenerMonster.visible !== shouldBeVisible) {
         this.listenerMonster.setWorldVisibility(shouldBeVisible);
       }

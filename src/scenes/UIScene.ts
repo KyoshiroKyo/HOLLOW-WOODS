@@ -3203,7 +3203,7 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
     this.updateVerticalTaskbarStates();
   }
 
-  public handleModalClosed(): void {
+  public handleModalClosed(resumeAfterReading = false): void {
     this.lastModalCloseTime = Date.now();
     this.updateVerticalTaskbarStates();
     if (!this.isAnyModalOpen) {
@@ -3214,10 +3214,9 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
       this.updateQuickSlotCounts();
       // C4-13-11: Luôn trả lại quyền điều khiển nhân vật sạch sẽ khi đóng bảng
       const gameScene = this.scene.get('GameScene') as any;
-      if (gameScene && gameScene.player && typeof gameScene.player.resetAllInputState === 'function') {
-        gameScene.player.resetAllInputState();
-      }
       this.focusGameCanvas();
+      if (resumeAfterReading) gameScene?.player?.resumeHeldMovementAfterReading();
+      else gameScene?.player?.resetAllInputState();
     }
   }
 
@@ -3555,7 +3554,7 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
     if (!this.tornPageModal) {
       this.tornPageModal = new TornPageModal(this);
       this.tornPageModal.onOpen = () => this.handleModalOpened();
-      this.tornPageModal.onClose = () => this.handleModalClosed();
+      this.tornPageModal.onClose = () => this.handleModalClosed(true);
     }
     return this.tornPageModal;
   }
@@ -3572,7 +3571,6 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
     if (this.cauldronModal && this.cauldronModal.isOpen) this.cauldronModal.close();
     if (this.parchmentWorldMapModal && this.parchmentWorldMapModal.isOpen) this.parchmentWorldMapModal.close();
 
-    this.handleModalOpened();
     this.setInteractionPrompt(null);
 
     const wasRevealedBeforeStow = this.playerState.canRevealPlayerIdentity();

@@ -12,6 +12,7 @@ export class TheListener extends Monster {
   private visualGfx!: Phaser.GameObjects.Graphics;
   private eyesGfx!: Phaser.GameObjects.Graphics;
   private daylightRetreatUntil = 0;
+  private daylightFade?: Phaser.Tweens.Tween;
 
   constructor(scene: Phaser.Scene, x: number, y: number, waypoints: Waypoint[]) {
     // Sử dụng spritesheet thật của The Listener (64×64 px, 4 frames) từ Pixel_Art (GATE 2B)
@@ -209,17 +210,33 @@ export class TheListener extends Monster {
     return this.daylightRetreatUntil > 0;
   }
 
+  public shouldRenderDuringRetreat(): boolean {
+    return !this.isDaylightRetreating() || Boolean(this.daylightFade);
+  }
+
   public retreatInDaylight(): void {
     this.daylightRetreatUntil = this.scene.time.now + 8000;
     this.onChaseEnded();
     this.ai.resetToPatrol(this.x, this.y);
     if (this.body) this.body.enable = false;
-    this.setWorldVisibility(false);
+    this.daylightFade?.stop();
+    this.daylightFade = this.scene.tweens.add({
+      targets: [this, this.visualGfx], alpha: 0, duration: 520, ease: 'Cubic.easeIn',
+      onComplete: () => {
+        this.daylightFade = undefined;
+        this.setWorldVisibility(false);
+      }
+    });
+    this.eyesGfx.setVisible(false);
   }
 
   private endDaylightRetreat(): void {
     if (!this.isDaylightRetreating()) return;
     this.daylightRetreatUntil = 0;
+    this.daylightFade?.stop();
+    this.daylightFade = undefined;
+    this.setAlpha(1);
+    this.visualGfx.setAlpha(1);
     if (this.body) {
       this.body.reset(this.x, this.y);
       this.body.enable = true;
@@ -227,9 +244,9 @@ export class TheListener extends Monster {
   }
 
   public setWorldVisibility(visible: boolean): void {
-    this.setVisible(visible && !this.isDaylightRetreating());
+    this.setVisible(visible && this.shouldRenderDuringRetreat());
     this.visualGfx.setVisible(this.visible);
-    this.eyesGfx.setVisible(this.visible && this.ai.getTimePhase() !== 'DAY');
+    this.eyesGfx.setVisible(this.visible && !this.isDaylightRetreating() && this.ai.getTimePhase() !== 'DAY');
   }
 
   public triggerAttackCooldown(ms: number = 1500): void {
@@ -298,6 +315,7 @@ export class TheListener extends Monster {
    * C4-13-09: Dọn dẹp triệt để Graphics, Containers và Tweens khi quái vật bị hủy hoặc chuyển scene
    */
   public destroy(fromScene?: boolean): void {
+    this.daylightFade?.stop();
     if (this.scene) {
       this.scene.tweens.killTweensOf(this.alertIcon);
       if (this.eyesGfx) {

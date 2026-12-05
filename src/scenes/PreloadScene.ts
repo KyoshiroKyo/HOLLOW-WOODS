@@ -86,6 +86,7 @@ import {
   SPRITE_BOSS_WETLANDS_DEATH,
   SPRITE_FALLEN_KNIGHT,
   SPRITE_MORDRIC_GUARD,
+  SPRITE_LOREON_SENTRY,
   PORTRAIT_FALLEN_KNIGHT,
   SPRITE_DREAD_HORSEMAN,
   PORTRAIT_DREAD_HORSEMAN,
@@ -799,6 +800,9 @@ export class PreloadScene extends Phaser.Scene {
       frameWidth: 64, frameHeight: 64
     });
     this.load.spritesheet(SPRITE_MORDRIC_GUARD, 'assets/characters/enemies/mordric_guard_sheet.png', {
+      frameWidth: 64, frameHeight: 64
+    });
+    this.load.spritesheet(SPRITE_LOREON_SENTRY, 'assets/characters/enemies/loreon_sentry_sheet.png', {
       frameWidth: 64, frameHeight: 64
     });
     this.load.spritesheet(SPRITE_DREAD_HORSEMAN, 'assets/characters/enemies/dread_horseman_sheet.png', {

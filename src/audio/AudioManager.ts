@@ -2626,6 +2626,11 @@ export class AudioManager {
    * C4-13-08 & C4-132-10: Cảnh báo Kẻ Lắng Nghe - Sử dụng Horror Stinger chân thực hoặc
    * sóng âm tam giác dịu êm, loại bỏ hoàn toàn tiếng còi sawtooth 880Hz chói tai gây điếc tai.
    */
+  public playListenerScare(): void {
+    this.playListenerAlert();
+    this.playSampled('ghost_whisper', 0.62, 0.82, true, 2);
+  }
+
   public playListenerAlert(): void {
     if (!this.ctx || this.isMuted || !this.veilFilter) return;
     if (!this.checkCooldown('listener_alert', 1200)) return;

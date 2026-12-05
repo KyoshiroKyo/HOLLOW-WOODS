@@ -624,6 +624,7 @@ export class TornPageModal {
    */
   public open(entry: TornPageEntry): void {
     if (this.isOpen) return;
+    this.scene.tweens.killTweensOf(this.container);
     this.isOpen = true;
     this.currentEntry = entry;
     this.currentPageIndex = 0;
@@ -832,10 +833,6 @@ export class TornPageModal {
     if (gameScene) {
       gameScene.lastModalCloseTime = Date.now();
       gameScene.lastEKeyPressTime = 0;
-      if (gameScene.player && typeof gameScene.player.resetAllInputState === 'function') {
-        gameScene.player.resetAllInputState();
-        gameScene.player.forceUnlockActionState();
-      }
     }
 
     try {
@@ -844,6 +841,7 @@ export class TornPageModal {
       // Ignored
     }
 
+    this.scene.tweens.killTweensOf(this.container);
     this.scene.tweens.add({
       targets: this.container,
       alpha: 0,
@@ -851,13 +849,10 @@ export class TornPageModal {
       scaleY: 0.95,
       duration: 120,
       ease: 'Quad.easeIn',
-      onComplete: () => {
-        this.container.setVisible(false);
-        if (this.onClose) {
-          this.onClose();
-        }
-      }
+      onComplete: () => this.container.setVisible(false)
     });
+    // Gameplay resumes on close. The remaining tween only fades the paper.
+    this.onClose?.();
   }
 
   /**

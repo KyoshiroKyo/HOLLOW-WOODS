@@ -20,6 +20,7 @@ import * as Phaser from 'phaser';
 import {
   SPRITE_FALLEN_KNIGHT,
   SPRITE_MORDRIC_GUARD,
+  SPRITE_LOREON_SENTRY,
   SPRITE_DREAD_HORSEMAN,
   SPRITE_HOODED_KNIGHT,
   SPRITE_CAMPFIRE_KNIGHT_IDLE
@@ -35,7 +36,7 @@ import { EquipmentSystem } from '../systems/EquipmentSystem';
 export const EVIL_KNIGHTS_ASSET_CONTRACT = {
   FACTION: 'EVIL_KNIGHTS' as const,
   IS_CORRUPTED_ENEMY: true,
-  ALLOWED_SPRITES: [SPRITE_FALLEN_KNIGHT, SPRITE_MORDRIC_GUARD, SPRITE_DREAD_HORSEMAN, SPRITE_HOODED_KNIGHT] as const,
+  ALLOWED_SPRITES: [SPRITE_FALLEN_KNIGHT, SPRITE_MORDRIC_GUARD, SPRITE_LOREON_SENTRY, SPRITE_DREAD_HORSEMAN, SPRITE_HOODED_KNIGHT] as const,
   PROHIBITED_NPC_ASSETS: [
     'campfire_knight_pray_sheet',
     'campfire_knight_idle_sheet',
@@ -71,7 +72,7 @@ export class FallenKnightEntity extends Phaser.Physics.Arcade.Sprite {
   private spawnY: number;
   private navTracker: SteeringTracker;
   private provoked = false;
-  private readonly animationPrefix: 'fallen_knight' | 'mordric_guard';
+  private readonly animationPrefix: 'fallen_knight' | 'mordric_guard' | 'loreon_sentry';
   private stateTimer: number = 0;
   private attackCooldown: number = 0;
   private footShadowGfx: Phaser.GameObjects.Graphics | null = null;
@@ -80,10 +81,12 @@ export class FallenKnightEntity extends Phaser.Physics.Arcade.Sprite {
   constructor(
     scene: Phaser.Scene, x: number, y: number,
     maxHp = BALANCE_CONFIG.enemies.fallen_knight.maxHp,
-    private readonly guardsCommander = false
+    private readonly guardsCommander = false,
+    private readonly isLoreonSentry = false
   ) {
-    super(scene, x, y, guardsCommander ? SPRITE_MORDRIC_GUARD : SPRITE_FALLEN_KNIGHT);
-    this.animationPrefix = guardsCommander ? 'mordric_guard' : 'fallen_knight';
+    super(scene, x, y, isLoreonSentry ? SPRITE_LOREON_SENTRY :
+      guardsCommander ? SPRITE_MORDRIC_GUARD : SPRITE_FALLEN_KNIGHT);
+    this.animationPrefix = isLoreonSentry ? 'loreon_sentry' : guardsCommander ? 'mordric_guard' : 'fallen_knight';
     this.maxHp = maxHp;
     this.hp = maxHp;
     this.spawnX = x;
@@ -130,9 +133,9 @@ export class FallenKnightEntity extends Phaser.Physics.Arcade.Sprite {
 
   private initAnims(): void {
     const clips = [
-      ['idle', 0, 3, 6, -1], ['run', 8, 15, 10, -1], ['attack', 16, 21, 12, 0],
+      ['idle', 0, 3, 6, -1], ['run', 8, this.isLoreonSentry ? 13 : 15, 10, -1], ['attack', 16, 21, 12, 0],
       ['pray', 24, 27, 4, -1], ['hurt', 32, 34, 8, 0],
-      ['death', 40, this.guardsCommander ? 44 : 47, this.guardsCommander ? 8 : 11, 0]
+      ['death', 40, this.guardsCommander || this.isLoreonSentry ? 44 : 47, this.guardsCommander ? 8 : 11, 0]
     ] as const;
     for (const [action, start, end, frameRate, repeat] of clips) {
       const key = this.animationPrefix + '_' + action;
