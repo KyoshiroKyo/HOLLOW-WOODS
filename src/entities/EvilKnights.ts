@@ -21,6 +21,7 @@ import {
   SPRITE_FALLEN_KNIGHT,
   SPRITE_MORDRIC_GUARD,
   SPRITE_LOREON_SENTRY,
+  SPRITE_CRIMSON_KNIGHT,
   SPRITE_DREAD_HORSEMAN,
   SPRITE_HOODED_KNIGHT,
   SPRITE_CAMPFIRE_KNIGHT_IDLE
@@ -36,7 +37,7 @@ import { EquipmentSystem } from '../systems/EquipmentSystem';
 export const EVIL_KNIGHTS_ASSET_CONTRACT = {
   FACTION: 'EVIL_KNIGHTS' as const,
   IS_CORRUPTED_ENEMY: true,
-  ALLOWED_SPRITES: [SPRITE_FALLEN_KNIGHT, SPRITE_MORDRIC_GUARD, SPRITE_LOREON_SENTRY, SPRITE_DREAD_HORSEMAN, SPRITE_HOODED_KNIGHT] as const,
+  ALLOWED_SPRITES: [SPRITE_FALLEN_KNIGHT, SPRITE_MORDRIC_GUARD, SPRITE_LOREON_SENTRY, SPRITE_CRIMSON_KNIGHT, SPRITE_DREAD_HORSEMAN, SPRITE_HOODED_KNIGHT] as const,
   PROHIBITED_NPC_ASSETS: [
     'campfire_knight_pray_sheet',
     'campfire_knight_idle_sheet',
@@ -52,12 +53,24 @@ export interface KnightContext {
   isPlayerInSafeZone: boolean;
   timePhase: 'DAY' | 'DUSK' | 'NIGHT';
   isPlayerHiding?: boolean;
+  isPlayerAttacking?: boolean;
+  tryStartMordricAttack?: (knight: FallenKnightEntity | DreadHorsemanEntity) => boolean;
 }
+
+const MORDRIC_FOOT_SPRITES = {
+  white: SPRITE_LOREON_SENTRY,
+  red: SPRITE_CRIMSON_KNIGHT,
+  guard: SPRITE_MORDRIC_GUARD
+} as const;
+
+type MordricFootRole = keyof typeof MORDRIC_FOOT_SPRITES;
+const MORDRIC_ARMOR_DAMAGE_FACTOR = 0.85;
+const MORDRIC_HEAVY_HIT_THRESHOLD = 32;
 
 // =========================================================================
 // 1. HIỆP SĨ SA NGÃ (FALLEN KNIGHT)
 // =========================================================================
-export type FallenKnightState = 'pray' | 'idle' | 'chase' | 'telegraph' | 'attack' | 'vulnerable' | 'return' | 'hurt' | 'death';
+export type FallenKnightState = 'pray' | 'idle' | 'chase' | 'telegraph' | 'attack' | 'sidestep' | 'vulnerable' | 'return' | 'hurt' | 'death';
 
 export class FallenKnightEntity extends Phaser.Physics.Arcade.Sprite {
   public knightState: FallenKnightState = 'pray';
@@ -72,7 +85,11 @@ export class FallenKnightEntity extends Phaser.Physics.Arcade.Sprite {
   private spawnY: number;
   private navTracker: SteeringTracker;
   private provoked = false;
-  private readonly animationPrefix: 'fallen_knight' | 'mordric_guard' | 'loreon_sentry';
+  public readonly guardsCommander: boolean;
+  private readonly animationPrefix: string;
+  private readonly tactics?: (typeof BALANCE_CONFIG.enemies.mordric_knights)[MordricFootRole];
+  private aimAngle = 0;
+  private sidestepCooldown = 0;
   private stateTimer: number = 0;
   private attackCooldown: number = 0;
   private footShadowGfx: Phaser.GameObjects.Graphics | null = null;
@@ -80,15 +97,15 @@ export class FallenKnightEntity extends Phaser.Physics.Arcade.Sprite {
 
   constructor(
     scene: Phaser.Scene, x: number, y: number,
-    maxHp = BALANCE_CONFIG.enemies.fallen_knight.maxHp,
-    private readonly guardsCommander = false,
-    private readonly isLoreonSentry = false
+    public readonly mordricRole?: MordricFootRole,
+    private readonly flankSide: -1 | 1 = 1
   ) {
-    super(scene, x, y, isLoreonSentry ? SPRITE_LOREON_SENTRY :
-      guardsCommander ? SPRITE_MORDRIC_GUARD : SPRITE_FALLEN_KNIGHT);
-    this.animationPrefix = isLoreonSentry ? 'loreon_sentry' : guardsCommander ? 'mordric_guard' : 'fallen_knight';
-    this.maxHp = maxHp;
-    this.hp = maxHp;
+    super(scene, x, y, mordricRole ? MORDRIC_FOOT_SPRITES[mordricRole] : SPRITE_FALLEN_KNIGHT);
+    this.guardsCommander = mordricRole === 'guard';
+    this.animationPrefix = this.texture.key.replace(/_sheet$/, '');
+    this.tactics = mordricRole ? BALANCE_CONFIG.enemies.mordric_knights[mordricRole] : undefined;
+    this.maxHp = this.tactics?.maxHp ?? BALANCE_CONFIG.enemies.fallen_knight.maxHp;
+    this.hp = this.maxHp;
     this.spawnX = x;
     this.spawnY = y;
     this.navTracker = createSteeringTracker(x, y);
@@ -133,9 +150,10 @@ export class FallenKnightEntity extends Phaser.Physics.Arcade.Sprite {
 
   private initAnims(): void {
     const clips = [
-      ['idle', 0, 3, 6, -1], ['run', 8, this.isLoreonSentry ? 13 : 15, 10, -1], ['attack', 16, 21, 12, 0],
+      ['idle', 0, 3, 6, -1], ['run', 8, this.mordricRole === 'white' ? 13 : 15, 10, -1],
+      ['attack', 16, 21, this.tactics ? 16 : 12, 0],
       ['pray', 24, 27, 4, -1], ['hurt', 32, 34, 8, 0],
-      ['death', 40, this.guardsCommander || this.isLoreonSentry ? 44 : 47, this.guardsCommander ? 8 : 11, 0]
+      ['death', 40, this.mordricRole ? 44 : 47, this.guardsCommander ? 8 : 11, 0]
     ] as const;
     for (const [action, start, end, frameRate, repeat] of clips) {
       const key = this.animationPrefix + '_' + action;
@@ -171,22 +189,21 @@ export class FallenKnightEntity extends Phaser.Physics.Arcade.Sprite {
         this.darkAuraGfx.setPosition(this.x, this.y);
         this.darkAuraGfx.setDepth(targetDepth - 1);
         this.darkAuraGfx.setVisible(true);
-        if (!this.isVulnerable) this.setTint(0x9988aa);
+        if (!this.isVulnerable && this.knightState !== 'telegraph' && this.knightState !== 'hurt') this.setTint(0x9988aa);
       } else {
         this.darkAuraGfx.setVisible(false);
-        if (!this.isVulnerable) this.clearTint();
+        if (!this.isVulnerable && this.knightState !== 'telegraph' && this.knightState !== 'hurt') this.clearTint();
       }
     }
 
-    if (this.attackCooldown > 0) {
-      this.attackCooldown -= delta;
-    }
+    this.attackCooldown = Math.max(0, this.attackCooldown - delta);
+    this.sidestepCooldown = Math.max(0, this.sidestepCooldown - delta);
 
     const distToPlayer = Phaser.Math.Distance.Between(this.x, this.y, ctx.playerX, ctx.playerY);
 
     const distToSpawn = Math.hypot(this.x - this.spawnX, this.y - this.spawnY);
     const targetDistFromPost = Math.hypot(ctx.playerX - this.spawnX, ctx.playerY - this.spawnY);
-    const holdsPost = !this.guardsCommander && ctx.timePhase === 'DAY' && !this.provoked;
+    const holdsPost = !this.mordricRole && ctx.timePhase === 'DAY' && !this.provoked;
     const outsidePatrol = !this.guardsCommander && (distToSpawn > 280 || targetDistFromPost > 280);
     if (ctx.isPlayerInSafeZone || ctx.isPlayerHiding || outsidePatrol || (holdsPost && targetDistFromPost > 48)) {
       this.isVulnerable = false;
@@ -215,7 +232,7 @@ export class FallenKnightEntity extends Phaser.Physics.Arcade.Sprite {
     switch (this.knightState) {
       case 'pray':
       case 'return': {
-        const baseDetect = holdsPost ? 48 : isNight ? 180 : 130;
+        const baseDetect = this.tactics ? 184 : holdsPost ? 48 : isNight ? 180 : 130;
         const detectRange = ctx.isLanternLit && !holdsPost ? Math.round(baseDetect * 1.6) : baseDetect;
         if (distToPlayer <= detectRange) {
           this.knightState = 'chase';
@@ -239,20 +256,40 @@ export class FallenKnightEntity extends Phaser.Physics.Arcade.Sprite {
 
       case 'chase': {
         this.setFlipX(ctx.playerX < this.x);
-        if (distToPlayer <= 36 && this.attackCooldown <= 0) {
-          // M3: Windup telegraph 260ms trước nhát chém để người chơi kịp Parry [V] hoặc Roll [Z]
+        const strikeRange = this.tactics ? 43 : 36;
+        const targetAngle = Math.atan2(ctx.playerY - this.y, ctx.playerX - this.x);
+        if (distToPlayer > 300) {
+          this.knightState = 'return';
+        } else if (this.tactics && ctx.isPlayerAttacking && distToPlayer < 59 && this.sidestepCooldown === 0) {
+          const evadeAngle = targetAngle + this.flankSide * Math.PI * 0.63;
+          this.knightState = 'sidestep';
+          this.stateTimer = 235;
+          this.sidestepCooldown = 2500;
+          this.setVelocity(Math.cos(evadeAngle) * 122, Math.sin(evadeAngle) * 122);
+          this.play(this.animationPrefix + '_run', true);
+        } else if (distToPlayer <= strikeRange && this.attackCooldown === 0 &&
+          (!this.tactics || ctx.tryStartMordricAttack?.(this))) {
+          this.aimAngle = targetAngle;
           this.knightState = 'telegraph';
-          this.stateTimer = 260;
+          this.stateTimer = this.tactics?.windupMs ?? 260;
           this.setVelocity(0, 0);
           this.setTint(0xffaa44);
           this.play(this.animationPrefix + '_idle', true);
-        } else if (distToPlayer > 300) {
-          // Mất dấu mục tiêu -> rút về điểm canh gác gốc
-          this.knightState = 'return';
+        } else if (this.tactics && distToPlayer <= strikeRange) {
+          // Make room for the committed attacker while staying close enough to take the next turn.
+          const flankAngle = targetAngle + this.flankSide * Math.PI * 0.58;
+          this.setVelocity(Math.cos(flankAngle) * 46, Math.sin(flankAngle) * 46);
+          this.play(this.animationPrefix + '_run', true);
         } else {
-          steerAroundObstacles(this, this.navTracker, ctx.playerX, ctx.playerY, 68, delta);
+          steerAroundObstacles(this, this.navTracker, ctx.playerX, ctx.playerY, this.tactics?.chaseSpeed ?? 68, delta);
           this.play(this.animationPrefix + '_run', true);
         }
+        break;
+      }
+
+      case 'sidestep': {
+        this.stateTimer -= delta;
+        if (this.stateTimer <= 0) this.knightState = 'chase';
         break;
       }
 
@@ -262,7 +299,7 @@ export class FallenKnightEntity extends Phaser.Physics.Arcade.Sprite {
           this.clearTint();
           this.knightState = 'attack';
           this.hasHitPlayerInCurrentAttack = false;
-          this.stateTimer = 580;
+          this.stateTimer = this.tactics ? 375 : 580;
           this.setVelocity(0, 0);
           AudioManager.getInstance().playKnightSwordSlash();
           this.play(this.animationPrefix + '_attack', true);
@@ -277,8 +314,8 @@ export class FallenKnightEntity extends Phaser.Physics.Arcade.Sprite {
           // V1.5 - BƯỚC V15-08: Giảm 25% thời gian nghỉ giữa các đòn vung kiếm ban đêm (1800ms -> 1350ms)
           this.knightState = 'vulnerable';
           this.isVulnerable = true;
-          this.stateTimer = isNight ? Math.round(900 * 0.75) : 900;
-          this.attackCooldown = isNight ? Math.round(1800 * 0.75) : 1800;
+          this.stateTimer = this.tactics?.recoveryMs ?? (isNight ? 675 : 900);
+          this.attackCooldown = this.tactics?.cooldownMs ?? (isNight ? 1350 : 1800);
           this.setVelocity(0, 0);
           this.play(this.animationPrefix + '_idle', true);
         }
@@ -289,6 +326,7 @@ export class FallenKnightEntity extends Phaser.Physics.Arcade.Sprite {
         this.stateTimer -= delta;
         if (this.stateTimer <= 0) {
           this.isVulnerable = false;
+          this.clearTint();
           this.knightState = 'chase';
         }
         break;
@@ -305,17 +343,55 @@ export class FallenKnightEntity extends Phaser.Physics.Arcade.Sprite {
     }
   }
 
+  public get strikeDamage(): { hp: number; composure: number } {
+    return {
+      hp: this.tactics?.hpDamage ?? BALANCE_CONFIG.enemies.fallen_knight.contactHpDamage,
+      composure: this.tactics?.composureDamage ?? BALANCE_CONFIG.enemies.fallen_knight.contactComposureDamage
+    };
+  }
+
+  public get isAttackCommitted(): boolean {
+    return this.knightState === 'telegraph' || this.knightState === 'attack';
+  }
+
+  public canStrike(x: number, y: number): boolean {
+    if (!this.active || this.isDefeated || this.knightState !== 'attack' || this.hasHitPlayerInCurrentAttack) return false;
+    const dx = x - this.x;
+    const dy = y - this.y;
+    const distance = Math.hypot(dx, dy);
+    if (!this.tactics) return distance <= 36;
+    const frameIndex = this.anims.currentFrame?.index ?? 0;
+    const forward = dx * Math.cos(this.aimAngle) + dy * Math.sin(this.aimAngle);
+    return frameIndex >= 3 && frameIndex <= 5 && distance <= 45 && (distance <= 10 || forward >= distance * 0.40);
+  }
+
+  public stagger(duration: number): void {
+    if (!this.tactics || this.isDefeated) return;
+    this.knightState = 'vulnerable';
+    this.isVulnerable = true;
+    this.attackCooldown = Math.max(this.attackCooldown, duration);
+    this.stateTimer = duration;
+    this.setVelocity(0, 0);
+    this.setTint(0xaaccff);
+    this.play(this.animationPrefix + '_idle', true);
+  }
+
   public takeDamage(amount: number = 1, sourceX?: number, sourceY?: number): void {
-    if (this.isDefeated || this.knightState === 'death') return;
+    if (this.isDefeated || this.knightState === 'death' || amount <= 0) return;
     this.provoked = true;
 
-    const finalDamage = this.isVulnerable ? amount * 2 : amount;
-    this.hp -= finalDamage;
-
+    const armor = this.tactics ? MORDRIC_ARMOR_DAMAGE_FACTOR : 1;
+    this.hp = Math.max(0, this.hp - (this.isVulnerable ? amount * 2 : Math.max(1, Math.round(amount * armor))));
     AudioManager.getInstance().playArmorClank();
+    if (this.hp === 0) {
+      this.defeatKnight();
+      return;
+    }
+    if (this.tactics && (this.isVulnerable || (this.isAttackCommitted && amount < MORDRIC_HEAVY_HIT_THRESHOLD))) return;
+
     this.setTint(0xff4444);
     this.knightState = 'hurt';
-    this.stateTimer = 400;
+    this.stateTimer = this.tactics ? 250 : 400;
 
     if (sourceX !== undefined && sourceY !== undefined) {
       const angle = Phaser.Math.Angle.Between(sourceX, sourceY, this.x, this.y);
@@ -323,11 +399,7 @@ export class FallenKnightEntity extends Phaser.Physics.Arcade.Sprite {
       this.setVelocity(Math.cos(angle) * 110 * kbMult, Math.sin(angle) * 110 * kbMult);
     }
 
-    if (this.hp <= 0) {
-      this.defeatKnight();
-    } else {
-      this.play(this.animationPrefix + '_hurt', true);
-    }
+    this.play(this.animationPrefix + '_hurt', true);
   }
 
   private defeatKnight(): void {
@@ -347,6 +419,7 @@ export class FallenKnightEntity extends Phaser.Physics.Arcade.Sprite {
     PlayerState.getInstance().addItem('res_dry_wood', 1);
 
     this.scene.events.emit('fallen_knight_defeated', {
+      role: this.mordricRole,
       x: this.x,
       y: this.y,
       dropItemId: 'res_dry_wood',
@@ -383,8 +456,8 @@ export type HorsemanState = 'patrol' | 'rear_prep' | 'charge' | 'cooldown' | 'hu
 
 export class DreadHorsemanEntity extends Phaser.Physics.Arcade.Sprite {
   public horseState: HorsemanState = 'patrol';
-  public hp: number = BALANCE_CONFIG.enemies.dread_horseman.maxHp;
-  public maxHp: number = BALANCE_CONFIG.enemies.dread_horseman.maxHp;
+  public hp: number;
+  public readonly maxHp: number;
   public isDefeated: boolean = false;
   public isVulnerable: boolean = false;
   public hasHitPlayerInCurrentCharge: boolean = false;
@@ -398,8 +471,18 @@ export class DreadHorsemanEntity extends Phaser.Physics.Arcade.Sprite {
   private footShadowGfx: Phaser.GameObjects.Graphics | null = null;
   private darkAuraGfx: Phaser.GameObjects.Graphics | null = null;
 
-  constructor(scene: Phaser.Scene, x: number, y: number, patrolRange: number = 200) {
-    super(scene, x, y, SPRITE_DREAD_HORSEMAN);
+  private readonly tactics?: typeof BALANCE_CONFIG.enemies.mordric_knights.mounted;
+  private readonly navTracker: SteeringTracker;
+
+  constructor(
+    scene: Phaser.Scene, x: number, private readonly postY: number, patrolRange = 200,
+    public readonly isMordricRider = false, private readonly laneSide: -1 | 1 = 1
+  ) {
+    super(scene, x, postY, SPRITE_DREAD_HORSEMAN);
+    this.tactics = isMordricRider ? BALANCE_CONFIG.enemies.mordric_knights.mounted : undefined;
+    this.maxHp = this.tactics?.maxHp ?? BALANCE_CONFIG.enemies.dread_horseman.maxHp;
+    this.hp = this.maxHp;
+    this.navTracker = createSteeringTracker(x, postY);
     this.minX = x - patrolRange;
     this.maxX = x + patrolRange;
 
@@ -408,7 +491,7 @@ export class DreadHorsemanEntity extends Phaser.Physics.Arcade.Sprite {
 
     // V1.5-09: Căn chuẩn điểm neo chân origin(0.5, 1.0)
     this.setOrigin(0.5, 1.0);
-    this.setDepth(Math.floor(y));
+    this.setDepth(Math.floor(postY));
 
     const body = this.body as Phaser.Physics.Arcade.Body;
     if (body) {
@@ -508,10 +591,10 @@ export class DreadHorsemanEntity extends Phaser.Physics.Arcade.Sprite {
         this.darkAuraGfx.setPosition(this.x, this.y);
         this.darkAuraGfx.setDepth(targetDepth - 1);
         this.darkAuraGfx.setVisible(true);
-        if (!this.isVulnerable) this.setTint(0x9988aa);
+        if (!this.isVulnerable && this.horseState !== 'rear_prep' && this.horseState !== 'hurt') this.setTint(0x9988aa);
       } else {
         this.darkAuraGfx.setVisible(false);
-        if (!this.isVulnerable) this.clearTint();
+        if (!this.isVulnerable && this.horseState !== 'rear_prep' && this.horseState !== 'hurt') this.clearTint();
       }
     }
 
@@ -527,8 +610,9 @@ export class DreadHorsemanEntity extends Phaser.Physics.Arcade.Sprite {
 
     // Không tấn công người chơi nếu đang trong Safe Zone
     if (ctx.isPlayerInSafeZone || ctx.isPlayerHiding) {
-      if (this.horseState === 'rear_prep' || this.horseState === 'charge') this.horseState = 'patrol';
-      this.updatePatrol(isNight);
+      this.horseState = 'patrol';
+      this.isVulnerable = false;
+      this.updatePatrol(isNight, delta);
       return;
     }
 
@@ -539,17 +623,26 @@ export class DreadHorsemanEntity extends Phaser.Physics.Arcade.Sprite {
         const spotY = ctx.isLanternLit ? Math.round(55 * 1.3) : 55;
         const canSpot = ctx.playerX >= this.minX && ctx.playerX <= this.maxX &&
           distToPlayer <= spotDist && Math.abs(ctx.playerY - this.y) <= spotY;
-        if (canSpot && this.chargeCooldown <= 0) {
+        const canLineUp = ctx.playerX >= this.minX && ctx.playerX <= this.maxX && distToPlayer <= 232 &&
+          Math.abs(ctx.playerY - this.postY) <= 130;
+        const canCharge = this.tactics
+          ? canLineUp && Math.abs(ctx.playerY - this.y) <= 17 && Math.abs(ctx.playerX - this.x) >= 46 &&
+            Math.abs(ctx.playerX - this.x) <= 151
+          : canSpot;
+        if (canCharge && this.chargeCooldown <= 0 && (!this.tactics || ctx.tryStartMordricAttack?.(this))) {
           // Bắt đầu giương vó báo hiệu cú phóng
           this.horseState = 'rear_prep';
-          this.stateTimer = 850;
+          this.stateTimer = this.tactics?.windupMs ?? 850;
           this.setVelocity(0, 0);
           this.patrolDir = ctx.playerX < this.x ? -1 : 1;
           this.setFlipX(this.patrolDir < 0);
+          if (this.tactics) this.setTint(0xffaa44);
           AudioManager.getInstance().playHorseCharge();
           this.play('dread_horseman_rear', true);
+        } else if (this.tactics && canLineUp) {
+          this.lineUpCharge(ctx, delta, canCharge);
         } else {
-          this.updatePatrol(isNight);
+          this.updatePatrol(isNight, delta);
         }
         break;
       }
@@ -559,9 +652,10 @@ export class DreadHorsemanEntity extends Phaser.Physics.Arcade.Sprite {
         if (this.stateTimer <= 0) {
           // Phóng nước đại càn quét thẳng hàng
           this.horseState = 'charge';
-          this.stateTimer = 1100;
+          this.stateTimer = this.tactics?.chargeMs ?? 1100;
           this.hasHitPlayerInCurrentCharge = false;
-          this.chargeVelX = this.patrolDir * 165;
+          this.chargeVelX = this.patrolDir * (this.tactics?.chargeSpeed ?? 165);
+          this.clearTint();
           this.setVelocity(this.chargeVelX, 0);
           this.play('dread_horseman_charge', true);
         }
@@ -576,12 +670,10 @@ export class DreadHorsemanEntity extends Phaser.Physics.Arcade.Sprite {
         if (this.stateTimer <= 0 || hitWall || this.x <= this.minX || this.x >= this.maxX) {
           // Kết thúc cú phóng, vào trạng thái khựng lại hồi sức
           // V1.5 - BƯỚC V15-08: Giảm 25% thời gian nghỉ giữa các đòn phóng ban đêm (2800ms -> 2100ms)
-          this.horseState = 'cooldown';
-          this.isVulnerable = true;
-          this.stateTimer = isNight ? Math.round(1400 * 0.75) : 1400;
-          this.chargeCooldown = isNight ? Math.round(2800 * 0.75) : 2800;
-          this.setVelocity(0, 0);
-          this.play('dread_horseman_idle', true);
+          this.recover(
+            this.tactics?.recoveryMs ?? (isNight ? 1050 : 1400),
+            this.tactics?.cooldownMs ?? (isNight ? 2100 : 2800)
+          );
         }
         break;
       }
@@ -606,7 +698,28 @@ export class DreadHorsemanEntity extends Phaser.Physics.Arcade.Sprite {
     }
   }
 
-  private updatePatrol(isNight: boolean = false): void {
+  private lineUpCharge(ctx: KnightContext, delta: number, aligned: boolean): void {
+    const targetX = Phaser.Math.Clamp(ctx.playerX - this.laneSide * 94, this.minX + 12, this.maxX - 12);
+    const alternateX = Phaser.Math.Clamp(ctx.playerX + this.laneSide * 94, this.minX + 12, this.maxX - 12);
+    const runUpX = Math.abs(targetX - ctx.playerX) < 46 ? alternateX : targetX;
+    const targetY = Phaser.Math.Clamp(ctx.playerY + (this.chargeCooldown > 0 ? this.laneSide * 36 : 0), this.postY - 112, this.postY + 112);
+    if ((aligned && this.chargeCooldown <= 0) || Math.hypot(runUpX - this.x, targetY - this.y) <= 8) {
+      this.setVelocity(0, 0);
+      this.setFlipX(ctx.playerX < this.x);
+      this.play('dread_horseman_idle', true);
+      return;
+    }
+    steerAroundObstacles(this, this.navTracker, runUpX, targetY, 86, delta);
+    this.setFlipX(runUpX < this.x);
+    this.play('dread_horseman_trot', true);
+  }
+
+  private updatePatrol(isNight: boolean, delta: number): void {
+    if (this.tactics && Math.abs(this.y - this.postY) > 12) {
+      steerAroundObstacles(this, this.navTracker, this.x, this.postY, 46, delta);
+      this.play('dread_horseman_trot', true);
+      return;
+    }
     const hBody = this.body as Phaser.Physics.Arcade.Body | undefined;
     if (this.x <= this.minX || (hBody && hBody.blocked.left)) {
       this.patrolDir = 1;
@@ -620,16 +733,56 @@ export class DreadHorsemanEntity extends Phaser.Physics.Arcade.Sprite {
     this.play('dread_horseman_trot', true);
   }
 
+  private recover(duration: number, cooldown: number): void {
+    this.horseState = 'cooldown';
+    this.isVulnerable = true;
+    this.clearTint();
+    this.stateTimer = duration;
+    this.chargeCooldown = cooldown;
+    this.setVelocity(0, 0);
+    this.play('dread_horseman_idle', true);
+  }
+
+  public get strikeDamage(): { hp: number; composure: number } {
+    return {
+      hp: this.tactics?.hpDamage ?? BALANCE_CONFIG.enemies.dread_horseman.contactHpDamage,
+      composure: this.tactics?.composureDamage ?? BALANCE_CONFIG.enemies.dread_horseman.contactComposureDamage
+    };
+  }
+
+  public get isAttackCommitted(): boolean {
+    return this.horseState === 'rear_prep' || this.horseState === 'charge';
+  }
+
+  public canStrike(x: number, y: number): boolean {
+    if (!this.active || this.isDefeated || this.horseState !== 'charge' || this.hasHitPlayerInCurrentCharge) return false;
+    const dx = x - this.x;
+    const dy = y - this.y;
+    return this.tactics
+      ? Math.abs(dy) <= 22 && dx * this.patrolDir >= -10 && dx * this.patrolDir <= 38
+      : Math.hypot(dx, dy) <= 44;
+  }
+
+  public stagger(duration: number): void {
+    if (!this.tactics || this.isDefeated) return;
+    this.recover(duration, duration + 350);
+  }
+
   public takeDamage(amount: number = 1, sourceX?: number, sourceY?: number): void {
-    if (this.isDefeated || this.horseState === 'death') return;
+    if (this.isDefeated || this.horseState === 'death' || amount <= 0) return;
 
-    const finalDamage = this.isVulnerable ? amount * 2 : amount;
-    this.hp -= finalDamage;
-
+    const armor = this.tactics ? MORDRIC_ARMOR_DAMAGE_FACTOR : 1;
+    this.hp = Math.max(0, this.hp - (this.isVulnerable ? amount * 2 : Math.max(1, Math.round(amount * armor))));
     AudioManager.getInstance().playArmorClank();
+    if (this.hp === 0) {
+      this.defeatHorseman();
+      return;
+    }
+    if (this.tactics && (this.isVulnerable || (this.isAttackCommitted && amount < MORDRIC_HEAVY_HIT_THRESHOLD))) return;
+
     this.setTint(0xff4444);
     this.horseState = 'hurt';
-    this.stateTimer = 450;
+    this.stateTimer = this.tactics ? 290 : 450;
 
     if (sourceX !== undefined && sourceY !== undefined) {
       const angle = Phaser.Math.Angle.Between(sourceX, sourceY, this.x, this.y);
@@ -637,11 +790,7 @@ export class DreadHorsemanEntity extends Phaser.Physics.Arcade.Sprite {
       this.setVelocity(Math.cos(angle) * 120 * kbMult, Math.sin(angle) * 120 * kbMult);
     }
 
-    if (this.hp <= 0) {
-      this.defeatHorseman();
-    } else {
-      this.play('dread_horseman_hurt', true);
-    }
+    this.play('dread_horseman_hurt', true);
   }
 
   private defeatHorseman(): void {

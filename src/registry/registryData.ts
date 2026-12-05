@@ -33,6 +33,7 @@ export const INITIAL_ASSETS: AssetRecord[] = [
   { assetId: 'HW-AST-PORT-FALLENKNIGHT', category: 'UI', filePath: 'assets/characters/enemies/portrait_fallen_knight.png', dimensions: { width: 64, height: 64 }, licenseRef: 'Maxime Nourry Knight' },
   { assetId: 'HW-AST-CHAR-MORDRICGUARD', category: 'CHAR', filePath: 'assets/characters/enemies/mordric_guard_sheet.png', dimensions: { width: 512, height: 384 }, licenseRef: 'Knight Hero Pixel Art by Jahnu' },
   { assetId: 'HW-AST-CHAR-LOREONSENTRY', category: 'CHAR', filePath: 'assets/characters/enemies/loreon_sentry_sheet.png', dimensions: { width: 512, height: 384 }, licenseRef: 'Loreon Knight by sanctumpixel' },
+  { assetId: 'HW-AST-CHAR-CRIMSONKNIGHT', category: 'CHAR', filePath: 'assets/characters/enemies/crimson_knight_sheet.png', dimensions: { width: 512, height: 384 }, licenseRef: 'Knight Hero Pixel Art by Jahnu, crimson variant' },
   { assetId: 'HW-AST-CHAR-DREADHORSE', category: 'CHAR', filePath: 'assets/characters/enemies/dread_horseman_sheet.png', dimensions: { width: 448, height: 384 }, licenseRef: 'PixelHorse V1.0 Asset Pack' },
   { assetId: 'HW-AST-PORT-DREADHORSE', category: 'UI', filePath: 'assets/characters/enemies/portrait_dread_horseman.png', dimensions: { width: 64, height: 64 }, licenseRef: 'PixelHorse V1.0 Asset Pack' },
   { assetId: 'HW-AST-CHAR-HOODEDKNIGHT', category: 'CHAR', filePath: 'assets/characters/bosses/hooded_knight_sheet.png', dimensions: { width: 3040, height: 640 }, licenseRef: 'Hooded Knight Sprites Asset Pack' },

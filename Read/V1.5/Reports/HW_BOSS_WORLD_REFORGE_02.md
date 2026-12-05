@@ -104,3 +104,11 @@ R3 ghi nhận gait và hướng lúc Arcade hoàn thành bước, rồi chọn c
 - Ảnh Owner khớp với frame `armed_idle_left_4` trong atlas runtime `meliodas_locomotion`. Lượt chơi trước sửa phát cả sáu frame đứng cầm kiếm hướng trái từ sheet K1. Đây là chuỗi xuất hiện sau khi nhả phím khi đang nhìn trái.
 - Thay sáu ô 64 × 64 bằng bản lật ngang của sáu frame đứng cầm kiếm hướng phải từ sheet K2 trong cùng atlas. Giữ frame key, timing, điểm đặt chân, bóng, clip đi và clip chạy. Kiểm tra RGBA xác nhận 138 ô còn lại giữ nguyên.
 - Lượt chơi bằng phím ở Ngã Tư Sương Mù kiểm tra đi phải, đi trái, giữ Shift để chạy trái, nhả Shift để đi và dừng. Trình duyệt phát đủ sáu frame đứng mới theo đúng atlas. Không ghi nhận frame đứng trong các chặng đang di chuyển.
+
+## Owner R9
+
+- Ở Rừng Sâu, hạ đủ hai Hiệp sĩ Trắng sẽ gọi hai Kỵ Binh và hai Hiệp sĩ Đỏ. Hạ hết bốn viện binh mới mở trận Mordric. Kết quả từng cá thể đi theo cờ sinh cảnh của Save Schema 3. Save đã tới Mordric qua lựa chọn hội thoại hoặc đã hạ hộ vệ được giữ quyền vào trận.
+- HP và sát thương mỗi đòn (Trắng 95/19, Đỏ 100/22, Kỵ Binh 110/24, hộ vệ 115/19). Giáp giảm 15% sát thương thường, đòn nhẹ không ngắt thế công đã báo trước. Đỡ đúng nhịp mở phản công và đánh vào khoảng hồi sức gây gấp đôi sát thương. Các hiệp sĩ áp sát hai bên và luân phiên ra đòn. Kỵ Binh báo đòn 620 ms rồi lao cố định theo hàng ngang. Mordric giữ 1.000 HP và mốc gọi Vaelen 150 HP.
+- Hiệp sĩ Đỏ dùng sheet riêng đóng từ [Heavy Knight của Jahnu](https://jahnu.itch.io/heavy-knight-64-64), phối giáp đỏ từ các pose gốc đã có. `Assets.zip` được kiểm tra nhưng chưa có giấy phép xác minh. Hiệp sĩ Trắng dùng Loreon Knight, Kỵ Binh dùng PixelHorse V1.0 và hộ vệ vẫn dùng sheet riêng của đợt trước.
+- Lượt kiểm thử xác nhận đúng số lính qua từng đợt, một đòn Kỵ Binh trừ 24 HP, né ngang giữ nguyên HP, Continue và rời vùng giữ trạng thái lính đã gục. Kịch bản dùng phím thật để kiểm tra giao tranh và dùng fixture hạ lính tại các mốc cần đối chiếu điều kiện mở đợt.
+- Lượt đánh Mordric từ tình huống save cũ đến đoạn kết xác nhận quyền vào trận, Vaelen trợ chiến một lần, một Huy Hiệu Hiệp Sĩ Tha Hóa và Continue sau khi thắng. Launcher Windows R9 cũng đã mở Continue từ save giữa đợt viện binh và tải đủ atlas.

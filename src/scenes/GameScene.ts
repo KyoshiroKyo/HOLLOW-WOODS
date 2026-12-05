@@ -524,7 +524,7 @@ export class GameScene extends Phaser.Scene {
         for (const fk of this.wildlifeSystem.getFallenKnights()) {
           if (fk.active && !fk.isDefeated && Math.hypot(fk.x - data.x, fk.y - data.y) < parryCfg.radius) {
             fk.takeDamage(parryCfg.counterDamage, this.player.x, this.player.y);
-            if (typeof (fk as any).stagger === 'function') (fk as any).stagger(parryCfg.staggerDurationMs);
+            fk.stagger(parryCfg.staggerDurationMs);
           }
         }
         for (const wolf of this.wildlifeSystem.getSkullWolves()) {
@@ -535,6 +535,7 @@ export class GameScene extends Phaser.Scene {
         for (const dh of this.wildlifeSystem.getDreadHorsemen()) {
           if (dh.active && !dh.isDefeated && dh.horseState !== 'death' && Math.hypot(dh.x - data.x, dh.y - data.y) < parryCfg.horseRadius) {
             dh.takeDamage(parryCfg.counterDamage, this.player.x, this.player.y);
+            dh.stagger(parryCfg.staggerDurationMs);
           }
         }
         const hooded = this.wildlifeSystem.getHoodedKnight();
@@ -887,12 +888,15 @@ export class GameScene extends Phaser.Scene {
 
     // V1.4 - P8-10: Lắng nghe các sự kiện Nhóm Hiệp Sĩ Tà Ác (Evil Knights Faction)
     this.events.on('mordric_approach_blocked', () => {
-      this.uiScene?.showPopupMessage('Hạ hai lính gác áo bạc ở Rừng Sâu để buộc Mordric xuất hiện.');
+      this.uiScene?.showPopupMessage('Hạ hai Hiệp sĩ Trắng để tiến vào khu vực của Mordric.');
     });
-    this.events.on('fallen_knight_defeated', () => {
-      if (this.uiScene) {
-        this.uiScene.showPopupMessage('⚔ Hiệp Sĩ Sa Ngã đã gục ngã! Thu được Gỗ Khô!');
-      }
+    this.events.on('mordric_reinforcements_arrive', () => {
+      this.uiScene?.showPopupMessage('Viện binh của Mordric đã tới! Hạ các Kỵ Binh và Hiệp sĩ Đỏ để mở đường.');
+    });
+    this.events.on('fallen_knight_defeated', (data?: { role?: 'white' | 'red' | 'guard' }) => {
+      const names = { white: 'Hiệp sĩ Trắng', red: 'Hiệp sĩ Đỏ', guard: 'Hộ vệ Mordric' };
+      const name = data?.role ? names[data.role] : 'Hiệp sĩ Sa Ngã';
+      this.uiScene?.showPopupMessage(`⚔ ${name} đã gục ngã! Thu được Gỗ Khô!`);
     });
     this.events.on('dread_horseman_defeated', () => {
       if (this.uiScene) {
@@ -1122,6 +1126,7 @@ export class GameScene extends Phaser.Scene {
         'behemoth_slam_warning',
         'shadow_behemoth_defeated',
         'mordric_approach_blocked',
+        'mordric_reinforcements_arrive',
         'fallen_knight_defeated',
         'dread_horseman_defeated',
         'hooded_knight_powerup_start',
@@ -2920,46 +2925,36 @@ export class GameScene extends Phaser.Scene {
         // V1.4 - P8-10: Kiểm tra đòn chém kiếm của Hiệp Sĩ Sa Ngã
         const fallenKnights = this.wildlifeSystem.getFallenKnights();
         for (const fk of fallenKnights) {
-          if (fk.active && !fk.isDefeated && fk.knightState === 'attack' && !fk.hasHitPlayerInCurrentAttack) {
-            const dist = Math.hypot(this.player.x - fk.x, this.player.y - fk.y);
-            if (dist <= 36 && !this.player.isHurt()) {
-              fk.hasHitPlayerInCurrentAttack = true;
-              this.playerState.stats.health = Math.max(0, this.playerState.stats.health - BALANCE_CONFIG.enemies.fallen_knight.contactHpDamage);
-              this.playerState.stats.composure = Math.max(5, this.playerState.stats.composure - BALANCE_CONFIG.enemies.fallen_knight.contactComposureDamage);
-              this.cameraSystem.shake(200, 0.01);
-              this.player.playHurt(undefined, undefined, fk);
-              if (this.playerState.stats.health <= 0) {
-                this.triggerPlayerDeath('Bị nhát kiếm của Hiệp Sĩ Sa Ngã kết liễu...');
-                return;
-              }
-              if (this.uiScene) {
-                this.uiScene.showPopupMessage('⚠️ Nhát chém của Hiệp Sĩ Sa Ngã! Hãy phản công khi hắn hồi sức!');
-              }
-            }
+          if (this.player.isHurt() || !fk.canStrike(this.player.x, this.player.y)) continue;
+          fk.hasHitPlayerInCurrentAttack = true;
+          if (!this.player.playHurt(undefined, undefined, fk)) continue;
+          const damage = fk.strikeDamage;
+          this.playerState.stats.health = Math.max(0, this.playerState.stats.health - damage.hp);
+          this.playerState.stats.composure = Math.max(5, this.playerState.stats.composure - damage.composure);
+          this.cameraSystem.shake(200, 0.01);
+          if (this.playerState.stats.health <= 0) {
+            this.triggerPlayerDeath('Bị nhát kiếm của hiệp sĩ kết liễu...');
+            return;
           }
+          this.uiScene?.showPopupMessage('⚠️ Hãy phản công khi hiệp sĩ hồi sức!');
         }
 
         // V1.4 - P8-10: Kiểm tra cú húc càn quét của Kỵ Binh Hắc Ám
         const dreadHorsemen = this.wildlifeSystem.getDreadHorsemen();
         for (const dh of dreadHorsemen) {
-          if (dh.active && !dh.isDefeated && dh.horseState === 'charge' && !dh.hasHitPlayerInCurrentCharge) {
-            const dist = Math.hypot(this.player.x - dh.x, this.player.y - dh.y);
-            if (dist <= 44 && !this.player.isHurt()) {
-              dh.hasHitPlayerInCurrentCharge = true;
-              this.playerState.stats.health = Math.max(0, this.playerState.stats.health - BALANCE_CONFIG.enemies.dread_horseman.contactHpDamage);
-              this.playerState.stats.composure = Math.max(5, this.playerState.stats.composure - BALANCE_CONFIG.enemies.dread_horseman.contactComposureDamage);
-              this.cameraSystem.shake(260, 0.015);
-              const pushDir = dh.x < this.player.x ? 1 : -1;
-              this.player.playHurt(pushDir * 190, 0);
-              if (this.playerState.stats.health <= 0) {
-                this.triggerPlayerDeath('Bị vó ngựa Kỵ Binh Hắc Ám nghiền nát trên đường mòn...');
-                return;
-              }
-              if (this.uiScene) {
-                this.uiScene.showPopupMessage('⚠️ Cú tông dữ dội của Kỵ Binh Hắc Ám! Hãy né sang hai bên bụi rậm!');
-              }
-            }
+          if (this.player.isHurt() || !dh.canStrike(this.player.x, this.player.y)) continue;
+          dh.hasHitPlayerInCurrentCharge = true;
+          const pushDir = dh.flipX ? -1 : 1;
+          if (!this.player.playHurt(pushDir * 190, 0, dh)) continue;
+          const damage = dh.strikeDamage;
+          this.playerState.stats.health = Math.max(0, this.playerState.stats.health - damage.hp);
+          this.playerState.stats.composure = Math.max(5, this.playerState.stats.composure - damage.composure);
+          this.cameraSystem.shake(260, 0.015);
+          if (this.playerState.stats.health <= 0) {
+            this.triggerPlayerDeath('Bị vó ngựa Kỵ Binh Hắc Ám nghiền nát trên đường mòn...');
+            return;
           }
+          this.uiScene?.showPopupMessage('⚠️ Kỵ Binh vừa lao tới! Hãy né khỏi đường phi của ngựa.');
         }
 
         // V1.4 - P8-10: Kiểm tra nhát chém cuồng nộ của Chỉ Huy Hiệp Sĩ Trùm Mũ

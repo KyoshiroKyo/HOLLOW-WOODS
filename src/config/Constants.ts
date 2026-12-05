@@ -212,6 +212,7 @@ export const SPRITE_SHADOW_BIG_BOSS = 'shadow_big_boss_sheet';
 export const PORTRAIT_SHADOW_BIG_BOSS = 'portrait_shadow_big_boss';
 export const SPRITE_MORDRIC_GUARD = 'mordric_guard_sheet';
 export const SPRITE_LOREON_SENTRY = 'loreon_sentry_sheet';
+export const SPRITE_CRIMSON_KNIGHT = 'crimson_knight_sheet';
 export const SPRITE_FALLEN_KNIGHT = 'fallen_knight_sheet';
 export const PORTRAIT_FALLEN_KNIGHT = 'portrait_fallen_knight';
 export const SPRITE_DREAD_HORSEMAN = 'dread_horseman_sheet';
