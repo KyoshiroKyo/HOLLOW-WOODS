@@ -110,6 +110,13 @@ export const BALANCE_CONFIG = {
       contactHpDamage: 24,
       contactComposureDamage: 20,
     },
+    listener_daylight: {
+      scareComposureRatio: 0.30,
+      ambushHealthRatio: 0.15,
+      ambushWindupMs: 190,
+      ambushDashMs: 300,
+      ambushSpeed: 300,
+    },
     fallen_knight: {
       maxHp: 45,
       contactHpDamage: 14,

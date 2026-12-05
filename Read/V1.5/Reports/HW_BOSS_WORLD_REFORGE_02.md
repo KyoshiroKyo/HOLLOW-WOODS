@@ -113,3 +113,9 @@ R3 ghi nhận gait và hướng lúc Arcade hoàn thành bước, rồi chọn c
 - Lượt kiểm thử xác nhận đúng số lính qua từng đợt, một đòn Kỵ Binh trừ 24 HP, né ngang giữ nguyên HP, Continue và rời vùng giữ trạng thái lính đã gục. Kịch bản dùng phím thật để kiểm tra giao tranh và dùng fixture hạ lính tại các mốc cần đối chiếu điều kiện mở đợt.
 - Lượt đánh Mordric từ tình huống save cũ đến đoạn kết xác nhận quyền vào trận, Vaelen trợ chiến một lần, một Huy Hiệu Hiệp Sĩ Tha Hóa và Continue sau khi thắng. Launcher Windows R9 cũng đã mở Continue từ save giữa đợt viện binh và tải đủ atlas.
 - R9.1 bổ sung kiểm tra Hiệp sĩ Đỏ né sang bên và đỡ đòn bằng V. Đòn nhẹ làm địch mất 21 HP sau giáp, thông báo hiển thị đúng 21 HP. Lượt đỡ giữ nguyên máu người chơi và mở pha sơ hở.
+
+## Owner R10
+
+- Tái hiện tại Đường Mòn Quanh Co. Trên baseline R9.1, va chạm ban ngày chạy trước kiểm tra tầm nhìn và trừ 8 Sinh Lực ở lần gặp đầu. Hai đường phát hiện nay dùng chung thứ tự gặp theo ngày trong Save Schema 3.
+- Lần đầu chỉ trừ 30% Tinh Thần tối đa rồi ẩn trong sương. Sau khi người chơi rời vị trí và Kẻ Lắng Nghe xuất hiện lại, lần gặp thứ hai báo trước 190 ms rồi lao một lần theo hướng đã khóa. Nếu trúng thì trừ 15% Sinh Lực tối đa. Trúng hoặc né được đều kết thúc bằng tan vào sương và tắt va chạm đến khi trời tối.
+- Lượt thử xác nhận va chạm trực tiếp ở lần đầu, hai lần Continue, cú lao trúng, lăn né không mất HP, mở lại săn đêm và lần hù đầu của ngày mới. Kiểm tra tỷ lệ trên 140 Tinh Thần tối đa và 160 Sinh Lực tối đa. Giữ tuyến truy đuổi theo kịch bản Hồi 5 và Save Schema 3.

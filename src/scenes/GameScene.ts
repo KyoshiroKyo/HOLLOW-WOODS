@@ -801,6 +801,15 @@ export class GameScene extends Phaser.Scene {
     const savedDay = (this.playerState as any).rawSaveData?.dayNumber ?? (this.continueSaveData as any)?.dayCount ?? 1;
     const savedTime = (this.playerState as any).rawSaveData?.timeOfDay ?? (this.continueSaveData as any)?.timeOfDay ?? 0;
     this.timeSystem = new TimeSystem(savedDay, savedTime);
+    const listenerPhase = this.timeSystem.getCurrentPhase();
+    this.listenerMonster?.setTimePhase(listenerPhase);
+    if (listenerPhase !== 'NIGHT') {
+      const flags = this.getListenerDaylightFlags();
+      const ambushUsed = this.playerState.hasFlag(flags.ambush);
+      if (ambushUsed || this.playerState.hasFlag(flags.scare)) {
+        this.listenerMonster?.retreatInDaylight(ambushUsed, false);
+      }
+    }
 
     // V1.5 - BƯỚC V15-07: Lắng nghe chuyển giao chu kỳ Ngày / Đêm và kích hoạt cảnh báo đêm xuống
     this.timeSystem.on('phase_changed', (evt: any) => {
@@ -2123,12 +2132,17 @@ export class GameScene extends Phaser.Scene {
 
   private handleListenerContact(): void {
     const listener = this.listenerMonster;
-    if (!listener?.body?.enable || listener.isDaylightRetreating() || !this.canEncounterListener() || this.player.isHurt()) return;
+    if (!listener?.body?.enable || listener.isDaylightRetreating() || !this.canEncounterListener()) return;
     if (this.timeSystem?.getCurrentPhase() !== 'NIGHT') {
-      this.triggerListenerDaylightEncounter(true);
+      if (this.isAct5ChaseActive) return;
+      if (listener.isDaylightStrikeActive()) {
+        this.resolveListenerDaylightStrike(listener);
+      } else if (!listener.isDaylightAmbushing()) {
+        this.triggerListenerDaylightEncounter();
+      }
       return;
     }
-    if (!listener.canAttack()) return;
+    if (this.player.isHurt() || !listener.canAttack()) return;
     listener.triggerAttackCooldown(1500);
     if (!this.player.playHurt(undefined, undefined, listener)) return;
     this.playerState.stats.health = Math.max(0, this.playerState.stats.health - 25);
@@ -2144,29 +2158,56 @@ export class GameScene extends Phaser.Scene {
     this.player.setPosition(this.player.x + Math.cos(angle) * 55, this.player.y + Math.sin(angle) * 55);
   }
 
-  private triggerListenerDaylightEncounter(contact: boolean): void {
+  private getListenerDaylightFlags(): { scare: string; ambush: string } {
+    const day = this.timeSystem?.getDayCount() ?? this.playerState.dayCount;
+    return { scare: `listener_day_scare:${day}`, ambush: `listener_day_ambush:${day}` };
+  }
+
+  private triggerListenerDaylightEncounter(): void {
     const listener = this.listenerMonster;
-    if (!listener || listener.isDaylightRetreating()) return;
-    const struck = contact && this.player.playHurt(undefined, undefined, listener);
+    if (!listener || listener.isDaylightRetreating() || listener.isDaylightAmbushing()) return;
+    const flags = this.getListenerDaylightFlags();
+    if (this.playerState.hasFlag(flags.ambush)) {
+      listener.retreatInDaylight(true, false);
+      return;
+    }
+    if (this.playerState.hasFlag(flags.scare)) {
+      if (this.player.isHurt()) return;
+      this.playerState.setFlag(flags.ambush);
+      listener.beginDaylightAmbush(this.player.x, this.player.y);
+      this.audioManager.playListenerAlert();
+      return;
+    }
+
+    this.playerState.setFlag(flags.scare);
     listener.retreatInDaylight();
     this.playerState.observeCreature('listener');
-    this.playerState.stats.composure = Math.max(5, this.playerState.stats.composure - (struck ? 28 : 24));
+    const ratio = BALANCE_CONFIG.enemies.listener_daylight.scareComposureRatio;
+    this.playerState.modifyComposure(-this.playerState.stats.maxComposure * ratio);
     this.audioManager.playListenerScare();
     this.cameraSystem.shake(250, 0.011);
     this.cameraSystem.flash(150, 96, 68, 46);
-    this.uiScene?.showPopupMessage(struck
-      ? 'Kẻ Lắng Nghe vụt tấn công rồi lẩn vào sương.'
-      : 'Kẻ Lắng Nghe dọa bạn rồi biến vào sương. Tinh Thần giảm!');
-    if (struck) {
-      this.playerState.stats.health = Math.max(0, this.playerState.stats.health - 8);
-      if (this.playerState.stats.health <= 0) this.triggerPlayerDeath('Gục ngã sau cú tập kích của Kẻ Lắng Nghe.');
-    }
+    this.uiScene?.showPopupMessage(`Kẻ Lắng Nghe dọa bạn rồi biến vào sương. Mất ${ratio * 100}% Tinh Thần tối đa.`);
+  }
+
+  private resolveListenerDaylightStrike(listener: TheListener): void {
+    if (this.player.isHurt()) return;
+    listener.retreatInDaylight(true);
+    if (!this.player.playHurt(undefined, undefined, listener)) return;
+
+    const stats = this.playerState.stats;
+    const ratio = BALANCE_CONFIG.enemies.listener_daylight.ambushHealthRatio;
+    stats.health = Math.max(0, stats.health - stats.maxHealth * ratio);
+    this.audioManager.playListenerScare();
+    this.cameraSystem.shake(210, 0.012);
+    this.uiScene?.showPopupMessage(`Kẻ Lắng Nghe vụt tấn công rồi tan vào sương. Mất ${ratio * 100}% Sinh Lực tối đa.`);
+    if (stats.health <= 0) this.triggerPlayerDeath('Gục ngã sau cú tập kích của Kẻ Lắng Nghe.');
   }
 
   private checkListenerDaylightSighting(): void {
     const listener = this.listenerMonster;
     const player = this.player;
-    if (!listener?.visible || listener.isDaylightRetreating() ||
+    if (!listener?.visible || listener.isDaylightRetreating() || listener.isDaylightAmbushing() ||
         Phaser.Math.Distance.Between(player.x, player.y, listener.x, listener.y) > 100 || !this.canEncounterListener()) return;
     const sightLine = new Phaser.Geom.Line(player.x, player.y - 12, listener.x, listener.y - 12);
     for (const collider of this.worldBuilder.colliderGroup.getChildren()) {
@@ -2175,7 +2216,7 @@ export class GameScene extends Phaser.Scene {
       const bounds = new Phaser.Geom.Rectangle(body.x, body.y, body.width, body.height);
       if (Phaser.Geom.Intersects.LineToRectangle(sightLine, bounds)) return;
     }
-    this.triggerListenerDaylightEncounter(false);
+    this.triggerListenerDaylightEncounter();
   }
 
   private setupFogOfWar(): void {
@@ -3314,6 +3355,9 @@ export class GameScene extends Phaser.Scene {
 
     const currentPhase = this.timeSystem ? this.timeSystem.getCurrentPhase() : 'DAY';
     const isLanternLit = Boolean(this.playerState.stats.isLanternOn);
+    if (currentPhase !== 'NIGHT' && this.listenerMonster.isDaylightAmbushing() && !this.canEncounterListener()) {
+      this.listenerMonster.retreatInDaylight(true);
+    }
     if (DeveloperModeManager.getInstance().isFreezeAI) this.listenerMonster.setVelocity(0, 0);
     else this.listenerMonster.update(delta, this.player.x, this.player.y, this.player.stats.isHiding, this.player.isDead(), currentPhase, isLanternLit);
     if (currentPhase !== 'NIGHT' && !this.isAct5ChaseActive) this.checkListenerDaylightSighting();
