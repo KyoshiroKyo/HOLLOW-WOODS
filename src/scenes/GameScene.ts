@@ -3635,27 +3635,21 @@ export class GameScene extends Phaser.Scene {
           if (distToFk <= hitbox.radius + 26) {
             this.createHitSpark(hitbox.x, hitbox.y);
             didHitAny = true;
-            const dmg = scaledDmg;
-            fk.takeDamage(dmg, this.player.x, this.player.y);
-
-            // Phá poise / Stagger nếu là Heavy Attack hoặc Weapon Art
+            const previousHp = fk.hp;
+            const wasVulnerable = fk.isVulnerable;
+            fk.takeDamage(scaledDmg, this.player.x, this.player.y);
             if (hitbox.isHeavy || hitbox.isWeaponArt) {
-              if (typeof (fk as any).stagger === 'function') {
-                (fk as any).stagger(hitbox.stunDuration ? hitbox.stunDuration * 1000 : 1500);
-              }
+              fk.stagger(hitbox.stunDuration ? hitbox.stunDuration * 1000 : 1500);
             }
 
-            if (this.uiScene) {
-              if (hitbox.isWeaponArt) {
-                this.uiScene.showPopupMessage(`🌀 Tuyệt Kỹ Kiếm Khí bão lốc càn quét! (-${dmg} HP)`);
-              } else if (hitbox.isHeavy) {
-                this.uiScene.showPopupMessage(`💥 Trọng Kích phá vỡ tư thế phòng ngự Hiệp Sĩ Sa Ngã! (-${dmg} HP)`);
-              } else if (fk.isVulnerable) {
-                this.uiScene.showPopupMessage(`⚡ Đòn đánh trúng điểm sơ hở! Sát thương x2 (-${dmg * 2} HP) lên Hiệp Sĩ Sa Ngã!`);
-              } else if (fk.hp <= 0) {
-                this.uiScene.showPopupMessage('⚔ Đã tiêu diệt Hiệp Sĩ Sa Ngã!');
+            if (this.uiScene && !fk.isDefeated) {
+              const damage = previousHp - fk.hp;
+              if (wasVulnerable) {
+                this.uiScene.showPopupMessage(`⚡ Đánh trúng điểm sơ hở! (-${damage} HP)`);
+              } else if (hitbox.isWeaponArt || hitbox.isHeavy) {
+                this.uiScene.showPopupMessage(`💥 Đòn mạnh trúng hiệp sĩ! (-${damage} HP)`);
               } else {
-                this.uiScene.showPopupMessage(`Đòn ${weaponDef.name} chém vào Hiệp Sĩ Sa Ngã! (-${dmg} HP)`);
+                this.uiScene.showPopupMessage(`Đòn ${weaponDef.name} trúng hiệp sĩ! (-${damage} HP)`);
               }
             }
           }
@@ -3671,17 +3665,13 @@ export class GameScene extends Phaser.Scene {
           const distToDh = Math.hypot(dh.x - hitbox.x, dh.y - hitbox.y);
           if (distToDh <= hitbox.radius + 34) {
             this.createHitSpark(hitbox.x, hitbox.y);
-            const dmg = scaledDmg;
             didHitAny = true;
-            dh.takeDamage(dmg, this.player.x, this.player.y);
-            if (this.uiScene) {
-              if (dh.isVulnerable) {
-                this.uiScene.showPopupMessage(`⚡ Đòn phản công sườn ngựa! Sát thương x2 (-${dmg * 2} HP) lên Kỵ Binh Hắc Ám!`);
-              } else if (dh.hp <= 0) {
-                this.uiScene.showPopupMessage('🐎 Kỵ Binh Hắc Ám đã bị tiêu diệt!');
-              } else {
-                this.uiScene.showPopupMessage(`Đòn ${weaponDef.name} đánh trúng Kỵ Binh Hắc Ám! (-${dmg} HP)`);
-              }
+            const previousHp = dh.hp;
+            dh.takeDamage(scaledDmg, this.player.x, this.player.y);
+            if (this.uiScene && !dh.isDefeated) {
+              const damage = previousHp - dh.hp;
+              const hitMessage = dh.isVulnerable ? '⚡ Phản công trúng sườn ngựa!' : `Đòn ${weaponDef.name} đánh trúng Kỵ Binh!`;
+              this.uiScene.showPopupMessage(`${hitMessage} (-${damage} HP)`);
             }
           }
         }
