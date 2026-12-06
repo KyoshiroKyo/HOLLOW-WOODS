@@ -59,6 +59,7 @@ export class WildlifeSystem {
     this.mordricAttackOwner = knight;
     return true;
   };
+  private readonly canRideAt = (x: number, y: number): boolean => this.isHostileHabitat(x, y);
   private hoodedKnight: HoodedKnightBoss | null = null;
   private mistBats: MistBatAmbushEntity[] = [];
   private wanderingShades: WanderingShadeEntity[] = [];
@@ -456,7 +457,7 @@ export class WildlifeSystem {
   private spawnMordricKnight(spot: MordricSpawn, home: { x: number; y: number }, courtEscort = false): boolean {
     if (spot.species === 'mordric_rider') {
       const rider = this.spawnHabitatEnemy(spot.species, spot,
-        () => new DreadHorsemanEntity(this.scene, home.x, home.y, 165, true, spot.side, courtEscort));
+        () => new DreadHorsemanEntity(this.scene, home.x, home.y, 165, true, spot.side, courtEscort, this.worldBuilder?.colliderGroup));
       if (!rider) return false;
       this.bindMordricKnight(rider, home);
       this.dreadHorsemen.push(rider);
@@ -803,7 +804,8 @@ export class WildlifeSystem {
       isPlayerAttacking: ctx.isPlayerAttacking,
       tryStartMordricAttack: this.tryStartMordricAttack,
       deployCommanderReinforcements: () => this.deployMordricCourtReinforcements(knightCtx),
-      findCommanderEscort: this.findCommanderEscort
+      findCommanderEscort: this.findCommanderEscort,
+      canRideAt: this.canRideAt
     };
 
     if (this.mordricAttackOwner &&
@@ -824,9 +826,9 @@ export class WildlifeSystem {
       for (const spot of WildlifeSystem.DREAD_HORSEMAN_HABITATS[this.currentZoneId] ?? []) {
         if (!this.isHostileHabitat(spot.x, spot.y)) continue;
         const horseman = this.spawnHabitatEnemy('dread_horseman', spot,
-          () => new DreadHorsemanEntity(this.scene, spot.x, spot.y, spot.patrolRange));
+          () => new DreadHorsemanEntity(this.scene, spot.x, spot.y, spot.patrolRange, false, 1, false, this.worldBuilder?.colliderGroup));
         if (!horseman) continue;
-        this.homes.set(horseman, spot);
+        this.bindMordricKnight(horseman, spot);
         this.dreadHorsemen.push(horseman);
       }
      }

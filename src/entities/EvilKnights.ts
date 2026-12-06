@@ -60,6 +60,7 @@ export interface KnightContext {
   canStartCommanderAttack?: boolean;
   deployCommanderReinforcements?: () => boolean;
   findCommanderEscort?: (x: number, y: number) => CommanderEscort | undefined;
+  canRideAt?: (x: number, y: number) => boolean;
   tryStartMordricAttack?: (knight: FallenKnightEntity | DreadHorsemanEntity) => boolean;
 }
 
@@ -516,7 +517,15 @@ export class DreadHorsemanEntity extends Phaser.Physics.Arcade.Sprite {
   private patrolDir: number = 1;
   private stateTimer: number = 0;
   private chargeCooldown: number = 0;
-  private chargeVelX: number = 0;
+  private chargeAngle = 0;
+  private chargeTravel = 0;
+  private engaged = false;
+  private nextLaneSearch = 0;
+  private lane?: { x: number; y: number };
+  private readonly chargeDirection = new Phaser.Math.Vector2(1, 0);
+  private readonly chargeWarning: Phaser.GameObjects.Graphics;
+  private readonly route = new Phaser.Geom.Line();
+  private readonly obstacleBounds = new Phaser.Geom.Rectangle();
   private footShadowGfx: Phaser.GameObjects.Graphics | null = null;
   private darkAuraGfx: Phaser.GameObjects.Graphics | null = null;
 
@@ -526,7 +535,8 @@ export class DreadHorsemanEntity extends Phaser.Physics.Arcade.Sprite {
   constructor(
     scene: Phaser.Scene, x: number, private readonly postY: number, patrolRange = 200,
     public readonly isMordricRider = false, private readonly laneSide: -1 | 1 = 1,
-    public readonly guardsCommander = false
+    public readonly guardsCommander = false,
+    private readonly obstacles?: Phaser.Physics.Arcade.StaticGroup
   ) {
     super(scene, x, postY, SPRITE_DREAD_HORSEMAN);
     this.tactics = isMordricRider ? BALANCE_CONFIG.enemies.mordric_knights.mounted : undefined;
@@ -537,6 +547,7 @@ export class DreadHorsemanEntity extends Phaser.Physics.Arcade.Sprite {
     this.navTracker = createSteeringTracker(x, postY);
     this.minX = x - patrolRange;
     this.maxX = x + patrolRange;
+    this.chargeWarning = scene.add.graphics().setDepth(-38).setVisible(false);
 
     scene.add.existing(this);
     scene.physics.add.existing(this);
@@ -664,64 +675,51 @@ export class DreadHorsemanEntity extends Phaser.Physics.Arcade.Sprite {
     if (ctx.isPlayerInSafeZone || ctx.isPlayerHiding) {
       this.horseState = 'patrol';
       this.isVulnerable = false;
+      this.engaged = false;
+      this.lane = undefined;
+      this.chargeWarning.setVisible(false);
       this.updatePatrol(isNight, delta);
       return;
     }
 
     switch (this.horseState) {
       case 'patrol': {
-        // V15-58B: Nghịch lý ánh sáng [F] - Khi vòng sáng BẬT: tăng +30% bán kính phát hiện (220 -> 286px, 55 -> 72px)
-        const spotDist = ctx.timePhase === 'DAY' ? 60 : ctx.isLanternLit ? Math.round(220 * 1.3) : 220;
-        const spotY = ctx.isLanternLit ? Math.round(55 * 1.3) : 55;
-        const canSpot = ctx.playerX >= this.minX && ctx.playerX <= this.maxX &&
-          distToPlayer <= spotDist && Math.abs(ctx.playerY - this.y) <= spotY;
-        const canLineUp = ctx.playerX >= this.minX && ctx.playerX <= this.maxX && distToPlayer <= 232 &&
-          Math.abs(ctx.playerY - this.postY) <= 130;
-        const canCharge = this.tactics
-          ? canLineUp && Math.abs(ctx.playerY - this.y) <= 17 && Math.abs(ctx.playerX - this.x) >= 46 &&
-            Math.abs(ctx.playerX - this.x) <= 151
-          : canSpot;
-        if (canCharge && this.chargeCooldown <= 0 && (!this.tactics || ctx.tryStartMordricAttack?.(this))) {
-          // Bắt đầu giương vó báo hiệu cú phóng
-          this.horseState = 'rear_prep';
-          this.stateTimer = this.tactics?.windupMs ?? 850;
-          this.setVelocity(0, 0);
-          this.patrolDir = ctx.playerX < this.x ? -1 : 1;
-          this.setFlipX(this.patrolDir < 0);
-          if (this.tactics) this.setTint(0xffaa44);
-          AudioManager.getInstance().playHorseCharge();
-          this.play('dread_horseman_rear', true);
-        } else if (this.tactics && canLineUp) {
-          this.lineUpCharge(ctx, delta, canCharge);
-        } else {
-          this.updatePatrol(isNight, delta);
-        }
+        this.hunt(ctx, delta, distToPlayer, isNight);
         break;
       }
 
       case 'rear_prep': {
+        if (this.stateTimer > this.windupMs - 160) this.trackChargeTarget(ctx);
         this.stateTimer -= delta;
-        if (this.stateTimer <= 0) {
-          // Phóng nước đại càn quét thẳng hàng
-          this.horseState = 'charge';
-          this.stateTimer = this.tactics?.chargeMs ?? 1100;
-          this.hasHitPlayerInCurrentCharge = false;
-          this.chargeVelX = this.patrolDir * (this.tactics?.chargeSpeed ?? 165);
+        if (this.stateTimer > 0) break;
+
+        const endX = this.x + this.chargeDirection.x * this.chargeTravel;
+        const endY = this.y + this.chargeDirection.y * this.chargeTravel;
+        this.chargeWarning.setVisible(false);
+        if (!this.rideRouteOpen(this.x, this.y, endX, endY, ctx.canRideAt)) {
+          this.horseState = 'patrol';
+          this.chargeCooldown = 260;
+          this.nextLaneSearch = 0;
           this.clearTint();
-          this.setVelocity(this.chargeVelX, 0);
-          this.play('dread_horseman_charge', true);
+          break;
         }
+
+        this.horseState = 'charge';
+        this.stateTimer = this.chargeTravel * 1000 / this.chargeSpeed;
+        this.hasHitPlayerInCurrentCharge = false;
+        this.clearTint();
+        this.setVelocity(this.chargeDirection.x * this.chargeSpeed, this.chargeDirection.y * this.chargeSpeed);
+        this.play('dread_horseman_charge', true);
         break;
       }
 
       case 'charge': {
         this.stateTimer -= delta;
-        this.setVelocity(this.chargeVelX, 0);
-        const hBody = this.body as Phaser.Physics.Arcade.Body | undefined;
-        const hitWall = Boolean(hBody && ((this.chargeVelX < 0 && hBody.blocked.left) || (this.chargeVelX > 0 && hBody.blocked.right)));
-        if (this.stateTimer <= 0 || hitWall || this.x <= this.minX || this.x >= this.maxX) {
-          // Kết thúc cú phóng, vào trạng thái khựng lại hồi sức
-          // V1.5 - BƯỚC V15-08: Giảm 25% thời gian nghỉ giữa các đòn phóng ban đêm (2800ms -> 2100ms)
+        const direction = this.chargeDirection;
+        const body = this.body as Phaser.Physics.Arcade.Body;
+        const hitWall = (direction.x < 0 && body.blocked.left) || (direction.x > 0 && body.blocked.right) ||
+          (direction.y < -0.1 && body.blocked.up) || (direction.y > 0.1 && body.blocked.down);
+        if (this.stateTimer <= 0 || hitWall) {
           this.recover(
             this.tactics?.recoveryMs ?? (isNight ? 1050 : 1400),
             this.tactics?.cooldownMs ?? (isNight ? 2100 : 2800)
@@ -750,24 +748,150 @@ export class DreadHorsemanEntity extends Phaser.Physics.Arcade.Sprite {
     }
   }
 
-  private lineUpCharge(ctx: KnightContext, delta: number, aligned: boolean): void {
-    const targetX = Phaser.Math.Clamp(ctx.playerX - this.laneSide * 94, this.minX + 12, this.maxX - 12);
-    const alternateX = Phaser.Math.Clamp(ctx.playerX + this.laneSide * 94, this.minX + 12, this.maxX - 12);
-    const runUpX = Math.abs(targetX - ctx.playerX) < 46 ? alternateX : targetX;
-    const targetY = Phaser.Math.Clamp(ctx.playerY + (this.chargeCooldown > 0 ? this.laneSide * 36 : 0), this.postY - 112, this.postY + 112);
-    if ((aligned && this.chargeCooldown <= 0) || Math.hypot(runUpX - this.x, targetY - this.y) <= 8) {
+  private get windupMs(): number {
+    return this.tactics?.windupMs ?? 850;
+  }
+
+  private get chargeSpeed(): number {
+    return this.tactics?.chargeSpeed ?? 165;
+  }
+
+  private hunt(ctx: KnightContext, delta: number, distance: number, isNight: boolean): void {
+    const detected = this.tactics ? distance <= 232 : distance <= (ctx.timePhase === 'DAY' ? 60 : ctx.isLanternLit ? 286 : 220) &&
+      Math.abs(ctx.playerY - this.y) <= (ctx.isLanternLit ? 72 : 55);
+    if (!this.inPatrolArea(ctx.playerX, ctx.playerY) || distance > 260 || (!detected && !this.engaged)) {
+      this.engaged = false;
+      this.lane = undefined;
+      this.nextLaneSearch = 0;
+      this.updatePatrol(isNight, delta);
+      return;
+    }
+    this.engaged = true;
+
+    if (this.scene.time.now >= this.nextLaneSearch) {
+      this.nextLaneSearch = this.scene.time.now + 140;
+      const angle = Math.atan2(ctx.playerY - this.y, ctx.playerX - this.x);
+      const travel = this.chargeCooldown <= 0 && distance >= 44 && distance <= 151
+        ? this.findChargeTravel(angle, distance, ctx.canRideAt) : 0;
+      if (travel > 0 && (!this.tactics || ctx.tryStartMordricAttack?.(this))) {
+        this.horseState = 'rear_prep';
+        this.stateTimer = this.windupMs;
+        this.setVelocity(0, 0);
+        this.setChargeAim(angle, travel);
+        this.setTint(0xffaa44);
+        AudioManager.getInstance().playHorseCharge();
+        this.play('dread_horseman_rear', true);
+        return;
+      }
+      this.lane = this.findRunUp(ctx);
+    }
+
+    const lane = this.lane;
+    if (!lane || Math.hypot(lane.x - this.x, lane.y - this.y) < 9) {
       this.setVelocity(0, 0);
       this.setFlipX(ctx.playerX < this.x);
       this.play('dread_horseman_idle', true);
       return;
     }
-    steerAroundObstacles(this, this.navTracker, runUpX, targetY, 86, delta);
-    this.setFlipX(runUpX < this.x);
+    steerAroundObstacles(this, this.navTracker, lane.x, lane.y, this.tactics ? 105 : 84, delta);
+    if (Math.abs(this.body?.velocity.x ?? 0) > 3) this.setFlipX((this.body?.velocity.x ?? 0) < 0);
     this.play('dread_horseman_trot', true);
   }
 
+  private findRunUp(ctx: KnightContext): { x: number; y: number } | undefined {
+    let lane: { x: number; y: number } | undefined;
+    let bestScore = Infinity;
+    for (const side of [this.laneSide, -this.laneSide]) {
+      for (const rowOffset of [0, 72, -72]) {
+        const x = Phaser.Math.Clamp(ctx.playerX + side * 100, this.minX + 15, this.maxX - 15);
+        const y = Phaser.Math.Clamp(ctx.playerY + rowOffset, this.postY - 116, this.postY + 116);
+        const horizontal = Math.abs(ctx.playerX - x);
+        if (horizontal < 48 || horizontal < Math.abs(ctx.playerY - y) * 0.65) continue;
+        if (!this.rideRouteOpen(x, y, ctx.playerX, ctx.playerY, ctx.canRideAt)) continue;
+        const score = Math.hypot(x - this.x, y - this.y) + (side === this.laneSide ? 0 : 14);
+        if (score < bestScore) {
+          lane = { x, y };
+          bestScore = score;
+        }
+      }
+    }
+
+    if (lane) return lane;
+    // If terrain splits the lane, move towards open ground and check again from there.
+    const x = Phaser.Math.Clamp(ctx.playerX, this.minX + 16, this.maxX - 16);
+    const y = Phaser.Math.Clamp(ctx.playerY, this.postY - 100, this.postY + 100);
+    return ctx.canRideAt?.(x, y) === false ? undefined : { x, y };
+  }
+
+  private findChargeTravel(angle: number, distance: number, canRideAt?: KnightContext['canRideAt']): number {
+    const dx = Math.cos(angle);
+    const dy = Math.sin(angle);
+    if (Math.abs(dx) < 0.52) return 0;
+
+    const maxTravel = this.chargeSpeed * (this.tactics?.chargeMs ?? 1100) / 1000;
+    const towardTarget = Math.min(distance, maxTravel);
+    if (!this.rideRouteOpen(this.x, this.y, this.x + dx * towardTarget, this.y + dy * towardTarget, canRideAt)) return 0;
+
+    const followThrough = Math.min(distance + 24, maxTravel);
+    return this.rideRouteOpen(this.x, this.y, this.x + dx * followThrough, this.y + dy * followThrough, canRideAt)
+      ? followThrough : towardTarget;
+  }
+
+  private trackChargeTarget(ctx: KnightContext): void {
+    const dx = ctx.playerX - this.x;
+    const dy = ctx.playerY - this.y;
+    if (dx * this.chargeDirection.x <= 0) return;
+    const angle = Math.atan2(dy, dx);
+    const travel = this.findChargeTravel(angle, Math.hypot(dx, dy), ctx.canRideAt);
+    if (travel > 0) this.setChargeAim(angle, travel);
+  }
+
+  private setChargeAim(angle: number, travel: number): void {
+    if (Math.abs(angle - this.chargeAngle) < 0.015 && Math.abs(travel - this.chargeTravel) < 2 &&
+        this.chargeWarning.visible) return;
+    this.chargeAngle = angle;
+    this.chargeTravel = travel;
+    const direction = this.chargeDirection.set(Math.cos(angle), Math.sin(angle));
+    this.setFlipX(direction.x < 0);
+
+    const tipX = this.x + direction.x * (travel + 17);
+    const tipY = this.y + direction.y * (travel + 17);
+    const sideX = -direction.y * 22;
+    const sideY = direction.x * 22;
+    const warning = this.chargeWarning;
+    warning.clear().setVisible(true);
+    warning.fillStyle(0xb56c26, 0.27).lineStyle(2, 0xf9bd73, 0.82).beginPath();
+    warning.moveTo(this.x + sideX, this.y + sideY);
+    warning.lineTo(tipX + sideX, tipY + sideY);
+    warning.lineTo(tipX - sideX, tipY - sideY);
+    warning.lineTo(this.x - sideX, this.y - sideY);
+    warning.closePath().fillPath().strokePath();
+  }
+
+  private inPatrolArea(x: number, y: number): boolean {
+    return x >= this.minX && x <= this.maxX && Math.abs(y - this.postY) <= 130;
+  }
+
+  private rideRouteOpen(x: number, y: number, endX: number, endY: number, canRideAt?: KnightContext['canRideAt']): boolean {
+    if (!this.inPatrolArea(endX, endY) || canRideAt?.(x, y) === false || canRideAt?.(endX, endY) === false ||
+        canRideAt?.((x + endX) / 2, (y + endY) / 2) === false) return false;
+
+    const body = this.body as Phaser.Physics.Arcade.Body;
+    const halfWidth = body.halfWidth - 0.5;
+    const halfHeight = body.halfHeight - 0.5;
+    this.route.setTo(x, y - body.halfHeight, endX, endY - body.halfHeight);
+    for (const obstacle of this.obstacles?.getChildren() ?? []) {
+      const collider = (obstacle as Phaser.Physics.Arcade.Sprite).body;
+      if (!collider?.enable || collider.checkCollision.none) continue;
+      this.obstacleBounds.setTo(collider.x - halfWidth, collider.y - halfHeight,
+        collider.width + halfWidth * 2, collider.height + halfHeight * 2);
+      if (Phaser.Geom.Intersects.LineToRectangle(this.route, this.obstacleBounds)) return false;
+    }
+    return true;
+  }
+
   private updatePatrol(isNight: boolean, delta: number): void {
-    if (this.tactics && Math.abs(this.y - this.postY) > 12) {
+    if (Math.abs(this.y - this.postY) > 12) {
       steerAroundObstacles(this, this.navTracker, this.x, this.postY, 46, delta);
       this.play('dread_horseman_trot', true);
       return;
@@ -787,6 +911,7 @@ export class DreadHorsemanEntity extends Phaser.Physics.Arcade.Sprite {
 
   private recover(duration: number, cooldown: number): void {
     this.horseState = 'cooldown';
+    this.chargeWarning.setVisible(false);
     this.isVulnerable = true;
     this.clearTint();
     this.stateTimer = duration;
@@ -810,9 +935,13 @@ export class DreadHorsemanEntity extends Phaser.Physics.Arcade.Sprite {
     if (!this.active || this.isDefeated || this.horseState !== 'charge' || this.hasHitPlayerInCurrentCharge) return false;
     const dx = x - this.x;
     const dy = y - this.y;
-    return this.tactics
-      ? Math.abs(dy) <= 22 && dx * this.patrolDir >= -10 && dx * this.patrolDir <= 38
-      : Math.hypot(dx, dy) <= 44;
+    const forward = dx * this.chargeDirection.x + dy * this.chargeDirection.y;
+    const lateral = dx * this.chargeDirection.y - dy * this.chargeDirection.x;
+    return Math.abs(lateral) <= 22 && forward >= -8 && forward <= 36;
+  }
+
+  public get chargeHeading(): Readonly<Phaser.Math.Vector2> {
+    return this.chargeDirection;
   }
 
   public stagger(duration: number): void {
@@ -832,6 +961,7 @@ export class DreadHorsemanEntity extends Phaser.Physics.Arcade.Sprite {
     }
     if (this.tactics && (this.isVulnerable || (this.isAttackCommitted && amount < MORDRIC_HEAVY_HIT_THRESHOLD))) return;
 
+    this.chargeWarning.setVisible(false);
     this.setTint(0xff4444);
     this.horseState = 'hurt';
     this.stateTimer = this.tactics ? 290 : 450;
@@ -848,6 +978,7 @@ export class DreadHorsemanEntity extends Phaser.Physics.Arcade.Sprite {
   private defeatHorseman(): void {
     this.isDefeated = true;
     this.horseState = 'death';
+    this.chargeWarning.setVisible(false);
     this.setVelocity(0, 0);
     if (this.body) this.body.enable = false;
     this.footShadowGfx?.setVisible(false);
@@ -877,6 +1008,7 @@ export class DreadHorsemanEntity extends Phaser.Physics.Arcade.Sprite {
   }
 
   public destroy(fromScene?: boolean): void {
+    this.chargeWarning.destroy();
     if (this.footShadowGfx) {
       this.footShadowGfx.destroy();
       this.footShadowGfx = null;

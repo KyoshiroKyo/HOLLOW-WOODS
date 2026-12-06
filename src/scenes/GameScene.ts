@@ -3001,8 +3001,8 @@ export class GameScene extends Phaser.Scene {
         for (const dh of dreadHorsemen) {
           if (this.player.isHurt() || !dh.canStrike(this.player.x, this.player.y)) continue;
           dh.hasHitPlayerInCurrentCharge = true;
-          const pushDir = dh.flipX ? -1 : 1;
-          if (!this.player.playHurt(pushDir * 190, 0, dh)) continue;
+          const heading = dh.chargeHeading;
+          if (!this.player.playHurt(heading.x * 190, heading.y * 190, dh)) continue;
           const damage = dh.strikeDamage;
           this.playerState.stats.health = Math.max(0, this.playerState.stats.health - damage.hp);
           this.playerState.stats.composure = Math.max(5, this.playerState.stats.composure - damage.composure);
