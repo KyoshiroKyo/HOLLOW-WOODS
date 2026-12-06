@@ -168,3 +168,8 @@ R3 ghi nhận gait và hướng lúc Arcade hoàn thành bước, rồi chọn c
 
 - Kết thúc cuộc nói chuyện từ biệt sẽ chuyển boss Mordric thành NPC tại vị trí cuối trận. Vaelen rời cảnh sau đó. Continue từ save đã thắng sẽ đặt NPC ở điểm Mordric trong sân Rừng Sâu. Cả hai đường dẫn dùng chung cờ thắng trận và cùng hình dung Mordric đã hạ kiếm.
 - Nhấn E để nghe lời dẫn về ký ức. Save Schema 3 lưu việc đã nghe qua cờ mordric_memory_intro_heard. Nội dung nhiệm vụ chi tiết chờ Owner thiết kế. Lời dẫn chưa mở mục tiêu, phát thưởng hay nâng cấp mốc thức tỉnh.
+
+## Owner R19
+
+- Mordric từ từ hạ kiếm trong cảnh từ biệt, giữ tay trên chuôi và chống mũi kiếm xuống ngang mặt nền với chân. NPC ở cùng tư thế khi đối thoại, quay mặt và tải Continue. Tái sử dụng thân, tay và lưỡi kiếm của sheet hiện có.
+- Bốn ô mới nằm ở 43, 44, 70 và 71. Khung 71 là dáng đứng sau trận. Đối chiếu RGBA xác nhận tất cả 68 ô còn lại giữ nguyên, gồm cả các frame chiến đấu và frame 7 đã kiểm toán.

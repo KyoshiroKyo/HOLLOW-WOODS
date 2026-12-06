@@ -1237,7 +1237,7 @@ export class HoodedKnightBoss extends Phaser.Physics.Arcade.Sprite {
     if (!anims.exists('hooded_knight_farewell_pose')) {
       anims.create({
         key: 'hooded_knight_farewell_pose',
-        frames: anims.generateFrameNumbers(SPRITE_HOODED_KNIGHT, { frames: [45, 28, 29, 30, 31, MORDRIC_REST_FRAME] }),
+        frames: anims.generateFrameNumbers(SPRITE_HOODED_KNIGHT, { frames: [45, 43, 44, 70, MORDRIC_REST_FRAME] }),
         frameRate: 8
       });
     }
