@@ -136,8 +136,9 @@ export const BALANCE_CONFIG = {
     hooded_knight: {
       maxHp: 1000,
       vaelenAssistHp: 500,
-      courtReinforcementHp: [350, 200],
-      vaelenOpeningMs: 2800,
+      vaelenEscortDamage: 48,
+      vaelenEscortStaggerMs: 1000,
+      vaelenAttackIntervalMs: 1650,
       slashHpDamage: 36,
       slashComposureDamage: 22,
       windupMs: 780,

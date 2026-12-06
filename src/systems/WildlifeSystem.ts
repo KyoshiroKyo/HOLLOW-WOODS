@@ -442,7 +442,7 @@ export class WildlifeSystem {
 
     state.setFlag('mordric_arena_open');
     this.worldBuilder?.syncMordricOathGate();
-    this.hoodedKnight = new HoodedKnightBoss(this.scene, bossSpot.x, bossSpot.y);
+    this.hoodedKnight = new HoodedKnightBoss(this.scene, bossSpot.x, bossSpot.y, this.worldBuilder?.colliderGroup);
     this.bindMordricKnight(this.hoodedKnight, bossSpot);
     spawn(WildlifeSystem.MORDRIC_ESCORTS);
   }
@@ -465,35 +465,57 @@ export class WildlifeSystem {
     return true;
   }
 
-  private deployMordricCourtReinforcement(index: number, ctx: KnightContext): boolean {
-    const spot = WildlifeSystem.MORDRIC_COURT_REINFORCEMENTS[index];
-    const hp = BALANCE_CONFIG.enemies.hooded_knight.courtReinforcementHp[index];
-    if (!spot || hp === undefined) return false;
-    if (this.isMordricKnightDefeated(spot)) return true;
-
+  private deployMordricCourtReinforcements(ctx: KnightContext): boolean {
     const markers = this.worldBuilder?.getTiledEncounterMarkers('deep_forest');
     const court = markers?.get('mordric_court');
-    const marker = markers?.get(spot.marker);
-    if (!court || !marker) return false;
-    // Keep the Tiled entry direction and start close enough for both knight types to engage.
-    const dx = marker.x - ctx.playerX;
-    const dy = marker.y - ctx.playerY;
-    const distance = Math.hypot(dx, dy);
-    const entryScale = distance > 128 ? 128 / distance : 1;
-    const home = SafeSpawnResolver.findNearestSafePosition(
-      this.scene, ctx.playerX + dx * entryScale, ctx.playerY + dy * entryScale, 144, 12, (x, y) => {
-        const playerDistance = Math.hypot(x - ctx.playerX, y - ctx.playerY);
-        return x >= court.x + 20 && x <= court.x + court.width - 20 &&
-          y >= court.y + 20 && y <= court.y + court.height - 20 &&
-          playerDistance >= 72 && playerDistance <= 152 && !SafeSpawnResolver.isPositionBlocked(this.scene, x, y, 8);
-      });
+    if (!markers || !court) return false;
 
-    if (!home || !this.spawnMordricKnight(spot, home, true)) return false;
+    const entries: Array<{ spot: MordricSpawn; home: { x: number; y: number } }> = [];
+    for (const spot of WildlifeSystem.MORDRIC_COURT_REINFORCEMENTS) {
+      if (this.isMordricKnightDefeated(spot)) continue;
+      const marker = markers.get(spot.marker);
+      if (!marker) return false;
 
-    this.mordricAttackReadyAt = this.scene.time.now + 850;
-    this.scene.events.emit('mordric_court_reinforcement', spot.species, hp);
+      const dx = marker.x - ctx.playerX;
+      const dy = marker.y - ctx.playerY;
+      const distance = Math.hypot(dx, dy);
+      const entryScale = distance > 128 ? 128 / distance : 1;
+      const home = SafeSpawnResolver.findNearestSafePosition(
+        this.scene, ctx.playerX + dx * entryScale, ctx.playerY + dy * entryScale, 144, 12, (x, y) => {
+          const playerDistance = Math.hypot(x - ctx.playerX, y - ctx.playerY);
+          return x >= court.x + 20 && x <= court.x + court.width - 20 &&
+            y >= court.y + 20 && y <= court.y + court.height - 20 &&
+            playerDistance >= 72 && playerDistance <= 152 &&
+            entries.every(entry => Math.hypot(x - entry.home.x, y - entry.home.y) >= 60) &&
+            !SafeSpawnResolver.isPositionBlocked(this.scene, x, y, 8);
+        });
+      if (!home) return false;
+      entries.push({ spot, home });
+    }
+
+    // Place both living riders/knights before announcing the shared wave.
+    const spawned = entries.filter(({ spot, home }) => this.spawnMordricKnight(spot, home, true));
+    if (spawned.length > 0) {
+      this.mordricAttackReadyAt = this.scene.time.now + 850;
+      this.scene.events.emit('mordric_court_reinforcement', spawned.map(({ spot }) => spot.species),
+        BALANCE_CONFIG.enemies.hooded_knight.vaelenAssistHp);
+    }
     return true;
   }
+
+  private readonly findCommanderEscort: NonNullable<KnightContext['findCommanderEscort']> = (x, y) => {
+    let nearest: ReturnType<NonNullable<KnightContext['findCommanderEscort']>>;
+    let bestDistance = 330;
+    for (const escort of [...this.fallenKnights, ...this.dreadHorsemen]) {
+      if (!escort.guardsCommander || !escort.active || escort.isDefeated) continue;
+      const distance = Math.hypot(escort.x - x, escort.y - y);
+      if (distance < bestDistance) {
+        nearest = escort;
+        bestDistance = distance;
+      }
+    }
+    return nearest;
+  };
 
   private clearNocturnalWildlife(): void {
     this.nocturnalWildlifeSpawned = false;
@@ -759,7 +781,8 @@ export class WildlifeSystem {
       isPlayerHiding: (this.scene as any).player?.stats?.isHiding,
       isPlayerAttacking: ctx.isPlayerAttacking,
       tryStartMordricAttack: this.tryStartMordricAttack,
-      tryDeployCommanderReinforcement: index => this.deployMordricCourtReinforcement(index, knightCtx)
+      deployCommanderReinforcements: () => this.deployMordricCourtReinforcements(knightCtx),
+      findCommanderEscort: this.findCommanderEscort
     };
 
     if (this.mordricAttackOwner &&
@@ -793,6 +816,16 @@ export class WildlifeSystem {
     if (this.hoodedKnight?.active) this.hoodedKnight.updateAI(time, delta, knightCtx);
     if (this.hoodedKnight && !this.hoodedKnight.active) this.hoodedKnight = null;
 
+    const vaelen = this.hoodedKnight?.vaelenDuel;
+    const duelingEscort = vaelen?.engagedEscort;
+    const duelContext = vaelen ? {
+      ...knightCtx,
+      playerX: vaelen.x,
+      playerY: vaelen.y,
+      isLanternLit: false,
+      isPlayerAttacking: false
+    } : knightCtx;
+
     // Cập nhật AI Hiệp Sĩ Sa Ngã
     for (let f = this.fallenKnights.length - 1; f >= 0; f--) {
       const fk = this.fallenKnights[f];
@@ -801,7 +834,7 @@ export class WildlifeSystem {
         continue;
       }
       this.keepInHabitat(fk);
-      fk.updateAI(time, delta, knightCtx);
+      fk.updateAI(time, delta, fk === duelingEscort ? duelContext : knightCtx);
     }
 
     // Cập nhật AI Kỵ Binh Hắc Ám
@@ -812,7 +845,7 @@ export class WildlifeSystem {
         continue;
       }
       this.keepInHabitat(dh);
-      dh.updateAI(time, delta, knightCtx);
+      dh.updateAI(time, delta, dh === duelingEscort ? duelContext : knightCtx);
     }
 
     // --- V1.4 - Bước 9: Sinh vật Phục Kích (Mist Bat, Wandering Shade) & Goblin Scout ---

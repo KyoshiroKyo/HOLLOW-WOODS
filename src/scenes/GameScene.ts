@@ -912,9 +912,9 @@ export class GameScene extends Phaser.Scene {
         ? 'Quay về phía tây theo đường đá để vượt qua trạm gác Hiệp sĩ Trắng.'
         : 'Vượt qua Kỵ Binh và Hiệp sĩ Đỏ ở lối đá phía tây sân.');
     });
-    this.events.on('mordric_court_reinforcement', (species: 'mordric_red_knight' | 'mordric_rider', hp: number) => {
-      const name = species === 'mordric_rider' ? 'Kỵ Binh Hắc Ám' : 'Hiệp sĩ Đỏ';
-      this.uiScene?.showPopupMessage(`Mordric còn ${hp} HP. ${name} tiến vào sân!`);
+    this.events.on('mordric_court_reinforcement', (species: Array<'mordric_red_knight' | 'mordric_rider'>, hp: number) => {
+      const names = species.map(kind => kind === 'mordric_rider' ? 'Kỵ Binh Hắc Ám' : 'Hiệp sĩ Đỏ').join(' và ');
+      this.uiScene?.showPopupMessage(`Mordric còn ${hp} HP. ${names} tiến vào sân!`);
     });
     this.events.on('mordric_approach_dialogue', (key: string) => this.dialogueSystem.startDialogue(key));
     this.events.on('fallen_knight_defeated', (data?: { role?: 'white' | 'red' | 'guard' }) => {
@@ -932,25 +932,14 @@ export class GameScene extends Phaser.Scene {
         ? 'Mordric ghì kiếm. Dùng Vòng Sáng [F] hoặc trọng kích để phá thế.'
         : 'Mordric đang tụ tà khí. Áp sát bật Vòng Sáng Hộ Tâm [F] để phá chiêu!');
     });
-    this.events.on('hooded_knight_vaelen_impact', ({ x, y }: { x: number; y: number }) => {
-      for (const guard of this.wildlifeSystem.getFallenKnights()) {
-        if (guard.active && !guard.isDefeated && guard.guardsCommander && Math.hypot(x - guard.x, y - guard.y) <= 95) {
-          guard.stagger(850);
-        }
-      }
-      this.cameraSystem.shake(160, 0.004);
-      this.uiScene?.showPopupMessage('Vaelen đã gạt kiếm của Mordric. Phản công ngay để gây gấp đôi sát thương!');
-    });
     this.events.on('hooded_knight_interrupted', () => {
       this.cameraSystem.shake(180, 0.01);
       if (this.uiScene) {
         this.uiScene.showPopupMessage('⚡ ĐÃ PHÁ CHIÊU! Kỵ Sĩ Trùm Mũ bị Choáng Váng (Stagger), nhận x2 sát thương!');
       }
     });
-    this.events.on('hooded_knight_defeated', () => {
-      if (this.uiScene) {
-        this.uiScene.showPopupMessage('👑 KỴ SĨ TRÙM MŨ (SIR MORDRIC) ĐÃ BỊ HẠ GỤC! Thu được Huy Hiệu Hiệp Sĩ Tha Hóa!');
-      }
+    this.events.on('hooded_knight_farewell', () => {
+      this.uiScene?.showPopupMessage('Đã nhận Huy Hiệu Hiệp Sĩ Tha Hóa.');
     });
 
     // Lắng nghe các Sự Kiện Thế Giới (World Events)
@@ -1164,9 +1153,8 @@ export class GameScene extends Phaser.Scene {
         'fallen_knight_defeated',
         'dread_horseman_defeated',
         'hooded_knight_powerup_start',
-        'hooded_knight_vaelen_impact',
         'hooded_knight_interrupted',
-        'hooded_knight_defeated',
+        'hooded_knight_farewell',
         'world_event_triggered',
         'dialogue_completed',
         'dialogue_cancelled',

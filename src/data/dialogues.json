@@ -861,31 +861,40 @@
       "speaker": "Sir Vaelen — Kỵ Sĩ Trầm Mặc",
       "portrait": "portrait_campfire_knight",
       "lines": [
-        "Mordric! Là Vaelen đây. Nhớ ván cờ chúng ta bỏ dở trước khi lên đường chứ? Cậu hứa quay về đánh cho hết.",
-        "Ta sẽ ghìm lưỡi kiếm của hắn. Lữ khách, ra đòn khi hắn mất thế!"
+        "Mordric! Là Vaelen đây. Cậu còn nhớ ván cờ mình bỏ dở trước khi lên đường chứ?",
+        "Lữ khách, ta sẽ giữ chân hộ vệ. Hãy đến chỗ Mordric."
       ]
     },
     "hooded_knight_encounter_defeat": {
       "speaker": "Sir Mordric — Kỵ Sĩ Bóng Tối",
       "portrait": "portrait_hooded_knight",
       "lines": [
-        "(Lưỡi kiếm nặng nề buông xuống, luồng tà khí quanh chiếc mũ trùm khẽ giãn ra trong khoảnh khắc ngắn ngủi)...",
-        "Cảm ơn người... Dấu ấn Hắc Lang trên giáp và thế kiếm ấy... quả thực không thể nhầm lẫn...",
-        "Năm xưa, khi ngài bước vào màn sương rồi biệt tích... ta vẫn tự hỏi lời thề năm ấy rốt cuộc còn giữ được bao nhiêu nghĩa giữa cảnh hoang tàn này...",
-        "Ta — Sir Mordric — đã kẹt giữa oán trách và lời thề rạn vỡ suốt bao mùa sương... Sức lực này đã cạn, nhưng màn sương vẫn chưa tan...",
-        "Huy Hiệu Kỵ Sĩ Tha Hóa... xin trao lại... Hãy mang nó về bên ngọn lửa của Sir Vaelen... và giữ lấy lời thề cho Bellhollow..."
+        "Vaelen... cậu còn nhớ thật à? Đến tên mình có lúc ta cũng quên. Vậy mà tiếng cậu gõ quân cờ xuống bàn, ta vẫn nhớ.",
+        "Khi nghe chuông ngân trong sương, ta cứ tưởng Bellhollow còn chờ mình về. Mỗi lần quay lưng, ta lại thấy như mình bỏ họ thêm một lần nữa.",
+        "Dấu ấn Hắc Lang trên giáp ngài... Ta từng nghĩ lời thề của chúng ta đã mất cùng những người không trở về.",
+        "Xin mang huy hiệu này về bên lửa. Nếu có ai hỏi, hãy nói rằng Mordric vẫn nhớ đường về nhà."
       ],
       "choices": [
         {
-          "text": "[Khắc ghi] \"Hãy giữ lại chút bình tĩnh trong sương, Sir Mordric. Ta sẽ mang lời thề với Bellhollow đi đến cùng.\"",
-          "responseLine": "Vậy thì hãy bước tiếp đi... Kẻ mang dấu ấn Hắc Lang... Đừng để ánh lửa tàn...",
+          "text": "[Giữ lời] Ta sẽ mang huy hiệu về bên ngọn lửa của Vaelen.",
+          "responseLine": "Cảm ơn ngài... Vaelen, nếu cậu còn ở đó, ngồi với ta một lát được không?",
+          "nextDialogueKey": "hooded_knight_vaelen_farewell",
           "trustDelta": 3,
           "setFlag": "choice_hooded_knight_farewell"
         }
       ],
-      "onCompleteFlag": "boss_hooded_knight_defeated",
       "rewardItem": "quest_corrupted_crest",
       "rewardCount": 1
+    },
+    "hooded_knight_vaelen_farewell": {
+      "speaker": "Sir Vaelen — Kỵ Sĩ Trầm Mặc",
+      "portrait": "portrait_campfire_knight",
+      "lines": [
+        "Ta đây, Mordric. Ta giận cậu lâu đến mức quên mất mình nhớ cậu thế nào.",
+        "Ván cờ vẫn còn nguyên. Ta chưa nỡ cất quân nào.",
+        "Cậu nghỉ đi. Đêm nay đến lượt ta gác."
+      ],
+      "onCompleteFlag": "boss_hooded_knight_defeated"
     },
     "campfire_knight_idle_talk": {
       "speaker": "Sir Vaelen — Kỵ Sĩ Trầm Mặc",

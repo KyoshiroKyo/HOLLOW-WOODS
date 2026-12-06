@@ -145,3 +145,9 @@ R3 ghi nhận gait và hướng lúc Arcade hoàn thành bước, rồi chọn c
 - Hai hộ vệ mở trận, Hiệp sĩ Đỏ vào ở 350 HP và Kỵ Binh Hắc Ám vào ở 200 HP đều có 300 HP. Hai viện binh vào từ các điểm đánh dấu riêng trong Tiled, giữ khoảng cách lúc vào sân và luân phiên ra đòn với Mordric. Lính ở các đợt trên đường vào sân giữ chỉ số cũ.
 - Vaelen trợ chiến khi Mordric còn 500 HP. Cú gạt kiếm mở cửa sổ 2,8 giây gây gấp đôi sát thương. Đòn vượt mốc dừng ở 500, 350 hoặc 200 HP cho tới khi lượt tương ứng kích hoạt.
 - Save Schema 3 giữ các hộ vệ đã bị hạ và phần thưởng theo cờ hiện có. Nếu Continue giữa trận, Mordric bắt đầu lại với 1.000 HP, còn hộ vệ từng bị đánh bại không trở lại. Hộ vệ và viện binh giữ điều kiện bị hạ độc lập với boss.
+
+## Owner R15
+
+- Khi Mordric còn 500 HP, Hiệp sĩ Đỏ và Kỵ Binh Hắc Ám cùng vào sân với 300 HP mỗi người. Cờ hạ từng hộ vệ của Save Schema 3 giữ nguyên.
+- Vaelen chạy tới hộ vệ, gây sát thương ở frame chạm kiếm và đổi mục tiêu khi đối thủ gục. Mordric vẫn chiến đấu bình thường và chỉ nhận sát thương từ Meliodas.
+- Sau đòn kết thúc, Mordric hạ kiếm và trao lời nhắn về Bellhollow. Vaelen quỳ bên cạnh và đáp lại chuyện ván cờ dang dở. Huy Hiệu Hiệp Sĩ Tha Hóa vẫn trao một lần, với bước nhiệm vụ trả huy hiệu cho Vaelen giữ nguyên.
