@@ -517,6 +517,10 @@ export class GameScene extends Phaser.Scene {
     });
 
     // V152-05 / M2: Lắng nghe sự kiện Parry thành công từ nhân vật (phản đòn toàn diện cận chiến)
+    this.player.on('lantern_ignited', (x: number, y: number) => {
+      this.wildlifeSystem?.getHoodedKnight()?.interruptWithLight(x, y);
+    });
+
     this.player.on('parry_success', (data: { x: number; y: number; source?: Phaser.GameObjects.GameObject }) => {
       this.createHitSpark(data.x, data.y);
       this.audioManager.playArmorClank();
@@ -3009,18 +3013,16 @@ export class GameScene extends Phaser.Scene {
 
         // V1.4 - P8-10: Kiểm tra nhát chém cuồng nộ của Chỉ Huy Hiệp Sĩ Trùm Mũ
         const hoodedBoss = this.wildlifeSystem.getHoodedKnight();
-        if (hoodedBoss && hoodedBoss.active && !hoodedBoss.isDefeated && hoodedBoss.isSlashActive() && !hoodedBoss.hasHitPlayerInCurrentAttack) {
-          const dist = Math.hypot(this.player.x - hoodedBoss.x, this.player.y - hoodedBoss.y);
-          const inRange = dist <= 75 && !this.player.isHurt();
-          if (inRange) hoodedBoss.hasHitPlayerInCurrentAttack = true;
-          if (inRange && this.player.playHurt(undefined, undefined, hoodedBoss)) {
+        if (hoodedBoss?.active && !hoodedBoss.isDefeated && !this.player.isHurt() &&
+            hoodedBoss.canSlashHit(this.player.x, this.player.y)) {
+          hoodedBoss.hasHitPlayerInCurrentAttack = true;
+          const angle = Math.atan2(this.player.y - hoodedBoss.y, this.player.x - hoodedBoss.x);
+          if (this.player.playHurt(Math.cos(angle) * 155, Math.sin(angle) * 155, hoodedBoss)) {
             const balance = BALANCE_CONFIG.enemies.hooded_knight;
             this.playerState.stats.health = Math.max(0, this.playerState.stats.health - balance.slashHpDamage);
             this.playerState.stats.composure = Math.max(5, this.playerState.stats.composure - balance.slashComposureDamage);
             this.cameraSystem.shake(320, 0.018);
             this.cameraSystem.flash(180, 140, 20, 20);
-            const pushAngle = Math.atan2(this.player.y - hoodedBoss.y, this.player.x - hoodedBoss.x);
-            this.player.setPosition(this.player.x + Math.cos(pushAngle) * 55, this.player.y + Math.sin(pushAngle) * 55);
             if (this.playerState.stats.health <= 0) {
               this.triggerPlayerDeath('Gục ngã trước nhát chém cuồng bạo của Kỵ Sĩ Trùm Mũ...');
               return;

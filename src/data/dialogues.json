@@ -835,6 +835,7 @@
     "hooded_knight_encounter_intro": {
       "speaker": "Kỵ Sĩ Trùm Mũ",
       "portrait": "portrait_hooded_knight",
+      "onCompleteFlag": "mordric_intro_seen",
       "lines": [
         "(Thanh đại kiếm phủ tà khí cắm phập xuống nền đất rêu, đôi mắt đỏ rực dưới lớp mũ trùm khẽ rung lên khi nhìn vào bạn)...",
         "Lính của ta báo có người mang dấu Hắc Lang đi qua trạm gác… Khoan đã. Bộ giáp ấy… vết chém chéo trên bao kiếm gỗ… Ta đã nhìn nó suốt những năm còn tập kiếm cùng Vaelen.",

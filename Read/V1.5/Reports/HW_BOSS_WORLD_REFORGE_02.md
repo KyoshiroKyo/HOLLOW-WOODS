@@ -126,3 +126,9 @@ R3 ghi nhận gait và hướng lúc Arcade hoàn thành bước, rồi chọn c
 - Vaelen dẫn đường tới phế tích. Lời thoại trạm gác, viện binh, Bia Lời Thề và Mordric nối dấu trên bao kiếm, ván cờ dang dở và lời thề Bellhollow với lượt trợ chiến và việc trao huy hiệu. SQ08 cập nhật bước đến sân và thắng boss, dành bước cuối cho Vaelen.
 - Hai phiến áp lực và lỗi chạm ấn sai đều báo vòng nguy hiểm trước khi kích hoạt. Ba ấn phải được đánh thức theo Bia Lời Thề sau khi vượt qua viện binh. Cửa mở qua Continue. Save đã tới Mordric được tiếp tục ở sân mới.
 - Kiểm tra runtime bằng phím thật cho kích hoạt bước đầu, đọc bia, nhập sai/đúng, né bẫy, đi qua cửa và Continue. Dùng fixture hạ lính ở mốc đối chiếu sinh đợt. Lượt hồi quy riêng đánh Mordric từ 1.000 xuống 0 HP bằng điều khiển, xác nhận Vaelen trợ chiến một lần, kết thoại và một huy hiệu.
+
+## Owner R12
+
+- Đối chiếu video R11 cho thấy cây che phía nam sân, chân boss, hộ vệ và Vaelen dồn gần cửa. Vùng giao tranh trong Tiled tăng từ 244 × 222 lên 376 × 327 px. Dời Mordric vào sâu hơn, đưa cây và đá lớn về rìa. Kiểm tra chạy qua các lối phía bắc, nam và đông trong runtime. Vaelen vào từ sườn trống để hiện rõ bên cạnh Mordric.
+- Lượt xác minh trước sửa ghi nhận Vòng Sáng bật sẵn làm Mordric tụ chiêu rồi choáng mà không vung kiếm. Nay bật [F] trong lúc tụ chiêu mới ngắt được bằng ánh sáng. Đòn đã báo giữ nguyên hướng và chỉ gây sát thương trong cung đánh thấy trên nền, lực đẩy đi qua Arcade Physics. Giữ mức HP và sát thương của Mordric.
+- Save đã nghe hết lời thoại mở đầu tiếp tục vào trận luôn, kể cả save R11 chỉ có lựa chọn thoại. Lượt thử kiểm tra mở đầu lần đầu, Continue, bẫy, trình tự ba ấn và cửa, đánh trọn Mordric với Vaelen, và đúng một huy hiệu.

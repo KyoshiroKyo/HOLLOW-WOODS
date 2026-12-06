@@ -2460,7 +2460,7 @@
       "bounds": {
         "x": 1600,
         "y": -640,
-        "width": 1600,
+        "width": 1728,
         "height": 640
       },
       "defaultSpawn": {
@@ -2489,7 +2489,7 @@
           "id": "df_bound_top_right",
           "x": 2270,
           "y": -640,
-          "width": 930,
+          "width": 1058,
           "height": 30,
           "type": "boundary",
           "isSolid": true
@@ -2514,7 +2514,7 @@
         },
         {
           "id": "df_east_ridge",
-          "x": 3170,
+          "x": 3298,
           "y": -640,
           "width": 30,
           "height": 640,
@@ -2525,7 +2525,7 @@
           "id": "df_south_ridge",
           "x": 2880,
           "y": -225,
-          "width": 320,
+          "width": 448,
           "height": 28,
           "type": "boundary",
           "isSolid": true

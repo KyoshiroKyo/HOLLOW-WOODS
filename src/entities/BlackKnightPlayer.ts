@@ -2540,6 +2540,7 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
       }
       if (!dev.isEnabled || !dev.isInfiniteStamina) this.stats.stamina = Math.max(0, this.stats.stamina - 10);
       this.stats.isLanternOn = true;
+      this.emit('lantern_ignited', this.x, this.y);
       (this.scene as any).audioManager?.playSfx?.('lantern_ignite');
     } else {
       this.stats.isLanternOn = false;

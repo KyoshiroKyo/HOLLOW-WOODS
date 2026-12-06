@@ -262,7 +262,7 @@ export class ZoneConnectionRegistry {
       titleVietnamese: 'Rừng Sâu',
       tier: 'LAYER_2_FRONTIER',
       tierName: 'Tầng 2 — Frontier',
-      bounds: { x: 1600, y: -640, width: 1600, height: 640 },
+      bounds: { x: 1600, y: -640, width: 1728, height: 640 },
       defaultSpawn: { x: 2080, y: -80 },
       status: 'active',
       neighbors: [
