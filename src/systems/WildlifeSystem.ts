@@ -134,6 +134,12 @@ export class WildlifeSystem {
     { marker: 'red_2', species: 'mordric_red_knight', x: 2394, y: -178, side: 1 }
   ] as const;
 
+  // Keep authored coordinates as the Save Schema 3 identity if a marker is adjusted later.
+  private static readonly CRIMSON_KNIGHT_PATROLS: Readonly<Record<string, { x: number; y: number; side: -1 | 1 }>> = {
+    silent_mire: { x: 3162, y: 320, side: -1 },
+    broken_bell_shrine: { x: 4216, y: 334, side: 1 }
+  };
+
   private static readonly DREAD_HORSEMAN_HABITATS: Record<string, Array<{ x: number; y: number; patrolRange: number }>> = {
     crooked_path: [{ x: 2700, y: 300, patrolRange: 155 }],
     outer_woods: [{ x: 1440, y: 950, patrolRange: 130 }]
@@ -517,6 +523,21 @@ export class WildlifeSystem {
     return nearest;
   };
 
+  private spawnCrimsonPatrol(): void {
+    const spot = WildlifeSystem.CRIMSON_KNIGHT_PATROLS[this.currentZoneId];
+    if (!spot || !PlayerState.getInstance().hasFlag('boss_hooded_knight_defeated')) return;
+    const marker = this.worldBuilder?.getTiledEncounterMarkers(this.currentZoneId as ZoneId)?.get('red_patrol');
+    if (!marker) return;
+    const home = SafeSpawnResolver.findNearestSafePosition(this.scene, marker.x, marker.y, 36, 12,
+      (x, y) => this.isHostileHabitat(x, y) && !SafeSpawnResolver.isPositionBlocked(this.scene, x, y, 8));
+    if (!home) return;
+    const knight = this.spawnHabitatEnemy('mordric_red_knight', spot,
+      () => new FallenKnightEntity(this.scene, home.x, home.y, 'red', spot.side, false, 128));
+    if (!knight) return;
+    this.bindMordricKnight(knight, home);
+    this.fallenKnights.push(knight);
+  }
+
   private clearNocturnalWildlife(): void {
     this.nocturnalWildlifeSpawned = false;
     for (const animal of [...this.skullWolves, ...this.shadowCrows, ...this.shadowEyes]) {
@@ -793,6 +814,7 @@ export class WildlifeSystem {
 
     if (!isSafeZone && !this.spawnedKnightHabitatsThisVisit) {
       this.spawnedKnightHabitatsThisVisit = true;
+      this.spawnCrimsonPatrol();
       for (const spot of WildlifeSystem.FALLEN_KNIGHT_HABITATS[this.currentZoneId] ?? []) {
         const knight = this.spawnHabitatEnemy('fallen_knight', spot, () => new FallenKnightEntity(this.scene, spot.x, spot.y));
         if (!knight) continue;

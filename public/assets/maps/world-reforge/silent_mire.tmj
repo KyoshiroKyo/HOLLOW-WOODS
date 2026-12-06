@@ -10,8 +10,8 @@
   "tileheight": 32,
   "version": "1.10",
   "tiledversion": "1.12.2",
-  "nextlayerid": 9,
-  "nextobjectid": 51,
+  "nextlayerid": 10,
+  "nextobjectid": 52,
   "properties": [
     {
       "name": "zoneId",
@@ -3753,6 +3753,30 @@
           "width": 52,
           "height": 28,
           "gid": 720
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "name": "Mordric Encounter",
+      "type": "objectgroup",
+      "x": 0,
+      "y": 0,
+      "opacity": 1,
+      "visible": false,
+      "draworder": "topdown",
+      "objects": [
+        {
+          "id": 51,
+          "name": "red_patrol",
+          "type": "",
+          "x": 282,
+          "y": 220,
+          "point": true,
+          "width": 0,
+          "height": 0,
+          "rotation": 0,
+          "visible": true
         }
       ]
     }

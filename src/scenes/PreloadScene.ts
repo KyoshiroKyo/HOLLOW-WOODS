@@ -811,7 +811,7 @@ export class PreloadScene extends Phaser.Scene {
       frameWidth: 64, frameHeight: 64
     });
     this.load.spritesheet(SPRITE_CRIMSON_KNIGHT, 'assets/characters/enemies/crimson_knight_sheet.png', {
-      frameWidth: 64, frameHeight: 64
+      frameWidth: 80, frameHeight: 80
     });
     this.load.image('portrait_mordric_white', 'assets/characters/enemies/portrait_mordric_white.png');
     this.load.image('portrait_mordric_red', 'assets/characters/enemies/portrait_mordric_red.png');

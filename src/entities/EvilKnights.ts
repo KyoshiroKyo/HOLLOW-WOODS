@@ -7,6 +7,7 @@
  *   tuyệt đối CHỈ sử dụng bộ tài nguyên bóng tối/kẻ thù tha hóa (assets/characters/enemies/ và assets/characters/bosses/):
  *     + Fallen Knight: Maxime Nourry's vanishing knight
  *     + Mordric Guard: Jahnu's Knight Hero
+ *     + Crimson Knight: teamgriffin's Fantasy Pixel Art Asset Pack (Owner-provided Assets.zip)
  *     + Dread Horseman: SPRITE_DREAD_HORSEMAN ('dread_horseman_sheet' - kỵ binh hắc ám từ PixelHorse_V1.0)
  *     + Hooded Knight Boss: SPRITE_HOODED_KNIGHT ('hooded_knight_sheet' - chỉ huy trùm mũ từ Hooded Knight Sprites)
  * - TUYỆT ĐỐI KHÔNG sử dụng hay dùng chung bộ tài nguyên Giáp Bạc nguyên bản của NPC Hiệp Sĩ Canh Lửa.
@@ -71,6 +72,7 @@ const MORDRIC_FOOT_SPRITES = {
 type MordricFootRole = keyof typeof MORDRIC_FOOT_SPRITES;
 const MORDRIC_ARMOR_DAMAGE_FACTOR = 0.85;
 const MORDRIC_HEAVY_HIT_THRESHOLD = 32;
+const CRIMSON_KNIGHT = BALANCE_CONFIG.enemies.mordric_knights.red;
 
 // =========================================================================
 // 1. HIỆP SĨ SA NGÃ (FALLEN KNIGHT)
@@ -104,7 +106,8 @@ export class FallenKnightEntity extends Phaser.Physics.Arcade.Sprite {
     scene: Phaser.Scene, x: number, y: number,
     public readonly mordricRole?: MordricFootRole,
     private readonly flankSide: -1 | 1 = 1,
-    courtEscort = false
+    courtEscort = false,
+    private readonly patrolRadius = 280
   ) {
     super(scene, x, y, mordricRole ? MORDRIC_FOOT_SPRITES[mordricRole] : SPRITE_FALLEN_KNIGHT);
     this.guardsCommander = mordricRole === 'guard' || courtEscort;
@@ -128,7 +131,7 @@ export class FallenKnightEntity extends Phaser.Physics.Arcade.Sprite {
     const body = this.body as Phaser.Physics.Arcade.Body;
     if (body) {
       body.setSize(24, 28);
-      body.setOffset(20, 36);
+      body.setOffset((this.width - 24) / 2, this.height - 28);
       body.setCollideWorldBounds(true);
     }
 
@@ -157,7 +160,12 @@ export class FallenKnightEntity extends Phaser.Physics.Arcade.Sprite {
   }
 
   private initAnims(): void {
-    const clips = [
+    const clips = this.mordricRole === 'red' ? [
+      ['idle', 0, 3, 6, -1], ['run', 8, 15, 15, -1],
+      ['windup', 16, 19, 4000 / CRIMSON_KNIGHT.windupMs, 0],
+      ['attack', 20, 22, 3000 / CRIMSON_KNIGHT.swingMs, 0],
+      ['pray', 0, 3, 5, -1], ['hurt', 3, 3, 5, 0], ['death', 3, 3, 3, 0]
+    ] as const : [
       ['idle', 0, 3, 6, -1], ['run', 8, this.mordricRole === 'white' ? 13 : 15, 10, -1],
       ['attack', 16, 21, this.tactics ? 16 : 12, 0],
       ['pray', 24, 27, 4, -1], ['hurt', 32, 34, 8, 0],
@@ -212,7 +220,7 @@ export class FallenKnightEntity extends Phaser.Physics.Arcade.Sprite {
     const distToSpawn = Math.hypot(this.x - this.spawnX, this.y - this.spawnY);
     const targetDistFromPost = Math.hypot(ctx.playerX - this.spawnX, ctx.playerY - this.spawnY);
     const holdsPost = !this.mordricRole && ctx.timePhase === 'DAY' && !this.provoked;
-    const outsidePatrol = !this.guardsCommander && (distToSpawn > 280 || targetDistFromPost > 280);
+    const outsidePatrol = !this.guardsCommander && (distToSpawn > this.patrolRadius || targetDistFromPost > this.patrolRadius);
     if (ctx.isPlayerInSafeZone || ctx.isPlayerHiding || outsidePatrol || (holdsPost && targetDistFromPost > 48)) {
       this.isVulnerable = false;
       if (this.knightState !== 'pray') {
@@ -264,17 +272,14 @@ export class FallenKnightEntity extends Phaser.Physics.Arcade.Sprite {
 
       case 'chase': {
         this.setFlipX(ctx.playerX < this.x);
-        const strikeRange = this.tactics ? 43 : 36;
+        const isCrimson = this.mordricRole === 'red';
+        const strikeRange = isCrimson ? 47 : this.tactics ? 43 : 36;
         const targetAngle = Math.atan2(ctx.playerY - this.y, ctx.playerX - this.x);
         if (distToPlayer > 300) {
           this.knightState = 'return';
-        } else if (this.tactics && ctx.isPlayerAttacking && distToPlayer < 59 && this.sidestepCooldown === 0) {
-          const evadeAngle = targetAngle + this.flankSide * Math.PI * 0.63;
-          this.knightState = 'sidestep';
-          this.stateTimer = 235;
-          this.sidestepCooldown = 2500;
-          this.setVelocity(Math.cos(evadeAngle) * 122, Math.sin(evadeAngle) * 122);
-          this.play(this.animationPrefix + '_run', true);
+        } else if (this.tactics && ctx.isPlayerAttacking && distToPlayer < (isCrimson ? 68 : 59) &&
+          this.sidestepCooldown === 0 && this.trySidestep(targetAngle, isCrimson)) {
+          break;
         } else if (distToPlayer <= strikeRange && this.attackCooldown === 0 &&
           (!this.tactics || ctx.tryStartMordricAttack?.(this))) {
           this.aimAngle = targetAngle;
@@ -282,7 +287,7 @@ export class FallenKnightEntity extends Phaser.Physics.Arcade.Sprite {
           this.stateTimer = this.tactics?.windupMs ?? 260;
           this.setVelocity(0, 0);
           this.setTint(0xffaa44);
-          this.play(this.animationPrefix + '_idle', true);
+          this.play(this.animationPrefix + (isCrimson ? '_windup' : '_idle'), true);
         } else if (this.tactics && distToPlayer <= strikeRange) {
           // Make room for the committed attacker while staying close enough to take the next turn.
           const flankAngle = targetAngle + this.flankSide * Math.PI * 0.58;
@@ -302,13 +307,24 @@ export class FallenKnightEntity extends Phaser.Physics.Arcade.Sprite {
       }
 
       case 'telegraph': {
+        const isCrimson = this.mordricRole === 'red';
+        if (isCrimson && this.stateTimer > CRIMSON_KNIGHT.windupMs - CRIMSON_KNIGHT.trackingMs) {
+          const targetAngle = Math.atan2(ctx.playerY - this.y, ctx.playerX - this.x);
+          this.aimAngle = Phaser.Math.Angle.RotateTo(this.aimAngle, targetAngle, delta * 0.006);
+          this.setFlipX(Math.cos(this.aimAngle) < 0);
+        }
         this.stateTimer -= delta;
         if (this.stateTimer <= 0) {
           this.clearTint();
           this.knightState = 'attack';
           this.hasHitPlayerInCurrentAttack = false;
-          this.stateTimer = this.tactics ? 375 : 580;
-          this.setVelocity(0, 0);
+          this.stateTimer = isCrimson ? CRIMSON_KNIGHT.swingMs : this.tactics ? 375 : 580;
+          if (isCrimson) {
+            this.setVelocity(Math.cos(this.aimAngle) * CRIMSON_KNIGHT.lungeSpeed,
+              Math.sin(this.aimAngle) * CRIMSON_KNIGHT.lungeSpeed);
+          } else {
+            this.setVelocity(0, 0);
+          }
           AudioManager.getInstance().playKnightSwordSlash();
           this.play(this.animationPrefix + '_attack', true);
         }
@@ -317,6 +333,7 @@ export class FallenKnightEntity extends Phaser.Physics.Arcade.Sprite {
 
       case 'attack': {
         this.stateTimer -= delta;
+        if (this.mordricRole === 'red' && this.stateTimer <= CRIMSON_KNIGHT.swingMs / 2) this.setVelocity(0, 0);
         if (this.stateTimer <= 0) {
           // Vào trạng thái thở dốc sơ hở (vulnerable)
           // V1.5 - BƯỚC V15-08: Giảm 25% thời gian nghỉ giữa các đòn vung kiếm ban đêm (1800ms -> 1350ms)
@@ -351,6 +368,27 @@ export class FallenKnightEntity extends Phaser.Physics.Arcade.Sprite {
     }
   }
 
+  private trySidestep(targetAngle: number, isCrimson: boolean): boolean {
+    const offset = this.flankSide * Math.PI * 0.63;
+    let angle = targetAngle + offset;
+    if (isCrimson && this.isSidestepBlocked(angle)) {
+      angle = targetAngle - offset;
+      if (this.isSidestepBlocked(angle)) return false;
+    }
+    this.knightState = 'sidestep';
+    this.stateTimer = isCrimson ? 200 : 235;
+    this.sidestepCooldown = isCrimson ? 1600 : 2500;
+    const speed = isCrimson ? 156 : 122;
+    this.setVelocity(Math.cos(angle) * speed, Math.sin(angle) * speed);
+    this.play(this.animationPrefix + '_run', true);
+    return true;
+  }
+
+  private isSidestepBlocked(angle: number): boolean {
+    return SafeSpawnResolver.isPositionBlocked(this.scene, this.x + Math.cos(angle) * 31,
+      this.y + Math.sin(angle) * 31, 7);
+  }
+
   public get strikeDamage(): { hp: number; composure: number } {
     return {
       hp: this.tactics?.hpDamage ?? BALANCE_CONFIG.enemies.fallen_knight.contactHpDamage,
@@ -370,6 +408,9 @@ export class FallenKnightEntity extends Phaser.Physics.Arcade.Sprite {
     if (!this.tactics) return distance <= 36;
     const frameIndex = this.anims.currentFrame?.index ?? 0;
     const forward = dx * Math.cos(this.aimAngle) + dy * Math.sin(this.aimAngle);
+    if (this.mordricRole === 'red') {
+      return frameIndex >= 1 && frameIndex <= 2 && distance <= 50 && (distance <= 10 || forward >= distance * 0.55);
+    }
     return frameIndex >= 3 && frameIndex <= 5 && distance <= 45 && (distance <= 10 || forward >= distance * 0.40);
   }
 
@@ -388,7 +429,7 @@ export class FallenKnightEntity extends Phaser.Physics.Arcade.Sprite {
     if (this.isDefeated || this.knightState === 'death' || amount <= 0) return;
     this.provoked = true;
 
-    const armor = this.tactics ? MORDRIC_ARMOR_DAMAGE_FACTOR : 1;
+    const armor = this.mordricRole === 'red' ? CRIMSON_KNIGHT.armorFactor : this.tactics ? MORDRIC_ARMOR_DAMAGE_FACTOR : 1;
     this.hp = Math.max(0, this.hp - (this.isVulnerable ? amount * 2 : Math.max(1, Math.round(amount * armor))));
     AudioManager.getInstance().playArmorClank();
     if (this.hp === 0) {

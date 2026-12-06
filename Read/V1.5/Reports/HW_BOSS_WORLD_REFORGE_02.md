@@ -151,3 +151,9 @@ R3 ghi nhận gait và hướng lúc Arcade hoàn thành bước, rồi chọn c
 - Khi Mordric còn 500 HP, Hiệp sĩ Đỏ và Kỵ Binh Hắc Ám cùng vào sân với 300 HP mỗi người. Cờ hạ từng hộ vệ của Save Schema 3 giữ nguyên.
 - Vaelen chạy tới hộ vệ, gây sát thương ở frame chạm kiếm và đổi mục tiêu khi đối thủ gục. Mordric vẫn chiến đấu bình thường và chỉ nhận sát thương từ Meliodas.
 - Sau đòn kết thúc, Mordric hạ kiếm và trao lời nhắn về Bellhollow. Vaelen quỳ bên cạnh và đáp lại chuyện ván cờ dang dở. Huy Hiệu Hiệp Sĩ Tha Hóa vẫn trao một lần, với bước nhiệm vụ trả huy hiệu cho Vaelen giữ nguyên.
+
+## Owner R16
+
+- Dùng đúng hiệp sĩ giáp đen và áo choàng đỏ từ ba sheet Knight Idle, Walk và Attack, trong Assets.zip do Owner cung cấp. Đóng 19 frame gốc vào sheet 640 × 240, đảo hướng ngang cho đúng quy ước AI và bảo toàn màu. Nguồn artwork [Fantasy Pixel Art Asset Pack của teamgriffin](https://teamgriffin.itch.io/molly-asset-pack). Bộ gốc có hoạt ảnh đứng, di chuyển và đánh. Khi trúng đòn hoặc gục, nhân vật dùng tư thế của chính bộ này với hiệu ứng phản hồi và tan dần sẵn có.
+- Sát thương từ 22 lên 34 HP, Tinh Thần từ 11 lên 16. Tốc độ áp sát từ 90 lên 130 px/giây. Mỗi đòn chém giơ kiếm trong 265 ms, chỉnh hướng trong 100 ms đầu rồi khóa hướng. Chỉ hai frame quét kiếm gây sát thương. Đòn có bước lao ngắn và AI né sang sườn thoáng khi phía ưu tiên bị chặn.
+- Hiệp sĩ Đỏ trên đường vào sân và ở hai điểm tuần tra mới có 160 HP. Hiệp sĩ Đỏ tiếp viện ở mốc Mordric còn 500 HP có 300 HP. Hai tuần tra chỉ xuất hiện sau khi Mordric thất bại, ở lối vào Đầm Lầy Tĩnh Lặng và rìa ngoài Miếu Chuông Phế Tích. Đã xác nhận bằng runtime rằng việc hạ một tuần tra lưu riêng theo khu vực, không tái sinh khi quay lại.
