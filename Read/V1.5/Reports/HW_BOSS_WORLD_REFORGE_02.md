@@ -173,3 +173,8 @@ R3 ghi nhận gait và hướng lúc Arcade hoàn thành bước, rồi chọn c
 
 - Mordric từ từ hạ kiếm trong cảnh từ biệt, giữ tay trên chuôi và chống mũi kiếm xuống ngang mặt nền với chân. NPC ở cùng tư thế khi đối thoại, quay mặt và tải Continue. Tái sử dụng thân, tay và lưỡi kiếm của sheet hiện có.
 - Bốn ô mới nằm ở 43, 44, 70 và 71. Khung 71 là dáng đứng sau trận. Đối chiếu RGBA xác nhận tất cả 68 ô còn lại giữ nguyên, gồm cả các frame chiến đấu và frame 7 đã kiểm toán.
+
+## Owner R20
+
+- Chỉnh dáng sau trận của Mordric sang tư thế tuyên thệ. Hai tay đặt chồng trên chuôi trước ngực. Chuôi, lưỡi và mũi kiếm cùng trục giữa tại x = 80 trong ô 160 px. Mũi kiếm chạm hàng 158, ngang mặt nền với chân.
+- Chỉ thay RGBA trong bốn ô từ biệt 43, 44, 70 và 71. Một tư thế được dùng khi kết thúc từ biệt, khi trò chuyện với NPC và khi Continue.
