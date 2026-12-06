@@ -57,6 +57,7 @@ export interface KnightContext {
   isPlayerHiding?: boolean;
   isPlayerAttacking?: boolean;
   canStartCommanderAttack?: boolean;
+  tryDeployCommanderReinforcement?: (index: number) => boolean;
   tryStartMordricAttack?: (knight: FallenKnightEntity | DreadHorsemanEntity) => boolean;
 }
 
@@ -101,13 +102,16 @@ export class FallenKnightEntity extends Phaser.Physics.Arcade.Sprite {
   constructor(
     scene: Phaser.Scene, x: number, y: number,
     public readonly mordricRole?: MordricFootRole,
-    private readonly flankSide: -1 | 1 = 1
+    private readonly flankSide: -1 | 1 = 1,
+    courtEscort = false
   ) {
     super(scene, x, y, mordricRole ? MORDRIC_FOOT_SPRITES[mordricRole] : SPRITE_FALLEN_KNIGHT);
-    this.guardsCommander = mordricRole === 'guard';
+    this.guardsCommander = mordricRole === 'guard' || courtEscort;
     this.animationPrefix = this.texture.key.replace(/_sheet$/, '');
     this.tactics = mordricRole ? BALANCE_CONFIG.enemies.mordric_knights[mordricRole] : undefined;
-    this.maxHp = this.tactics?.maxHp ?? BALANCE_CONFIG.enemies.fallen_knight.maxHp;
+    this.maxHp = this.guardsCommander
+      ? BALANCE_CONFIG.enemies.mordric_knights.guard.maxHp
+      : this.tactics?.maxHp ?? BALANCE_CONFIG.enemies.fallen_knight.maxHp;
     this.hp = this.maxHp;
     this.spawnX = x;
     this.spawnY = y;
@@ -479,11 +483,14 @@ export class DreadHorsemanEntity extends Phaser.Physics.Arcade.Sprite {
 
   constructor(
     scene: Phaser.Scene, x: number, private readonly postY: number, patrolRange = 200,
-    public readonly isMordricRider = false, private readonly laneSide: -1 | 1 = 1
+    public readonly isMordricRider = false, private readonly laneSide: -1 | 1 = 1,
+    courtEscort = false
   ) {
     super(scene, x, postY, SPRITE_DREAD_HORSEMAN);
     this.tactics = isMordricRider ? BALANCE_CONFIG.enemies.mordric_knights.mounted : undefined;
-    this.maxHp = this.tactics?.maxHp ?? BALANCE_CONFIG.enemies.dread_horseman.maxHp;
+    this.maxHp = courtEscort
+      ? BALANCE_CONFIG.enemies.mordric_knights.guard.maxHp
+      : this.tactics?.maxHp ?? BALANCE_CONFIG.enemies.dread_horseman.maxHp;
     this.hp = this.maxHp;
     this.navTracker = createSteeringTracker(x, postY);
     this.minX = x - patrolRange;
@@ -858,6 +865,7 @@ export class HoodedKnightBoss extends Phaser.Physics.Arcade.Sprite {
   public hasRecognizedCommander: boolean = false;
 
   private assistUsed = false;
+  private nextReinforcement = 0;
   private bracesNextAttack = false;
   private braceActive = false;
   private slashPlayed = false;
@@ -1074,8 +1082,12 @@ export class HoodedKnightBoss extends Phaser.Physics.Arcade.Sprite {
     }
 
     if (this.bossState !== 'powerup' && this.bossState !== 'attack') this.setFlipX(ctx.playerX < this.x);
-    if (!this.assistUsed && this.currentHp <= BALANCE_CONFIG.enemies.hooded_knight.vaelenAssistHp && distToPlayer <= 320) {
-      if (this.callVaelen(ctx.playerX, ctx.playerY)) return;
+    if (this.currentHp <= this.pendingPhaseHp) {
+      if (!this.assistUsed && distToPlayer <= 320) {
+        if (this.callVaelen(ctx.playerX, ctx.playerY)) return;
+      } else if (this.assistUsed && ctx.tryDeployCommanderReinforcement?.(this.nextReinforcement)) {
+        this.nextReinforcement++;
+      }
     }
 
     switch (this.bossState) {
@@ -1374,11 +1386,16 @@ export class HoodedKnightBoss extends Phaser.Physics.Arcade.Sprite {
     this.assistSprite?.destroy();
     this.assistSprite = undefined;
   }
+  private get pendingPhaseHp(): number {
+    const balance = BALANCE_CONFIG.enemies.hooded_knight;
+    return this.assistUsed ? balance.courtReinforcementHp[this.nextReinforcement] ?? 0 : balance.vaelenAssistHp;
+  }
+
   public takeDamage(amount: number = 1, breaksBrace = false): void {
     if (!this.active || this.isDefeated || this.bossState === 'assist' || !Number.isFinite(amount) || amount <= 0) return;
 
-    const assistHp = BALANCE_CONFIG.enemies.hooded_knight.vaelenAssistHp;
-    const hpFloor = this.assistUsed ? 0 : Math.min(this.currentHp, assistHp);
+    // Tick the encounter at each threshold before another hit can cross it.
+    const hpFloor = Math.min(this.currentHp, this.pendingPhaseHp);
     if (this.currentHp <= hpFloor) return;
     if (this.bossState === 'powerup' && (!this.isBracing || breaksBrace)) {
       this.interruptPowerup();

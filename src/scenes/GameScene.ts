@@ -912,6 +912,10 @@ export class GameScene extends Phaser.Scene {
         ? 'Quay về phía tây theo đường đá để vượt qua trạm gác Hiệp sĩ Trắng.'
         : 'Vượt qua Kỵ Binh và Hiệp sĩ Đỏ ở lối đá phía tây sân.');
     });
+    this.events.on('mordric_court_reinforcement', (species: 'mordric_red_knight' | 'mordric_rider', hp: number) => {
+      const name = species === 'mordric_rider' ? 'Kỵ Binh Hắc Ám' : 'Hiệp sĩ Đỏ';
+      this.uiScene?.showPopupMessage(`Mordric còn ${hp} HP. ${name} tiến vào sân!`);
+    });
     this.events.on('mordric_approach_dialogue', (key: string) => this.dialogueSystem.startDialogue(key));
     this.events.on('fallen_knight_defeated', (data?: { role?: 'white' | 'red' | 'guard' }) => {
       const names = { white: 'Hiệp sĩ Trắng', red: 'Hiệp sĩ Đỏ', guard: 'Hộ vệ Mordric' };
@@ -1155,6 +1159,7 @@ export class GameScene extends Phaser.Scene {
         'behemoth_slam_warning',
         'shadow_behemoth_defeated',
         'mordric_court_blocked',
+        'mordric_court_reinforcement',
         'mordric_approach_dialogue',
         'fallen_knight_defeated',
         'dread_horseman_defeated',

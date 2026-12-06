@@ -130,12 +130,13 @@ export const BALANCE_CONFIG = {
     mordric_knights: {
       white: { maxHp: 95, hpDamage: 19, composureDamage: 9, windupMs: 360, cooldownMs: 1120, recoveryMs: 720, chaseSpeed: 82 },
       red: { maxHp: 100, hpDamage: 22, composureDamage: 11, windupMs: 310, cooldownMs: 940, recoveryMs: 620, chaseSpeed: 90 },
-      guard: { maxHp: 145, hpDamage: 23, composureDamage: 11, windupMs: 330, cooldownMs: 1060, recoveryMs: 695, chaseSpeed: 92 },
+      guard: { maxHp: 300, hpDamage: 23, composureDamage: 11, windupMs: 330, cooldownMs: 1060, recoveryMs: 695, chaseSpeed: 92 },
       mounted: { maxHp: 110, hpDamage: 24, composureDamage: 14, windupMs: 620, chargeMs: 760, chargeSpeed: 198, cooldownMs: 1700, recoveryMs: 940 },
     },
     hooded_knight: {
       maxHp: 1000,
-      vaelenAssistHp: 150,
+      vaelenAssistHp: 500,
+      courtReinforcementHp: [350, 200],
       vaelenOpeningMs: 2800,
       slashHpDamage: 36,
       slashComposureDamage: 22,

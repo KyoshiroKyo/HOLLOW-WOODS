@@ -139,3 +139,9 @@ R3 ghi nhận gait và hướng lúc Arcade hoàn thành bước, rồi chọn c
 - Bản trước phát hoạt ảnh đứng suốt lượt trợ chiến và mở sơ hở ngay khi bắt đầu đối thoại. Sir Vaelen xuất hiện ở cuối trận khi Mordric còn 150 HP, kể cả khi một đòn đủ hạ boss. Vaelen lao vào, gạt kiếm theo frame 11 của sheet runtime (chỉ số từ 0) rồi mở cửa sổ phản công 2,8 giây với sát thương gấp đôi. Vaelen không trực tiếp trừ HP của Mordric. Hai hoạt ảnh Run và Attacks trích từ asset 2D SL Knight v1.0 đã có.
 - Hộ vệ tăng từ 115 lên 145 HP và từ 19 lên 23 sát thương. Hộ vệ áp sát nhanh hơn và luân phiên ra đòn với Mordric. Sau khi bị phá tụ chiêu thường, Mordric báo thế ghì kiếm bằng cung màu vàng. Đòn nhẹ vẫn gây sát thương. Vòng Sáng, trọng kích, kỹ năng vũ khí và phản đòn có thể phá thế ghì kiếm.
 - Lượt thử có kiểm soát xác minh hoạt ảnh trợ chiến, mốc 150 HP, nhân đôi sát thương, dọn Vaelen khi hết lượt và phá thế ghì kiếm bằng [F]. Lượt chơi bằng chuột và phím thắng Mordric từ 1.000 HP, nhận một huy hiệu, hoàn thành bước đánh boss của SQ08, đi được ba lối sân, Save/Continue và quay lại Rừng Sâu.
+
+## Owner R14
+
+- Hai hộ vệ mở trận, Hiệp sĩ Đỏ vào ở 350 HP và Kỵ Binh Hắc Ám vào ở 200 HP đều có 300 HP. Hai viện binh vào từ các điểm đánh dấu riêng trong Tiled, giữ khoảng cách lúc vào sân và luân phiên ra đòn với Mordric. Lính ở các đợt trên đường vào sân giữ chỉ số cũ.
+- Vaelen trợ chiến khi Mordric còn 500 HP. Cú gạt kiếm mở cửa sổ 2,8 giây gây gấp đôi sát thương. Đòn vượt mốc dừng ở 500, 350 hoặc 200 HP cho tới khi lượt tương ứng kích hoạt.
+- Save Schema 3 giữ các hộ vệ đã bị hạ và phần thưởng theo cờ hiện có. Nếu Continue giữa trận, Mordric bắt đầu lại với 1.000 HP, còn hộ vệ từng bị đánh bại không trở lại. Hộ vệ và viện binh giữ điều kiện bị hạ độc lập với boss.
