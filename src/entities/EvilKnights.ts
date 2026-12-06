@@ -25,6 +25,7 @@ import {
   SPRITE_CRIMSON_KNIGHT,
   SPRITE_DREAD_HORSEMAN,
   SPRITE_HOODED_KNIGHT,
+  MORDRIC_REST_FRAME,
   SPRITE_CAMPFIRE_KNIGHT_IDLE,
   SPRITE_VAELEN_ASSIST
 } from '../config/Constants';
@@ -1236,7 +1237,7 @@ export class HoodedKnightBoss extends Phaser.Physics.Arcade.Sprite {
     if (!anims.exists('hooded_knight_farewell_pose')) {
       anims.create({
         key: 'hooded_knight_farewell_pose',
-        frames: anims.generateFrameNumbers(SPRITE_HOODED_KNIGHT, { frames: [45, 28, 29, 30, 31, 32] }),
+        frames: anims.generateFrameNumbers(SPRITE_HOODED_KNIGHT, { frames: [45, 28, 29, 30, 31, MORDRIC_REST_FRAME] }),
         frameRate: 8
       });
     }
@@ -1680,28 +1681,24 @@ export class HoodedKnightBoss extends Phaser.Physics.Arcade.Sprite {
       dropCount: 1
     });
 
-    let didTriggerFadeOut = false;
-    const triggerFadeOut = () => {
-      if (didTriggerFadeOut || !this.active) return;
-      didTriggerFadeOut = true;
-      this.scene.tweens.add({
-        targets: [this, this.footShadowGfx, this.darkAuraGfx, this.assistSprite].filter(Boolean),
-        alpha: 0,
-        delay: 320,
-        duration: 1300,
-        onComplete: () => {
-          this.scene.events.emit('hooded_knight_farewell');
-          this.destroy();
-        }
-      });
+    const finishFarewell = () => {
+      if (!this.active) return;
+      const scene = this.scene;
+      const position = { x: this.x, y: this.y, flipX: this.flipX };
+      const ally = this.assistSprite;
+      this.assistSprite = undefined;
+      if (ally?.active) {
+        scene.tweens.add({ targets: ally, alpha: 0, delay: 320, duration: 1300, onComplete: () => ally.destroy() });
+      }
+      this.destroy();
+      scene.events.emit('hooded_knight_farewell', position);
     };
 
     if (gameScene.dialogueSystem?.activeDialogueKey === defeatDialogue) {
       const events = this.scene.events;
-      const onDialogueEnded = (payload?: { dialogueKey?: string; onCompleteFlag?: string }) => {
+      const onDialogueEnded = (payload?: { dialogueKey?: string }) => {
         if (payload?.dialogueKey !== defeatDialogue && payload?.dialogueKey !== farewellDialogue) return;
-        this.clearDefeatDialogueListeners?.();
-        triggerFadeOut();
+        finishFarewell();
       };
       this.clearDefeatDialogueListeners = () => {
         events.off('dialogue_completed', onDialogueEnded);
@@ -1711,10 +1708,7 @@ export class HoodedKnightBoss extends Phaser.Physics.Arcade.Sprite {
       events.on('dialogue_completed', onDialogueEnded);
       events.on('dialogue_cancelled', onDialogueEnded);
     } else {
-      this.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => {
-        triggerFadeOut();
-      });
-      this.scene.time.delayedCall(1200, triggerFadeOut);
+      this.once(Phaser.Animations.Events.ANIMATION_COMPLETE, finishFarewell);
     }
   }
 

@@ -163,3 +163,8 @@ R3 ghi nhận gait và hướng lúc Arcade hoàn thành bước, rồi chọn c
 - Trong R16, kỵ binh Mordric có thể giương vó trước tường rồi lao khoảng 15 px và vào hồi sức. Khi mục tiêu lệch trục ngang, nó phải chạy chỉnh hàng trước khi lao. Kỵ binh tuần tra cũ cũng dùng đường lao ngang.
 - Kỵ binh quét thân ngựa qua vật cản trước khi bắt đầu đòn. Nó tìm một khoảng trống bên sườn khi đường hiện tại bị chắn. Đòn có thể đi chéo. Vệt cảnh báo hiển thị hướng lao, chỉnh trong 160 ms đầu giương vó rồi giữ hướng. Va chạm và lực đẩy tính theo hướng thực tế. Kỵ binh vào hồi sức khi hết đà hoặc chạm vật cản.
 - Kịch bản cùng vị trí xác minh tìm lại đường sau vật cản, lao chéo, né ngang bằng phím và một cú lao trúng trừ 24 HP ở sân Mordric. Kỵ binh tuần tra Đường Mòn Quanh Co đã lao chéo và trừ đúng 18 HP. Lượt đánh trọn Mordric xác nhận cảnh từ biệt, một huy hiệu, Continue và quay lại Rừng Sâu.
+
+## Owner R18
+
+- Kết thúc cuộc nói chuyện từ biệt sẽ chuyển boss Mordric thành NPC tại vị trí cuối trận. Vaelen rời cảnh sau đó. Continue từ save đã thắng sẽ đặt NPC ở điểm Mordric trong sân Rừng Sâu. Cả hai đường dẫn dùng chung cờ thắng trận và cùng hình dung Mordric đã hạ kiếm.
+- Nhấn E để nghe lời dẫn về ký ức. Save Schema 3 lưu việc đã nghe qua cờ mordric_memory_intro_heard. Nội dung nhiệm vụ chi tiết chờ Owner thiết kế. Lời dẫn chưa mở mục tiêu, phát thưởng hay nâng cấp mốc thức tỉnh.

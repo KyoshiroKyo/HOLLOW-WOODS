@@ -29,6 +29,7 @@ import { PauseModal } from '../ui/PauseModal';
 import { GameOverModal } from '../ui/GameOverModal';
 import { LeaderboardService, SubmitScoreParams } from '../services/LeaderboardService';
 import { NPCEntity } from '../entities/NPCEntity';
+import { MORDRIC_NPC_ID } from '../config/Constants';
 import { VeilSystem } from '../systems/VeilSystem';
 import { EchoSystem } from '../systems/EchoSystem';
 import { TheListener } from '../entities/TheListener';
@@ -938,7 +939,8 @@ export class GameScene extends Phaser.Scene {
         this.uiScene.showPopupMessage('⚡ ĐÃ PHÁ CHIÊU! Kỵ Sĩ Trùm Mũ bị Choáng Váng (Stagger), nhận x2 sát thương!');
       }
     });
-    this.events.on('hooded_knight_farewell', () => {
+    this.events.on('hooded_knight_farewell', (position: { x: number; y: number; flipX: boolean }) => {
+      this.spawnMordricNPC(position);
       this.uiScene?.showPopupMessage('Đã nhận Huy Hiệu Hiệp Sĩ Tha Hóa.');
     });
 
@@ -1974,6 +1976,7 @@ export class GameScene extends Phaser.Scene {
     CampSanctuarySystem.getInstance().registerKnightEntity(campfireKnight);
 
     this.npcs.push(campfireKnight);
+    this.spawnMordricNPC();
 
     // C4-13-17 & C4-132-03: Thiết lập va chạm vật lý giữa BlackKnightPlayer và toàn bộ 5 NPC làng Bellhollow (hộp chân gọn 22x14 px)
     if (this.npcCollider) {
@@ -1987,6 +1990,25 @@ export class GameScene extends Phaser.Scene {
         }
       });
     }
+  }
+
+  private spawnMordricNPC(position?: { x: number; y: number; flipX: boolean }): void {
+    if (!this.playerState.hasFlag('boss_hooded_knight_defeated') ||
+        this.npcs.some(npc => npc.spec.id === MORDRIC_NPC_ID)) return;
+
+    const marker = this.worldBuilder.getTiledEncounterMarkers('deep_forest')?.get('mordric');
+    const place = position && !SafeSpawnResolver.isPositionBlocked(this, position.x, position.y, 3) ? position : marker;
+    if (!place) return;
+    const npc = new NPCEntity(this, {
+      id: MORDRIC_NPC_ID,
+      name: 'Sir Mordric',
+      title: 'Hiệp sĩ của Bellhollow',
+      x: place.x,
+      y: place.y,
+      dialogueKey: 'mordric_memory_intro'
+    });
+    npc.npcSprite.setFlipX(position?.flipX ?? true);
+    this.npcs.push(npc);
   }
 
   /**
@@ -5566,6 +5588,8 @@ export class GameScene extends Phaser.Scene {
               } else {
                 dKey = 'finn_chat';
               }
+            } else if (npc.spec.id === MORDRIC_NPC_ID && this.playerState.hasFlag('mordric_memory_intro_heard')) {
+              dKey = 'mordric_memory_wait';
             } else if (npc.spec.id === 'npc_campfire_knight') {
               CampSanctuarySystem.getInstance().onDialogueStart(this.player.x);
               const hasPurificationKey = this.playerState.getItemCount('quest_purification_key') > 0 || this.playerState.hasFlag('has_purification_key');

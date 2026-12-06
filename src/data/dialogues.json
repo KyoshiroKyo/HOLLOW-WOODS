@@ -896,6 +896,22 @@
       ],
       "onCompleteFlag": "boss_hooded_knight_defeated"
     },
+    "mordric_memory_intro": {
+      "speaker": "Sir Mordric — Hiệp sĩ của Bellhollow",
+      "portrait": "portrait_hooded_knight",
+      "lines": [
+        "Lúc ngài hạ kiếm, ta chợt nhận ra thế đứng ấy. Ta đã từng thấy nó trước khi sương phủ lên Bellhollow.",
+        "Nếu ngài muốn biết mình từng là ai, ta sẽ kể những gì ta còn nhớ. Cho ta một lát để nhớ xem câu chuyện bắt đầu từ đâu."
+      ],
+      "onCompleteFlag": "mordric_memory_intro_heard"
+    },
+    "mordric_memory_wait": {
+      "speaker": "Sir Mordric — Hiệp sĩ của Bellhollow",
+      "portrait": "portrait_hooded_knight",
+      "lines": [
+        "Ta sẽ ở đây. Khi nhớ ra được đầu đuôi, ta sẽ kể cho ngài nghe."
+      ]
+    },
     "campfire_knight_idle_talk": {
       "speaker": "Sir Vaelen — Kỵ Sĩ Trầm Mặc",
       "portrait": "portrait_campfire_knight",

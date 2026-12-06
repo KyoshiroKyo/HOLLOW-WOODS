@@ -1,5 +1,6 @@
 import * as Phaser from 'phaser';
 import { HDTextHelper } from '../utils/HDTextHelper';
+import { MORDRIC_NPC_ID, MORDRIC_REST_FRAME, SPRITE_HOODED_KNIGHT } from '../config/Constants';
 
 import type { NPCSpec } from '../types';
 
@@ -70,6 +71,8 @@ export class NPCEntity extends Phaser.GameObjects.Container {
       this.baseId = 'bram';
     } else if (lowerId.includes('finn') || lowerName.includes('finn') || lowerId.includes('errand')) {
       this.baseId = 'finn';
+    } else if (lowerId === MORDRIC_NPC_ID) {
+      this.baseId = 'mordric';
     } else if (lowerId === 'npc_campfire_knight' || lowerId === 'npc_campfire_knight_legacy') {
       this.baseId = 'campfire_knight';
     } else if (lowerId.includes('garth') || lowerName.includes('garth')) {
@@ -82,6 +85,8 @@ export class NPCEntity extends Phaser.GameObjects.Container {
       this.headOffsetY = 42;
     } else if (this.baseId === 'bram') {
       this.headOffsetY = 56;
+    } else if (this.baseId === 'mordric') {
+      this.headOffsetY = 82;
     } else if (this.baseId === 'campfire_knight') {
       this.headOffsetY = 46;
     } else if (this.baseId === 'edda' || this.baseId === 'neris') {
@@ -94,7 +99,9 @@ export class NPCEntity extends Phaser.GameObjects.Container {
     const shadow = scene.add.graphics();
     shadow.fillStyle(0x000000, 0.28);
     let shadowW = 18, shadowH = 5.5;
-    if (this.baseId === 'bram') {
+    if (this.baseId === 'mordric') {
+      shadowW = 52; shadowH = 14;
+    } else if (this.baseId === 'bram') {
       shadowW = 24; shadowH = 7.5;
     } else if (this.baseId === 'garth' || this.baseId === 'campfire_knight') {
       shadowW = 22; shadowH = 7.0;
@@ -118,6 +125,8 @@ export class NPCEntity extends Phaser.GameObjects.Container {
       initialSheet = scene.textures.exists('blacksmith_sheet') ? 'blacksmith_sheet' : 'potter_walk_sheet';
     } else if (this.baseId === 'finn') {
       initialSheet = 'errand_boy_walk_sheet';
+    } else if (this.baseId === 'mordric') {
+      initialSheet = SPRITE_HOODED_KNIGHT;
     } else if (this.baseId === 'campfire_knight') {
       // V15-31: Bắt buộc dùng texture riêng biệt từ gói 2D_SL_Knight_v1.0_3, tuyệt đối không fallback về Garth
       if (scene.textures.exists('campfire_knight_pray_sheet')) {
@@ -133,7 +142,7 @@ export class NPCEntity extends Phaser.GameObjects.Container {
       initialSheet = scene.textures.exists('garth_walk_sheet') ? 'garth_walk_sheet' : 'garth_walk';
     }
 
-    this.npcSprite = scene.add.sprite(0, 0, initialSheet);
+    this.npcSprite = scene.add.sprite(0, 0, initialSheet, this.baseId === 'mordric' ? MORDRIC_REST_FRAME : undefined);
     this.npcSprite.setOrigin(0.5, 1.0);
     // BUG-042: Cân chỉnh Visual Scale dựa trên Black Knight reference (scale 1.0):
     // Finn cậu bé thấp hơn (0.85), Bram thợ rèn lực lưỡng to khỏe (1.08), Garth / Vaelen (1.0), Edda / Neris (0.95)
@@ -512,6 +521,10 @@ export class NPCEntity extends Phaser.GameObjects.Container {
   public playDirectionalAnim(state: 'idle' | 'walk', dir: NPCDirection): void {
     this.currentDirection = dir;
 
+    if (this.baseId === 'mordric') {
+      if (dir === 'left' || dir === 'right') this.npcSprite.setFlipX(dir === 'left');
+      return;
+    }
     if (this.baseId === 'campfire_knight') {
       const animKey = this.scene.anims.exists('anim_campfire_knight_pray')
         ? 'anim_campfire_knight_pray'
