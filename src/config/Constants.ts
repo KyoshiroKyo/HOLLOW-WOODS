@@ -199,6 +199,7 @@ export const SPRITE_ERRAND_BOY_WALK_SHEET = 'errand_boy_walk_sheet';
 // Khóa Texture NPC Hiệp Sĩ Canh Lửa (Campfire Knight — V14-P8-14A)
 export const SPRITE_CAMPFIRE_KNIGHT_PRAY = 'campfire_knight_pray_sheet';
 export const SPRITE_CAMPFIRE_KNIGHT_IDLE = 'campfire_knight_idle_sheet';
+export const SPRITE_VAELEN_ASSIST = 'vaelen_assist_sheet';
 export const PORTRAIT_CAMPFIRE_KNIGHT = 'portrait_campfire_knight';
 
 // Khóa Texture Quái Vật & Bóng Ma (Monster & Echo Sprite Keys - PASS T10)

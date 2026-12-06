@@ -69,6 +69,7 @@ import {
   SPRITE_ERRAND_BOY_WALK_SHEET,
   SPRITE_CAMPFIRE_KNIGHT_PRAY,
   SPRITE_CAMPFIRE_KNIGHT_IDLE,
+  SPRITE_VAELEN_ASSIST,
   PORTRAIT_CAMPFIRE_KNIGHT,
   SPRITE_THE_LISTENER,
   SPRITE_THE_ECHO,
@@ -691,6 +692,9 @@ export class PreloadScene extends Phaser.Scene {
       frameWidth: 64,
       frameHeight: 64
     });
+    this.load.spritesheet(SPRITE_VAELEN_ASSIST, 'assets/characters/npcs/vaelen_assist_sheet.png', {
+      frameWidth: 128, frameHeight: 64
+    });
     this.load.image(PORTRAIT_CAMPFIRE_KNIGHT, 'assets/characters/npcs/portrait_campfire_knight.png');
     this.load.image('portrait_campfire_knight.png', 'assets/characters/npcs/portrait_campfire_knight.png');
 
@@ -992,6 +996,20 @@ export class PreloadScene extends Phaser.Scene {
         frames: this.anims.generateFrameNumbers(SPRITE_CAMPFIRE_KNIGHT_IDLE, { start: 0, end: 7 }),
         frameRate: 6,
         repeat: -1
+      });
+    }
+
+    if (this.textures.exists(SPRITE_VAELEN_ASSIST) && !this.anims.exists('anim_vaelen_assist_run')) {
+      this.anims.create({
+        key: 'anim_vaelen_assist_run',
+        frames: this.anims.generateFrameNumbers(SPRITE_VAELEN_ASSIST, { start: 0, end: 7 }),
+        frameRate: 16,
+        repeat: -1
+      });
+      this.anims.create({
+        key: 'anim_vaelen_assist_strike',
+        frames: this.anims.generateFrameNumbers(SPRITE_VAELEN_ASSIST, { start: 8, end: 14 }),
+        frameRate: 14
       });
     }
 

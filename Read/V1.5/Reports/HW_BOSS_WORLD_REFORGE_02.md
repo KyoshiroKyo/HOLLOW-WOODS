@@ -132,3 +132,10 @@ R3 ghi nhận gait và hướng lúc Arcade hoàn thành bước, rồi chọn c
 - Đối chiếu video R11 cho thấy cây che phía nam sân, chân boss, hộ vệ và Vaelen dồn gần cửa. Vùng giao tranh trong Tiled tăng từ 244 × 222 lên 376 × 327 px. Dời Mordric vào sâu hơn, đưa cây và đá lớn về rìa. Kiểm tra chạy qua các lối phía bắc, nam và đông trong runtime. Vaelen vào từ sườn trống để hiện rõ bên cạnh Mordric.
 - Lượt xác minh trước sửa ghi nhận Vòng Sáng bật sẵn làm Mordric tụ chiêu rồi choáng mà không vung kiếm. Nay bật [F] trong lúc tụ chiêu mới ngắt được bằng ánh sáng. Đòn đã báo giữ nguyên hướng và chỉ gây sát thương trong cung đánh thấy trên nền, lực đẩy đi qua Arcade Physics. Giữ mức HP và sát thương của Mordric.
 - Save đã nghe hết lời thoại mở đầu tiếp tục vào trận luôn, kể cả save R11 chỉ có lựa chọn thoại. Lượt thử kiểm tra mở đầu lần đầu, Continue, bẫy, trình tự ba ấn và cửa, đánh trọn Mordric với Vaelen, và đúng một huy hiệu.
+
+## Owner R13
+
+- Lấp 26 ô trống trong lớp lát đá của sân Mordric bằng cùng loại gạch Tiled đang dùng. Mặt nền ngoài sân, điểm xuất hiện và lớp va chạm giữ nguyên.
+- Bản trước phát hoạt ảnh đứng suốt lượt trợ chiến và mở sơ hở ngay khi bắt đầu đối thoại. Sir Vaelen xuất hiện ở cuối trận khi Mordric còn 150 HP, kể cả khi một đòn đủ hạ boss. Vaelen lao vào, gạt kiếm theo frame 11 của sheet runtime (chỉ số từ 0) rồi mở cửa sổ phản công 2,8 giây với sát thương gấp đôi. Vaelen không trực tiếp trừ HP của Mordric. Hai hoạt ảnh Run và Attacks trích từ asset 2D SL Knight v1.0 đã có.
+- Hộ vệ tăng từ 115 lên 145 HP và từ 19 lên 23 sát thương. Hộ vệ áp sát nhanh hơn và luân phiên ra đòn với Mordric. Sau khi bị phá tụ chiêu thường, Mordric báo thế ghì kiếm bằng cung màu vàng. Đòn nhẹ vẫn gây sát thương. Vòng Sáng, trọng kích, kỹ năng vũ khí và phản đòn có thể phá thế ghì kiếm.
+- Lượt thử có kiểm soát xác minh hoạt ảnh trợ chiến, mốc 150 HP, nhân đôi sát thương, dọn Vaelen khi hết lượt và phá thế ghì kiếm bằng [F]. Lượt chơi bằng chuột và phím thắng Mordric từ 1.000 HP, nhận một huy hiệu, hoàn thành bước đánh boss của SQ08, đi được ba lối sân, Save/Continue và quay lại Rừng Sâu.

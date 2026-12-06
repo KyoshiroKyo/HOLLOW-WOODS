@@ -550,7 +550,7 @@ export class GameScene extends Phaser.Scene {
         }
         const hooded = this.wildlifeSystem.getHoodedKnight();
         if (hooded && data.source === hooded && Math.hypot(hooded.x - data.x, hooded.y - data.y) < parryCfg.bossRadius) {
-          hooded.takeDamage(parryCfg.bossCounterDamage);
+          hooded.takeDamage(parryCfg.bossCounterDamage, true);
         }
       }
     });
@@ -923,10 +923,19 @@ export class GameScene extends Phaser.Scene {
         this.uiScene.showPopupMessage('🐎 Kỵ Binh Hắc Ám đã bị đánh bại! Thu được Đá Lửa!');
       }
     });
-    this.events.on('hooded_knight_powerup_start', () => {
-      if (this.uiScene) {
-        this.uiScene.showPopupMessage('⚠️ KỴ SĨ TRÙM MŨ ĐANG TỤ TÀ KHÍ! Áp sát bật Vòng Sáng Hộ Tâm [F] để phá chiêu!');
+    this.events.on('hooded_knight_powerup_start', ({ braced }: { braced: boolean }) => {
+      this.uiScene?.showPopupMessage(braced
+        ? 'Mordric ghì kiếm. Dùng Vòng Sáng [F] hoặc trọng kích để phá thế.'
+        : 'Mordric đang tụ tà khí. Áp sát bật Vòng Sáng Hộ Tâm [F] để phá chiêu!');
+    });
+    this.events.on('hooded_knight_vaelen_impact', ({ x, y }: { x: number; y: number }) => {
+      for (const guard of this.wildlifeSystem.getFallenKnights()) {
+        if (guard.active && !guard.isDefeated && guard.guardsCommander && Math.hypot(x - guard.x, y - guard.y) <= 95) {
+          guard.stagger(850);
+        }
       }
+      this.cameraSystem.shake(160, 0.004);
+      this.uiScene?.showPopupMessage('Vaelen đã gạt kiếm của Mordric. Phản công ngay để gây gấp đôi sát thương!');
     });
     this.events.on('hooded_knight_interrupted', () => {
       this.cameraSystem.shake(180, 0.01);
@@ -1150,6 +1159,7 @@ export class GameScene extends Phaser.Scene {
         'fallen_knight_defeated',
         'dread_horseman_defeated',
         'hooded_knight_powerup_start',
+        'hooded_knight_vaelen_impact',
         'hooded_knight_interrupted',
         'hooded_knight_defeated',
         'world_event_triggered',
@@ -3739,16 +3749,15 @@ export class GameScene extends Phaser.Scene {
       if (hoodedBoss && hoodedBoss.active && !hoodedBoss.isDefeated && hoodedBoss.bossState !== 'death') {
         if (this.attackReachesBoss(hitbox, hoodedBoss)) {
           this.createHitSpark(hitbox.x, hitbox.y);
-          const dmg = scaledDmg;
-          didHitAny = true;
-          hoodedBoss.takeDamage(dmg);
-          if (this.uiScene) {
-            if (hoodedBoss.isVulnerable) {
-              this.uiScene.showPopupMessage(`⚡ ĐÒN PHẢN KÍCH CHOÁNG VÁNG! Sát thương x2 (-${dmg * 2} HP) lên Kỵ Sĩ Trùm Mũ!`);
-            } else if (hoodedBoss.currentHp <= 0) {
-              this.uiScene.showPopupMessage('👑 KỴ SĨ TRÙM MŨ ĐÃ BỊ TIÊU DIỆT! Thu nhận Huy Hiệu Hiệp Sĩ Tha Hóa!');
-            } else {
-              this.uiScene.showPopupMessage(`Đòn ${weaponDef.name} chém vào Kỵ Sĩ Trùm Mũ! (-${dmg} HP)`);
+          const previousHp = hoodedBoss.currentHp;
+          hoodedBoss.takeDamage(scaledDmg, Boolean(hitbox.isHeavy || hitbox.isWeaponArt));
+          const damage = previousHp - hoodedBoss.currentHp;
+          if (damage > 0) {
+            didHitAny = true;
+            if (hoodedBoss.currentHp > 0) {
+              this.uiScene?.showPopupMessage(hoodedBoss.isVulnerable
+                ? `Phản công trúng Mordric! (-${damage} HP)`
+                : `Đòn ${weaponDef.name} trúng Mordric! (-${damage} HP)`);
             }
           }
         }

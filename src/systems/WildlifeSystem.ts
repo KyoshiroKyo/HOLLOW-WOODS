@@ -45,7 +45,8 @@ export class WildlifeSystem {
   private mordricAttackReadyAt = 0;
 
   private readonly tryStartMordricAttack: NonNullable<KnightContext['tryStartMordricAttack']> = knight => {
-    if (this.mordricAttackOwner || this.scene.time.now < this.mordricAttackReadyAt) return false;
+    if (this.mordricAttackOwner || this.hoodedKnight?.blocksEscortAttacks ||
+        this.scene.time.now < this.mordricAttackReadyAt) return false;
     this.mordricAttackOwner = knight;
     return true;
   };
@@ -738,6 +739,11 @@ export class WildlifeSystem {
 
     this.updateMordricApproach(knightCtx);
 
+    // Chỉ một hiệp sĩ trong đội được tung đòn tại một thời điểm.
+    knightCtx.canStartCommanderAttack = !this.mordricAttackOwner;
+    if (this.hoodedKnight?.active) this.hoodedKnight.updateAI(time, delta, knightCtx);
+    if (this.hoodedKnight && !this.hoodedKnight.active) this.hoodedKnight = null;
+
     // Cập nhật AI Hiệp Sĩ Sa Ngã
     for (let f = this.fallenKnights.length - 1; f >= 0; f--) {
       const fk = this.fallenKnights[f];
@@ -758,16 +764,6 @@ export class WildlifeSystem {
       }
       this.keepInHabitat(dh);
       dh.updateAI(time, delta, knightCtx);
-    }
-
-    // Cập nhật AI Chỉ Huy Hiệp Sĩ Trùm Mũ & Đội hình Hộ Vệ Tháp Tùng
-    if (this.hoodedKnight && !this.hoodedKnight.active) {
-      this.hoodedKnight = null;
-    } else if (this.hoodedKnight && this.hoodedKnight.active) {
-      this.hoodedKnight.updateAI(time, delta, knightCtx);
-      if (!this.hoodedKnight.active) {
-        this.hoodedKnight = null;
-      }
     }
 
     // --- V1.4 - Bước 9: Sinh vật Phục Kích (Mist Bat, Wandering Shade) & Goblin Scout ---
