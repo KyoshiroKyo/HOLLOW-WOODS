@@ -2460,7 +2460,7 @@
       "bounds": {
         "x": 1600,
         "y": -640,
-        "width": 1280,
+        "width": 1600,
         "height": 640
       },
       "defaultSpawn": {
@@ -2489,7 +2489,7 @@
           "id": "df_bound_top_right",
           "x": 2270,
           "y": -640,
-          "width": 610,
+          "width": 930,
           "height": 30,
           "type": "boundary",
           "isSolid": true
@@ -2504,20 +2504,29 @@
           "isSolid": true
         },
         {
-          "id": "df_bound_right_top",
-          "x": 2850,
-          "y": -640,
-          "width": 30,
-          "height": 330,
-          "type": "boundary",
-          "isSolid": true
-        },
-        {
           "id": "df_bound_right_bottom",
           "x": 2850,
           "y": -210,
           "width": 30,
           "height": 210,
+          "type": "boundary",
+          "isSolid": true
+        },
+        {
+          "id": "df_east_ridge",
+          "x": 3170,
+          "y": -640,
+          "width": 30,
+          "height": 640,
+          "type": "boundary",
+          "isSolid": true
+        },
+        {
+          "id": "df_south_ridge",
+          "x": 2880,
+          "y": -225,
+          "width": 320,
+          "height": 28,
           "type": "boundary",
           "isSolid": true
         }

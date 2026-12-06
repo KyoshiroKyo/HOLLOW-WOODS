@@ -119,3 +119,10 @@ R3 ghi nhận gait và hướng lúc Arcade hoàn thành bước, rồi chọn c
 - Tái hiện tại Đường Mòn Quanh Co. Trên baseline R9.1, va chạm ban ngày chạy trước kiểm tra tầm nhìn và trừ 8 Sinh Lực ở lần gặp đầu. Hai đường phát hiện nay dùng chung thứ tự gặp theo ngày trong Save Schema 3.
 - Lần đầu chỉ trừ 30% Tinh Thần tối đa rồi ẩn trong sương. Sau khi người chơi rời vị trí và Kẻ Lắng Nghe xuất hiện lại, lần gặp thứ hai báo trước 190 ms rồi lao một lần theo hướng đã khóa. Nếu trúng thì trừ 15% Sinh Lực tối đa. Trúng hoặc né được đều kết thúc bằng tan vào sương và tắt va chạm đến khi trời tối.
 - Lượt thử xác nhận va chạm trực tiếp ở lần đầu, hai lần Continue, cú lao trúng, lăn né không mất HP, mở lại săn đêm và lần hù đầu của ngày mới. Kiểm tra tỷ lệ trên 140 Tinh Thần tối đa và 160 Sinh Lực tối đa. Giữ tuyến truy đuổi theo kịch bản Hồi 5 và Save Schema 3.
+
+## Owner R11
+
+- Tăng chiều rộng Rừng Sâu từ 1.280 lên 1.600 px, thêm nhánh đường tới sân Mordric. Trạm Hiệp sĩ Trắng và lối viện binh có vùng kích hoạt và điểm xuất hiện riêng trong lớp Tiled Mordric Encounter. Các điểm đã hạ tiếp tục dùng khóa Save Schema 3 từ các bản trước.
+- Vaelen dẫn đường tới phế tích. Lời thoại trạm gác, viện binh, Bia Lời Thề và Mordric nối dấu trên bao kiếm, ván cờ dang dở và lời thề Bellhollow với lượt trợ chiến và việc trao huy hiệu. SQ08 cập nhật bước đến sân và thắng boss, dành bước cuối cho Vaelen.
+- Hai phiến áp lực và lỗi chạm ấn sai đều báo vòng nguy hiểm trước khi kích hoạt. Ba ấn phải được đánh thức theo Bia Lời Thề sau khi vượt qua viện binh. Cửa mở qua Continue. Save đã tới Mordric được tiếp tục ở sân mới.
+- Kiểm tra runtime bằng phím thật cho kích hoạt bước đầu, đọc bia, nhập sai/đúng, né bẫy, đi qua cửa và Continue. Dùng fixture hạ lính ở mốc đối chiếu sinh đợt. Lượt hồi quy riêng đánh Mordric từ 1.000 xuống 0 HP bằng điều khiển, xác nhận Vaelen trợ chiến một lần, kết thoại và một huy hiệu.

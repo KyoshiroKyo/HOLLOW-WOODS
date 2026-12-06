@@ -177,7 +177,7 @@ export const TORN_PAGES_REGISTRY: Record<string, TornPageEntry> = {
     author: 'Lực Lượng Phòng Vệ Bellhollow',
     ancientRune: '⚠️',
     pages: [
-      'Bản cáo thị đóng ghim sắt viền sáp đỏ trên gốc cây cổ thụ:\n\n"CẢNH BÁO TỐI NGUY HIỂM — LÃNH ĐỊA RỪNG SÂU (DEEP FOREST)\n\nNơi Kẻ Lắng Nghe (The Listener) ẩn nấp săn mồi.\n\n1. Luôn giữ ngọn đèn lồng bốc cháy sáng rực.\n2. Tuyệt đối hạn chế chạy thục mạng gây tiếng động lớn.\n3. Khi nghe tiếng rít gió hoặc tiếng cào đất, hãy lập tức nấp vào Thân Cây Rỗng gần nhất!"'
+      'Bản cáo thị đóng ghim sắt viền sáp đỏ trên gốc cây cổ thụ:\n\n"CẢNH BÁO TỐI NGUY HIỂM — LÃNH ĐỊA RỪNG SÂU (DEEP FOREST)\n\nNơi Kẻ Lắng Nghe (The Listener) ẩn nấp săn mồi.\n\n1. Luôn giữ ngọn đèn lồng bốc cháy sáng rực.\n2. Tuyệt đối hạn chế chạy thục mạng gây tiếng động lớn.\n3. Khi nghe tiếng rít gió hoặc tiếng cào đất, hãy lập tức nấp vào Thân Cây Rỗng gần nhất!\n\nĐường phía đông rẽ hai ngả. Lối đất dẫn về phía đầm lầy. Nhánh đi chếch lên qua những cột đá dẫn tới trạm gác và phế tích của Mordric."'
     ],
     composureBonus: 10
   },

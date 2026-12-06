@@ -94,7 +94,8 @@ export class TiledWorldMap {
     public readonly scenery: readonly TiledProp[],
     private readonly groundDetails: readonly TiledProp[],
     public readonly collisions: readonly TiledRectangle[],
-    private readonly tileSize: number
+    private readonly tileSize: number,
+    public readonly encounterMarkers: ReadonlyMap<string, Bounds>
   ) {}
 
   static read(scene: Phaser.Scene, id: ZoneId, bounds: Bounds): TiledWorldMap | undefined {
@@ -179,7 +180,23 @@ export class TiledWorldMap {
           });
         }
       }
-      return new TiledWorldMap(id, bounds, tilesets, layers, scenery, groundDetails, collisions, map.tilewidth);
+      const encounterMarkers = new Map<string, Bounds>();
+      const encounterLayer = map.layers.find(layer => layer.name === 'Mordric Encounter');
+      for (const marker of encounterLayer?.objects ?? []) {
+        if (!marker.name || encounterMarkers.has(marker.name) ||
+            ![marker.x, marker.y, marker.width, marker.height].every(Number.isFinite) ||
+            marker.x < 0 || marker.y < 0 || marker.width < 0 || marker.height < 0 ||
+            marker.x + marker.width > bounds.width || marker.y + marker.height > bounds.height) {
+          throw new Error(`Invalid encounter marker ${marker.name}`);
+        }
+        encounterMarkers.set(marker.name, {
+          x: bounds.x + (encounterLayer?.offsetx ?? 0) + marker.x,
+          y: bounds.y + (encounterLayer?.offsety ?? 0) + marker.y,
+          width: marker.width,
+          height: marker.height
+        });
+      }
+      return new TiledWorldMap(id, bounds, tilesets, layers, scenery, groundDetails, collisions, map.tilewidth, encounterMarkers);
     } catch (error) {
       console.warn(`[World Reforge] Using legacy map for ${id}.`, error);
       return undefined;

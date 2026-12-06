@@ -39,8 +39,8 @@ export class WildlifeSystem {
   private fallenKnights: FallenKnightEntity[] = [];
   private dreadHorsemen: DreadHorsemanEntity[] = [];
   private spawnedKnightHabitatsThisVisit = false;
-  private hasShownMordricApproachHint = false;
-  private spawnedMordricReinforcements = false;
+  private hasShownMordricCourtHint = false;
+  private readonly spawnedMordricStages = new Set<string>();
   private mordricAttackOwner: FallenKnightEntity | DreadHorsemanEntity | null = null;
   private mordricAttackReadyAt = 0;
 
@@ -111,16 +111,17 @@ export class WildlifeSystem {
     deep_forest: [{ x: 2040, y: -200 }]
   };
 
+  // Original habitat coordinates remain the save identity when a Tiled marker moves.
   private static readonly MORDRIC_SENTRIES = [
-    { x: 2176, y: -182 },
-    { x: 2192, y: -252 }
-  ];
+    { marker: 'white_1', species: 'loreon_sentry', x: 2176, y: -182, side: -1 },
+    { marker: 'white_2', species: 'loreon_sentry', x: 2192, y: -252, side: 1 }
+  ] as const;
 
   private static readonly MORDRIC_REINFORCEMENTS = [
-    { species: 'mordric_rider', x: 2265, y: -150, side: -1 },
-    { species: 'mordric_rider', x: 2425, y: -221, side: 1 },
-    { species: 'mordric_red_knight', x: 2254, y: -249, side: -1 },
-    { species: 'mordric_red_knight', x: 2394, y: -178, side: 1 }
+    { marker: 'rider_1', species: 'mordric_rider', x: 2265, y: -150, side: -1 },
+    { marker: 'rider_2', species: 'mordric_rider', x: 2425, y: -221, side: 1 },
+    { marker: 'red_1', species: 'mordric_red_knight', x: 2254, y: -249, side: -1 },
+    { marker: 'red_2', species: 'mordric_red_knight', x: 2394, y: -178, side: 1 }
   ] as const;
 
   private static readonly DREAD_HORSEMAN_HABITATS: Record<string, Array<{ x: number; y: number; patrolRange: number }>> = {
@@ -128,10 +129,9 @@ export class WildlifeSystem {
     outer_woods: [{ x: 1440, y: 950, patrolRange: 130 }]
   };
 
-  private static readonly MORDRIC_ARENA = { x: 2340, y: -190 };
   private static readonly MORDRIC_ESCORTS = [
-    { x: 2230, y: -175, side: -1 },
-    { x: 2450, y: -175, side: 1 }
+    { marker: 'escort_1', species: 'mordric_guard', x: 2230, y: -175, side: -1 },
+    { marker: 'escort_2', species: 'mordric_guard', x: 2450, y: -175, side: 1 }
   ] as const;
 
   // Danh mục tọa độ sinh cảnh chuẩn cho từng phân khu
@@ -364,56 +364,86 @@ export class WildlifeSystem {
         state.hasFlag(this.habitatDefeatFlag('deep_forest', 'mordric_guard', spot)));
   }
 
+  private isMordricKnightDefeated(spot: { species: string; x: number; y: number }): boolean {
+    return PlayerState.getInstance().hasFlag(this.habitatDefeatFlag('deep_forest', spot.species, spot));
+  }
+
+  public hasClearedMordricApproach(): boolean {
+    return this.hasReachedMordric(PlayerState.getInstance()) ||
+      [...WildlifeSystem.MORDRIC_SENTRIES, ...WildlifeSystem.MORDRIC_REINFORCEMENTS].every(spot => this.isMordricKnightDefeated(spot));
+  }
+
   private updateMordricApproach(ctx: KnightContext): void {
-    if (this.currentZoneId !== 'deep_forest' || ctx.isPlayerInSafeZone || this.hoodedKnight) return;
+    if (this.currentZoneId !== 'deep_forest' || ctx.isPlayerInSafeZone || ctx.isPlayerHiding || this.hoodedKnight) return;
     const state = PlayerState.getInstance();
     if (state.hasFlag('boss_hooded_knight_defeated')) return;
 
-    const bossSpot = WildlifeSystem.MORDRIC_ARENA;
-    const alreadyReachedBoss = this.hasReachedMordric(state);
-    const isDown = (species: string, spot: { x: number; y: number }) =>
-      state.hasFlag(this.habitatDefeatFlag('deep_forest', species, spot));
-    if (!alreadyReachedBoss && !WildlifeSystem.MORDRIC_SENTRIES.every(spot => isDown('loreon_sentry', spot))) {
-      if (!this.hasShownMordricApproachHint && Math.hypot(ctx.playerX - bossSpot.x, ctx.playerY - bossSpot.y) < 310) {
-        this.hasShownMordricApproachHint = true;
-        this.scene.events.emit('mordric_approach_blocked');
-      }
-      return;
-    }
-
-    if (!alreadyReachedBoss && !WildlifeSystem.MORDRIC_REINFORCEMENTS.every(spot => isDown(spot.species, spot))) {
-      if (!this.spawnedMordricReinforcements) {
-        this.spawnedMordricReinforcements = true;
-        this.mordricAttackReadyAt = this.scene.time.now + 800;
-        for (const spot of WildlifeSystem.MORDRIC_REINFORCEMENTS) {
-          if (spot.species === 'mordric_rider') {
-            const rider = this.spawnHabitatEnemy(spot.species, spot,
-              () => new DreadHorsemanEntity(this.scene, spot.x, spot.y, 185, true, spot.side));
-            if (!rider) continue;
-            this.bindMordricKnight(rider, spot);
-            this.dreadHorsemen.push(rider);
-          } else {
-            const knight = this.spawnHabitatEnemy(spot.species, spot,
-              () => new FallenKnightEntity(this.scene, spot.x, spot.y, 'red', spot.side));
-            if (!knight) continue;
-            this.bindMordricKnight(knight, spot);
-            this.fallenKnights.push(knight);
-          }
+    const markers = this.worldBuilder?.getTiledEncounterMarkers('deep_forest');
+    if (!markers) return;
+    const inside = (name: string) => {
+      const area = markers.get(name);
+      return Boolean(area && ctx.playerX >= area.x && ctx.playerX < area.x + area.width &&
+        ctx.playerY >= area.y && ctx.playerY < area.y + area.height);
+    };
+    const spawn = (spots: readonly { species: string; marker: string; x: number; y: number; side: -1 | 1 }[]) => {
+      for (const spot of spots) {
+        const home = markers.get(spot.marker);
+        if (!home) continue;
+        if (spot.species === 'mordric_rider') {
+          const rider = this.spawnHabitatEnemy(spot.species, spot,
+            () => new DreadHorsemanEntity(this.scene, home.x, home.y, 165, true, spot.side));
+          if (!rider) continue;
+          this.bindMordricKnight(rider, home);
+          this.dreadHorsemen.push(rider);
+        } else {
+          const role = spot.species === 'loreon_sentry' ? 'white' : spot.species === 'mordric_red_knight' ? 'red' : 'guard';
+          const knight = this.spawnHabitatEnemy(spot.species, spot,
+            () => new FallenKnightEntity(this.scene, home.x, home.y, role, spot.side));
+          if (!knight) continue;
+          this.bindMordricKnight(knight, home);
+          this.fallenKnights.push(knight);
         }
-        this.scene.events.emit('mordric_reinforcements_arrive');
       }
-      return;
+    };
+
+    const reachedBoss = this.hasReachedMordric(state);
+    if (reachedBoss && !state.hasFlag('mordric_arena_open')) {
+      state.setFlag('mordric_arena_open');
+      this.worldBuilder?.syncMordricOathGate();
     }
+    if (!reachedBoss) {
+      const stages = [
+        { area: 'white_watch', flag: 'mordric_watch_started', dialogue: 'mordric_watch_warning', units: WildlifeSystem.MORDRIC_SENTRIES },
+        { area: 'reinforcement_pass', flag: 'mordric_pass_started', dialogue: 'mordric_pass_warning', units: WildlifeSystem.MORDRIC_REINFORCEMENTS }
+      ];
+      for (const stage of stages) {
+        if (stage.units.every(spot => this.isMordricKnightDefeated(spot))) continue;
+        if (this.spawnedMordricStages.has(stage.area)) return;
+        if (!inside(stage.area) && !state.hasFlag(stage.flag)) {
+          if (inside('mordric_court') && !this.hasShownMordricCourtHint) {
+            this.hasShownMordricCourtHint = true;
+            this.scene.events.emit('mordric_court_blocked', stage.area);
+          }
+          return;
+        }
+        const firstArrival = !state.hasFlag(stage.flag);
+        state.setFlag(stage.flag);
+        this.spawnedMordricStages.add(stage.area);
+        this.mordricAttackReadyAt = this.scene.time.now + 800;
+        spawn(stage.units);
+        if (firstArrival) this.scene.events.emit('mordric_approach_dialogue', stage.dialogue);
+        return;
+      }
+    }
+    const bossSpot = markers.get('mordric');
+    if (!bossSpot || !inside('mordric_court')) return;
+    if (!this.hasReachedMordric(state) && !state.hasFlag('mordric_oath_gate_open')) return;
 
     state.setFlag('mordric_arena_open');
+    this.worldBuilder?.syncMordricOathGate();
     this.hoodedKnight = new HoodedKnightBoss(this.scene, bossSpot.x, bossSpot.y);
-    for (const spot of WildlifeSystem.MORDRIC_ESCORTS) {
-      const guard = this.spawnHabitatEnemy('mordric_guard', spot,
-        () => new FallenKnightEntity(this.scene, spot.x, spot.y, 'guard', spot.side));
-      if (!guard) continue;
-      this.bindMordricKnight(guard, spot);
-      this.fallenKnights.push(guard);
-    }
+    this.bindMordricKnight(this.hoodedKnight, bossSpot);
+    spawn(WildlifeSystem.MORDRIC_ESCORTS);
   }
 
   private clearNocturnalWildlife(): void {
@@ -704,17 +734,7 @@ export class WildlifeSystem {
         this.homes.set(horseman, spot);
         this.dreadHorsemen.push(horseman);
       }
-      const playerState = PlayerState.getInstance();
-      if (this.currentZoneId === 'deep_forest' && !playerState.hasFlag('boss_hooded_knight_defeated') && !this.hasReachedMordric(playerState)) {
-        for (const [index, spot] of WildlifeSystem.MORDRIC_SENTRIES.entries()) {
-          const sentry = this.spawnHabitatEnemy('loreon_sentry', spot,
-            () => new FallenKnightEntity(this.scene, spot.x, spot.y, 'white', index === 0 ? -1 : 1));
-          if (!sentry) continue;
-          this.bindMordricKnight(sentry, spot);
-          this.fallenKnights.push(sentry);
-        }
-      }
-    }
+     }
 
     this.updateMordricApproach(knightCtx);
 
@@ -963,8 +983,8 @@ export class WildlifeSystem {
   public clearEntities(keepMireEncounter = false): void {
     this.currentZoneId = '';
     this.spawnedKnightHabitatsThisVisit = false;
-    this.hasShownMordricApproachHint = false;
-    this.spawnedMordricReinforcements = false;
+    this.hasShownMordricCourtHint = false;
+    this.spawnedMordricStages.clear();
     this.mordricAttackOwner = null;
     this.mordricAttackReadyAt = 0;
     for (const ent of this.entities) {

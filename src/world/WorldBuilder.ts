@@ -232,6 +232,7 @@ export class WorldBuilder {
     }
 
     this.composeNestedGround('deep_forest', 'sub_whispering_clearing', 46);
+    this.buildMordricOathGate();
     this.composeNestedGround('silent_mire', 'ancient_rune_puzzle', 0);
     for (const zone of this.zones.values()) {
       this.setupZoneColliders(zone);
@@ -329,6 +330,50 @@ export class WorldBuilder {
   /**
    * Dựng bề mặt đất, thảm cỏ, đường mòn và cảnh quan chi tiết cho từng phân khu bằng TileSprite.
    */
+  private mordricOathGate?: { body: Phaser.Physics.Arcade.Body | Phaser.Physics.Arcade.StaticBody; glow: Phaser.GameObjects.Graphics };
+
+  private buildMordricOathGate(): void {
+    const markers = this.getTiledEncounterMarkers('deep_forest');
+    const gate = markers?.get('oath_gate');
+    if (!gate) return;
+    const collider = this.createStaticBoxCollider(gate.x, gate.y, gate.width, gate.height, 'mordric_oath_gate');
+    if (!collider.body) return;
+
+    const glow = this.scene.add.graphics().setDepth(gate.y + gate.height);
+    glow.fillStyle(0x365b48, 0.47).fillRoundedRect(gate.x, gate.y - 24, gate.width, gate.height + 24, 8);
+    glow.lineStyle(2, 0x9ed9b0, 0.76).strokeRoundedRect(gate.x + 2, gate.y - 22, gate.width - 4, gate.height + 20, 7);
+    for (let y = gate.y - 6; y < gate.y + gate.height; y += 22) {
+      glow.lineBetween(gate.x + 5, y, gate.x + gate.width - 4, y + 9);
+    }
+    this.mordricOathGate = { body: collider.body, glow };
+
+    for (const [name, title] of [['oath_clue', 'Bia Lời Thề'], ['oath_root', 'Ấn Rễ'], ['oath_flame', 'Ấn Lửa'], ['oath_bell', 'Ấn Chuông']]) {
+      const point = markers?.get(name);
+      if (!point) continue;
+      this.interactables.push({
+        id: name, name: title, type: 'clue', actionId: name, promptText: `[E] ${title}`,
+        x: point.x, y: point.y, width: 26, height: 26
+      });
+    }
+    this.syncMordricOathGate();
+  }
+
+  public syncMordricOathGate(): void {
+    const gate = this.mordricOathGate;
+    if (!gate) return;
+    const state = PlayerState.getInstance();
+    const open = state.hasFlag('mordric_oath_gate_open') || state.hasFlag('mordric_arena_open') ||
+      state.hasFlag('boss_hooded_knight_defeated') || state.hasFlag('choice_hooded_knight_resolve') ||
+      state.hasFlag('choice_hooded_knight_plea');
+    gate.body.enable = !open;
+    gate.body.checkCollision.none = open;
+    gate.glow.setVisible(!open);
+  }
+
+  public getTiledEncounterMarkers(zone: ZoneId): ReadonlyMap<string, ZoneData['bounds']> | undefined {
+    return this.tiledMaps.get(zone)?.encounterMarkers;
+  }
+
   private getTerrainBounds(zone: ZoneData): ZoneData['bounds'] {
     // The village keeps its gameplay bounds. At the south seam the farm and woods
     // own the ground from their shared northern edge.
@@ -6687,7 +6732,9 @@ export class WorldBuilder {
     this.createStaticBoxCollider(bounds.x + 40, -610, 2190 - (bounds.x + 40), 36, 'Rặng Cây Viền Bắc Tây Deep Forest');
     this.createStaticBoxCollider(2290, -610, bounds.x + bounds.width - 40 - 2290, 36, 'Rặng Cây Viền Bắc Đông Deep Forest');
     this.createStaticBoxCollider(1620, -600, 35, 560, 'Rặng Cây Viền Tây Deep Forest');
-    this.createStaticBoxCollider(2845, -600, 35, 270, 'Rặng Cây Viền Đông Bắc Deep Forest');
+    if (!this.tiledMaps.has('deep_forest')) {
+      this.createStaticBoxCollider(2845, -600, 35, 270, 'Rặng Cây Viền Đông Bắc Deep Forest');
+    }
     this.createStaticBoxCollider(2845, -190, 35, 150, 'Rặng Cây Viền Đông Nam Deep Forest');
 
     // 8. C4-14-B03: Khóa kín 4 góc chu vi Rừng Sâu (Perimeter Corner Fortifications)

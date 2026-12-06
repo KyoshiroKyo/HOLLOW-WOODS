@@ -188,6 +188,9 @@ export class GameScene extends Phaser.Scene {
   private act0TutorialDone: boolean = false;
   private act0EchoGfx?: Phaser.GameObjects.Graphics;
   private isAct5ChaseActive: boolean = false;
+  private mordricOathProgress = 0;
+  private mordricTrapPlate?: string;
+  private mordricTrapReadyAt = 0;
   private pendingNarrativePilot: boolean = false;
   public isCinematicPilotActive: boolean = false;
 
@@ -282,6 +285,9 @@ export class GameScene extends Phaser.Scene {
     // C4-13-11: Tái lập trình toàn diện các biến trạng thái vòng đời GameScene để chống rò rỉ khi Restart / Reload
     this.isGameOverPending = false;
     this.isAct5ChaseActive = false;
+    this.mordricOathProgress = 0;
+    this.mordricTrapPlate = undefined;
+    this.mordricTrapReadyAt = 0;
     this.isTransitioning = false;
     this.transitionCooldown = 0;
     this.lastTransitionId = null;
@@ -576,6 +582,7 @@ export class GameScene extends Phaser.Scene {
     this.spawnNPCs();
 
     // 8. Khởi tạo các hệ thống G2 & G4 (Đối thoại, Túi đồ, Chế tạo, Nhật ký, Tạm dừng, Ending)
+    this.playerState.syncMordricQuestProgress();
     this.dialogueSystem = new DialogueSystem(this);
     this.dialogueSystem.onDialogueStart = () => {
       for (const npc of this.npcs) {
@@ -896,12 +903,12 @@ export class GameScene extends Phaser.Scene {
     });
 
     // V1.4 - P8-10: Lắng nghe các sự kiện Nhóm Hiệp Sĩ Tà Ác (Evil Knights Faction)
-    this.events.on('mordric_approach_blocked', () => {
-      this.uiScene?.showPopupMessage('Hạ hai Hiệp sĩ Trắng để tiến vào khu vực của Mordric.');
+    this.events.on('mordric_court_blocked', (stage: string) => {
+      this.uiScene?.showPopupMessage(stage === 'white_watch'
+        ? 'Quay về phía tây theo đường đá để vượt qua trạm gác Hiệp sĩ Trắng.'
+        : 'Vượt qua Kỵ Binh và Hiệp sĩ Đỏ ở lối đá phía tây sân.');
     });
-    this.events.on('mordric_reinforcements_arrive', () => {
-      this.uiScene?.showPopupMessage('Viện binh của Mordric đã tới! Hạ các Kỵ Binh và Hiệp sĩ Đỏ để mở đường.');
-    });
+    this.events.on('mordric_approach_dialogue', (key: string) => this.dialogueSystem.startDialogue(key));
     this.events.on('fallen_knight_defeated', (data?: { role?: 'white' | 'red' | 'guard' }) => {
       const names = { white: 'Hiệp sĩ Trắng', red: 'Hiệp sĩ Đỏ', guard: 'Hộ vệ Mordric' };
       const name = data?.role ? names[data.role] : 'Hiệp sĩ Sa Ngã';
@@ -1134,8 +1141,8 @@ export class GameScene extends Phaser.Scene {
         'shadow_eyes_vanished',
         'behemoth_slam_warning',
         'shadow_behemoth_defeated',
-        'mordric_approach_blocked',
-        'mordric_reinforcements_arrive',
+        'mordric_court_blocked',
+        'mordric_approach_dialogue',
         'fallen_knight_defeated',
         'dread_horseman_defeated',
         'hooded_knight_powerup_start',
@@ -2837,6 +2844,8 @@ export class GameScene extends Phaser.Scene {
       (this.listenerMonster.body as Phaser.Physics.Arcade.Body).setVelocity(0, 0);
     }
 
+    this.updateMordricPressurePlates();
+
     // V1.4: Cập nhật hệ sinh thái sinh vật hoang dã (Quạ Rừng & Bướm Đêm Hổ Phách)
     if (!isUIBusy && this.wildlifeSystem && !DeveloperModeManager.getInstance().isFreezeAI) {
       const isLanternLit = Boolean(this.player.stats.isLanternOn && this.player.stats.lanternOil > 0);
@@ -3150,7 +3159,7 @@ export class GameScene extends Phaser.Scene {
         minX = 1600; maxX = 2879; minY = 0; maxY = 620;
         break;
       case 'deep_forest':
-        minX = 1610; maxX = 2879; minY = -640; maxY = -1;
+        minX = bounds.x + 10; maxY = bounds.y + bounds.height - 1;
         break;
       case 'silent_mire':
         minX = 2880; maxX = 3999; minY = 140; maxY = 733;
@@ -6140,7 +6149,82 @@ export class GameScene extends Phaser.Scene {
     this.lastEKeyPressTime = Date.now();
   }
 
+  private updateMordricPressurePlates(): void {
+    const markers = this.currentZoneId === 'deep_forest' ? this.worldBuilder.getTiledEncounterMarkers('deep_forest') : undefined;
+    if (!markers) {
+      this.mordricTrapPlate = undefined;
+      return;
+    }
+    if (this.isGameplayInputLocked()) return;
+    const plate = ['pressure_watch', 'pressure_pass'].find(name => {
+      const area = markers.get(name);
+      return area && this.player.x >= area.x && this.player.x <= area.x + area.width &&
+        this.player.y >= area.y && this.player.y <= area.y + area.height;
+    });
+    if (plate && plate !== this.mordricTrapPlate) {
+      const area = markers.get(plate)!;
+      this.armMordricTrap(area.x + area.width / 2, area.y + area.height / 2, Math.max(area.width, area.height) / 2 + 8);
+    }
+    this.mordricTrapPlate = plate;
+  }
+
+  private armMordricTrap(x: number, y: number, radius: number): void {
+    if (!this.canTakeEncounterDamage() || this.time.now < this.mordricTrapReadyAt) return;
+    this.mordricTrapReadyAt = this.time.now + 1100;
+    this.audioManager.playRunestoneError();
+    const ring = this.add.graphics().setDepth(y + 2);
+    ring.fillStyle(0x9a411d, 0.38).fillCircle(x, y, radius);
+    ring.lineStyle(2, 0xf5b261, 0.95).strokeCircle(x, y, radius);
+    this.time.delayedCall(430, () => {
+      ring.destroy();
+      if (this.currentZoneId !== 'deep_forest' || this.isGameplayInputLocked() || !this.canTakeEncounterDamage() ||
+          this.player.isHurt() || Math.hypot(this.player.x - x, this.player.y - y) > radius ||
+          !this.player.playHurt()) return;
+      const stats = this.playerState.stats;
+      stats.health = Math.max(0, stats.health - 12);
+      this.cameraSystem.shake(120, 0.008);
+      this.uiScene?.showPopupMessage('Phiến đá phóng gai. Mất 12 Sinh Lực.');
+      if (stats.health <= 0) this.triggerPlayerDeath('Gục ngã trước bẫy đá ở Rừng Sâu.');
+    });
+  }
+
+  private interactWithMordricOath(altar: string): void {
+    if (altar === 'oath_clue') {
+      this.audioManager.playInteract();
+      this.dialogueSystem.startDialogue('mordric_oath_inscription');
+      return;
+    }
+    if (this.playerState.hasFlag('mordric_oath_gate_open') || this.playerState.hasFlag('mordric_arena_open')) return;
+    if (!this.wildlifeSystem.hasClearedMordricApproach()) {
+      this.uiScene?.showPopupMessage('Vượt qua những nhóm hiệp sĩ trước khi đánh thức ba ấn.');
+      return;
+    }
+
+    const order = ['oath_root', 'oath_flame', 'oath_bell'];
+    if (altar !== order[this.mordricOathProgress]) {
+      this.mordricOathProgress = 0;
+      this.uiScene?.showPopupMessage('Ấn vừa chạm đã tắt. Vòng gai đang lên. Hãy lùi ra rồi đọc lại bia.');
+      this.armMordricTrap(this.player.x, this.player.y, 31);
+      return;
+    }
+
+    this.audioManager.playRunestoneResonance(this.mordricOathProgress);
+    this.mordricOathProgress++;
+    if (this.mordricOathProgress < order.length) {
+      this.uiScene?.showPopupMessage(`Đã đánh thức ${this.mordricOathProgress}/3 ấn đá.`);
+      return;
+    }
+    this.playerState.setFlag('mordric_oath_gate_open');
+    this.worldBuilder.syncMordricOathGate();
+    this.audioManager.playRunestoneChord();
+    this.uiScene?.showPopupMessage('Ba ấn cộng hưởng. Lối vào sân phế tích đã mở.');
+  }
+
   private executeMapInteraction(actionId: string, name: string): void {
+    if (actionId === 'oath_clue' || actionId === 'oath_root' || actionId === 'oath_flame' || actionId === 'oath_bell') {
+      this.interactWithMordricOath(actionId);
+      return;
+    }
     this.audioManager.playInteract();
     if (actionId === 'collect_bell_tongue') {
       this.player.playGather();

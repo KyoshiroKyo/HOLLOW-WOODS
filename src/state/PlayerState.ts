@@ -637,6 +637,9 @@ export class PlayerState extends Phaser.Events.EventEmitter {
     } else if (flag === 'clapper_collected') {
       this.completeQuestTask('Q06_RETRIEVE_CLAPPER', 't1');
       this.unlockLore('lore_clapper_curse');
+    } else if (flag === 'campfire_knight_q3_accepted' || flag === 'mordric_arena_open' ||
+               flag === 'boss_hooded_knight_defeated') {
+      this.syncMordricQuestProgress();
     } else if (flag === 'mire_pillars_solved' || flag === 'mire_puzzle_solved') {
       // C4-12-24 & HW-V16-A07: Hoàn tất câu đố Ba Cột Đá tại Đầm Lầy (chỉ sang Q06 nếu Phong Ấn Rễ Cổ đã mở)
       this.completeQuestTask('Q05_SOLVE_MIRE', 't1');
@@ -650,6 +653,13 @@ export class PlayerState extends Phaser.Events.EventEmitter {
       }
       this.unlockLore('lore_runestones');
     }
+  }
+
+  public syncMordricQuestProgress(): void {
+    if (!this.hasFlag('campfire_knight_q3_accepted')) return;
+    const defeated = this.hasFlag('boss_hooded_knight_defeated');
+    if (defeated || this.hasFlag('mordric_arena_open')) this.completeQuestTask('SQ08_PURIFY_FALLEN', 't1');
+    if (defeated) this.completeQuestTask('SQ08_PURIFY_FALLEN', 't2');
   }
 
   public completeQuestTask(questId: string, taskId: string): void {

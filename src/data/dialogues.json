@@ -754,7 +754,7 @@
         "Phôi Sắt Cổ Ngữ này... và cả nét chữ trên mảnh nhật ký cháy sém này nữa! Đúng là nét bút của trung úy kỵ sĩ rồi!",
         "(Hiệp sĩ nghẹn ngào đọc trang nhật ký)... 'Bóng tối The Veil quá mạnh... Sir Mordric đã bị tà khí nuốt chửng lý trí, trở thành bóng ma trùm mũ canh giữ phế tích rừng sâu... Ai tìm thấy di ngôn này, xin hãy giải thoát cho người bạn cũ của ta...'",
         "Trời ơi... Ta từng có một người bạn, chúng ta đã cùng gìn giữ một lời thề — vậy mà nay Mordric lại bị màn sương đen sai khiến dưới lớp mũ trùm kia sao!",
-        "Hỡi lữ khách! Xin ngươi hãy giúp ta hoàn thành tâm nguyện đau đớn này: Tiến sâu vào cấm địa Rừng Sâu, ngăn chặn Kỵ Sĩ Trùm Mũ đang giam giữ Sir Mordric trong bóng tối, và mang 'Huy Hiệu Hiệp Sĩ Tha Hóa' về đây để ta thanh tẩy bên ngọn lửa!"
+        "Ở Rừng Sâu, hãy theo đường đất đi về phía đông rồi rẽ lên lối đá trước ngả vào đầm lầy. Mordric vẫn canh phế tích nơi chúng ta từng thề bảo vệ Bellhollow. Nếu tìm được hắn, mang huy hiệu về đây. Ta sẽ chờ bên lửa."
       ],
       "onCompleteFlag": "campfire_knight_q3_accepted",
       "nextQuestId": "SQ08_PURIFY_FALLEN",
@@ -766,7 +766,7 @@
       "portrait": "portrait_campfire_knight",
       "lines": [
         "Kỵ Sĩ Trùm Mũ — người bạn cũ Sir Mordric của ta — đang mang sức mạnh hắc ám khủng khiếp. Khi hắn tụ năng lượng tà khí màu xanh thẫm, hãy nhanh tay bật Vòng Sáng Hộ Tâm [F] hoặc tấn công [Chuột trái / Space] để ngắt chiêu khiến hắn bị choáng váng!",
-        "Hãy cẩn trọng từng nhịp thở, và mang Huy Hiệu Hiệp Sĩ Tha Hóa trở về an toàn nhé!"
+        "Theo đường đất về phía đông Rừng Sâu, rồi rẽ lên lối đá dẫn qua trạm gác. Khi gặp Mordric, nhắc hắn đến Bellhollow. Mang huy hiệu về đây khi mọi chuyện kết thúc."
       ],
       "choices": [
         {
@@ -808,12 +808,36 @@
       "rewardCount": 1,
       "healPlayer": true
     },
+    "mordric_oath_inscription": {
+      "speaker": "Bia Lời Thề",
+      "portrait": "",
+      "lines": [
+        "Rễ giữ đất. Lửa dẫn người lạc. Chuông gọi người trở về. Hãy đánh thức ba ấn theo lời thề này.",
+        "Vaelen, nếu ván cờ còn dang dở, hãy để nguyên quân cuối. Khi tiếng chuông gọi, ta sẽ tìm đường về. — M.",
+        "Dòng khắc bên dưới cảnh báo rằng phiến đá có khe nứt sẽ sáng lên trước khi phóng gai."
+      ]
+    },
+    "mordric_watch_warning": {
+      "speaker": "Hiệp sĩ Trắng",
+      "portrait": "portrait_mordric_white",
+      "lines": [
+        "Dừng lại. Ngài Mordric đã lệnh giữ lối vào phế tích. Không ai được vượt qua cột mốc.",
+        "Khoan. Vết chém trên bao kiếm kia… Ta từng thấy ngài Mordric khắc nó trên bàn cờ của hai người. Gọi người ở lối đá!"
+      ]
+    },
+    "mordric_pass_warning": {
+      "speaker": "Hiệp sĩ Đỏ",
+      "portrait": "portrait_mordric_red",
+      "lines": [
+        "Trạm gác đã thất thủ. Kỵ binh, giữ lối đá! Đừng để người mang dấu Hắc Lang tới gần ngài Mordric."
+      ]
+    },
     "hooded_knight_encounter_intro": {
       "speaker": "Kỵ Sĩ Trùm Mũ",
       "portrait": "portrait_hooded_knight",
       "lines": [
         "(Thanh đại kiếm phủ tà khí cắm phập xuống nền đất rêu, đôi mắt đỏ rực dưới lớp mũ trùm khẽ rung lên khi nhìn vào bạn)...",
-        "Kẻ nào dám bước vào cấm địa tử linh... Khoan đã... Bộ giáp ấy… thật quen thuộc. Vết chém chéo trên bao kiếm gỗ…",
+        "Lính của ta báo có người mang dấu Hắc Lang đi qua trạm gác… Khoan đã. Bộ giáp ấy… vết chém chéo trên bao kiếm gỗ… Ta đã nhìn nó suốt những năm còn tập kiếm cùng Vaelen.",
         "Nhưng ngươi thực sự là ai?... KHÔNG! Màn sương đen... nó đang siết chặt tim ta!... Lưỡi kiếm này không nghe theo ta nữa!",
         "Mau lùi lại! Đừng để thanh kiếm này phải nhuốm máu thêm một lần nữa!"
       ],
@@ -836,7 +860,8 @@
       "speaker": "Sir Vaelen — Kỵ Sĩ Trầm Mặc",
       "portrait": "portrait_campfire_knight",
       "lines": [
-        "Mordric, nhìn ta đây! Ta sẽ ghìm lưỡi kiếm của hắn. Ra đòn khi hắn mất thế!"
+        "Mordric! Là Vaelen đây. Nhớ ván cờ chúng ta bỏ dở trước khi lên đường chứ? Cậu hứa quay về đánh cho hết.",
+        "Ta sẽ ghìm lưỡi kiếm của hắn. Lữ khách, ra đòn khi hắn mất thế!"
       ]
     },
     "hooded_knight_encounter_defeat": {
@@ -981,7 +1006,7 @@
       "speaker": "Sir Vaelen — Kỵ Sĩ Trầm Mặc",
       "portrait": "portrait_campfire_knight",
       "lines": [
-        "(Sir Vaelen đón lấy chiếc Huy Hiệu Kỵ Sĩ Sa Ngã, tay run rẩy chạm vào vết nứt đen)... Huy hiệu này... ngươi tìm thấy nó ở bờ Đầm Lầy Tĩnh Lặng (E) ư?!",
+        "(Sir Vaelen đón lấy chiếc Huy Hiệu Kỵ Sĩ Sa Ngã, tay run rẩy chạm vào vết nứt đen)... Huy hiệu này… dấu Hắc Lang đã nứt vì màn sương. Hãy kể cho ta nghe ngươi đã tìm thấy nó ở đâu.",
         "Đây chính là ấn chương của Đoàn Kỵ Sĩ Hắc Lang năm xưa... Nhìn dấu ấn này bên ngọn lửa, trong ta chợt dâng lên cảm giác quen thuộc khó tả. Nhưng trước hết, Phong Ấn Rễ Cổ ở đầm lầy chính là kết giới ngăn tà khí tràn vào Miếu Chuông.",
         "Để phá vỡ phong ấn ấy và hạ thân cây làm cầu thông sang Miếu Chuông (C), ngươi cần 'Chìa Khóa Thanh Tẩy'. Nhưng chiếc chìa khóa gốc đã thất lạc khi xưởng rèn sụp đổ.",
         "Hãy tiến về hướng Nam vào Xưởng Chuông Bỏ Hoang & Hầm Rễ Cổ (D). Ở đó có cất giữ 'Khuôn Đúc Đồng Cổ'. Sau khi tìm thấy khuôn đúc, hãy tiến lên Rừng Sâu tìm Mảnh Cổ Ngữ rồi mang về đây, ta sẽ luyện thành Chìa Khóa Thanh Tẩy cho ngươi!"
