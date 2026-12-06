@@ -24,6 +24,7 @@ export default defineConfig({
   base: './',
   server: {
     port: 3000,
+    strictPort: true,
     watch: {
       ignored: [
         '**/Pixel_Art/**',

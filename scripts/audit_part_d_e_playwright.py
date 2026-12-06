@@ -16,7 +16,7 @@ from pathlib import Path
 from http.server import SimpleHTTPRequestHandler, HTTPServer
 from playwright.sync_api import sync_playwright
 
-PROJECT_ROOT = Path("G:/HOLLOW WOODS")
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DIST_DIR = PROJECT_ROOT / "dist"
 CHROME_PATH = "C:/Program Files/Google/Chrome/Application/chrome.exe"
 REPORTS_DIR = PROJECT_ROOT / "Read" / "V1.5" / "Reports"
