@@ -23,10 +23,9 @@ export class CameraSystem {
   }
 
   public follow(target: BlackKnightPlayer): void {
-    // Bám theo mục tiêu với độ mượt lerp (0.1, 0.1)
-    this.camera.startFollow(target, true, 0.1, 0.1);
-    // Vùng chết (deadzone) giúp camera không giật khi nhân vật di chuyển nhỏ
-    this.camera.setDeadzone(32, 24);
+    // Bám theo mục tiêu với độ mượt lerp (0.16, 0.16) & loại bỏ deadzone khựng khi đổi hướng
+    this.camera.startFollow(target, true, 0.16, 0.16);
+    this.camera.setDeadzone(0, 0);
   }
 
   public setWorldBounds(bounds: BoundsRect): void {

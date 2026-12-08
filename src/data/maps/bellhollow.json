@@ -13305,12 +13305,12 @@
             {
               "name": "npcName",
               "type": "string",
-              "value": "Bà Lão Edda"
+              "value": "Edda – Người Giữ Chuông"
             },
             {
               "name": "npcTitle",
               "type": "string",
-              "value": "Bà lão giữ chuông"
+              "value": "Người Giữ Chuông"
             },
             {
               "name": "dialogueKey",

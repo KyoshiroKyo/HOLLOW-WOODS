@@ -5,12 +5,12 @@
  */
 
 import * as Phaser from 'phaser';
+import { preloadTiledWorldMaps } from '../world/TiledWorldMap';
 import { 
   SCENE_PRELOAD, 
   SCENE_MAIN_MENU, 
   SATYR_PORTRAIT_KEY, 
-  BLACK_KNIGHT_ARMED_IDLE_KEY,
-  BLACK_KNIGHT_MOVEMENT_KEY,
+  MELIODAS_LOCOMOTION_KEY,
   BLACK_KNIGHT_CORE_COMBAT_KEY,
   BLACK_KNIGHT_DEFENSE_KEY,
   BLACK_KNIGHT_EXTENDED_SKILLS_KEY,
@@ -69,6 +69,7 @@ import {
   SPRITE_ERRAND_BOY_WALK_SHEET,
   SPRITE_CAMPFIRE_KNIGHT_PRAY,
   SPRITE_CAMPFIRE_KNIGHT_IDLE,
+  SPRITE_VAELEN_ASSIST,
   PORTRAIT_CAMPFIRE_KNIGHT,
   SPRITE_THE_LISTENER,
   SPRITE_THE_ECHO,
@@ -85,6 +86,9 @@ import {
   SPRITE_BOSS_WETLANDS_HIT,
   SPRITE_BOSS_WETLANDS_DEATH,
   SPRITE_FALLEN_KNIGHT,
+  SPRITE_MORDRIC_GUARD,
+  SPRITE_LOREON_SENTRY,
+  SPRITE_CRIMSON_KNIGHT,
   PORTRAIT_FALLEN_KNIGHT,
   SPRITE_DREAD_HORSEMAN,
   PORTRAIT_DREAD_HORSEMAN,
@@ -143,7 +147,7 @@ export class PreloadScene extends Phaser.Scene {
   private static readonly LORE_TIPS: string[] = [
     'Khi màn đêm buông xuống, lũ quái vật trong sương trở nên hung hãn hơn gấp bội — hãy giữ chặt ánh lửa của bạn.',
     'Đừng bao giờ bước chệch khỏi con đường mòn khi Vòng Sáng Hộ Tâm [F] chưa sẵn sàng dẫn lối giữa màn sương.',
-    'Ba Quy Tắc Bằng Máu của Bà Lão Edda là bức tường thành duy nhất ngăn tâm trí bạn sụp đổ trước Kẻ Lắng Nghe.',
+    'Ba Quy Tắc Bằng Máu của Bà Edda là bức tường thành duy nhất ngăn tâm trí bạn sụp đổ trước Kẻ Lắng Nghe.',
     'Dùng gậy gỗ hoặc vũ khí khua rậm vào bụi cây có thể làm lộ diện các dược thảo quý và hạt nhựa thông ẩn giấu.',
     'Khi chỉ số Bình Tâm tụt xuống mức báo động, màn sương sẽ co thắt tầm nhìn và đánh thức những ảo ảnh kinh hoàng.',
     'Đứng gần ngọn Lửa Trại Sanctuary Camp sẽ sưởi ấm thân nhiệt và phục hồi sự tỉnh táo cho tâm trí bạn.',
@@ -158,6 +162,9 @@ export class PreloadScene extends Phaser.Scene {
   }
 
   public preload(): void {
+    preloadTiledWorldMaps(this);
+    const hostedLoading = this.registry.get('hostedLoading') === true;
+    this.cameras.main.setVisible(!hostedLoading);
     // C4-13-11: Tạo texture trong suốt 1x1 sớm nhất có thể chống ô vuông lỗi texture
     if (!this.textures.exists('dummy_transparent')) {
       const dummyGfx = this.make.graphics({ x: 0, y: 0 });
@@ -302,7 +309,7 @@ export class PreloadScene extends Phaser.Scene {
       strokeThickness: 4
     }).setOrigin(0.5, 0.5);
 
-    HDTextHelper.createText(this, 640, 310, 'THE FOG THAT REMEMBERS', {
+    HDTextHelper.createText(this, 640, 310, 'THE UNBROKEN OATH', {
       fontSize: '12px',
       fontStyle: 'italic',
       color: '#8c9ba5',
@@ -427,7 +434,7 @@ export class PreloadScene extends Phaser.Scene {
         lastProgress = value;
         notifyStartupProgress();
       }
-      percentText.setText(`${Math.floor(value * 100)}%`);
+      percentText.setText(`${Math.min(99, Math.floor(value * 100))}%`);
       const fillW = Math.max(0, (barWidth - 8) * value);
 
       progressBar.clear();
@@ -469,9 +476,9 @@ export class PreloadScene extends Phaser.Scene {
 
     this.load.on('complete', () => {
       tipTimerEvent.destroy();
-      percentText.setText('100%');
-      loadingText.setText('Khởi tạo thế giới hoàn tất...');
-      assetStatusText.setText('Sẵn sàng bước vào Khu Rừng Rỗng...');
+      percentText.setText('');
+      loadingText.setText('Đang chuẩn bị màn hình chính…');
+      assetStatusText.setText('');
 
       // Điền đầy đủ thanh tải vàng kim rực rỡ
       progressBar.clear();
@@ -491,14 +498,9 @@ export class PreloadScene extends Phaser.Scene {
     });
 
     this.load.atlas(
-      BLACK_KNIGHT_ARMED_IDLE_KEY,
-      'assets/characters/black_knight/black_knight_armed_idle.png',
-      'assets/characters/black_knight/black_knight_armed_idle.json'
-    );
-    this.load.atlas(
-      BLACK_KNIGHT_MOVEMENT_KEY,
-      'assets/characters/black_knight/black_knight_movement.png',
-      'assets/characters/black_knight/black_knight_movement.json'
+      MELIODAS_LOCOMOTION_KEY,
+      'assets/characters/black_knight/meliodas_locomotion.png',
+      'assets/characters/black_knight/meliodas_locomotion.json'
     );
     this.load.atlas(
       BLACK_KNIGHT_CORE_COMBAT_KEY,
@@ -640,6 +642,8 @@ export class PreloadScene extends Phaser.Scene {
     // 9. V15-FIX-05: Chuẩn hóa toàn bộ sprite & chân dung NPC về 1 nguồn duy nhất tại assets/characters/npcs/
     this.load.image(PORTRAIT_GARTH, 'assets/characters/npcs/portrait_garth.png');
     this.load.image(PORTRAIT_EDDA, 'assets/characters/npcs/portrait_edda.png');
+    this.load.image('pilot_wayfarer_bust', 'assets/portraits/pilot_wayfarer_bust.png');
+    this.load.image('pilot_edda_bust', 'assets/portraits/pilot_edda_bust.png');
     this.load.image(PORTRAIT_NERIS, 'assets/characters/npcs/portrait_neris.png');
     this.load.image(PORTRAIT_BRAM, 'assets/characters/npcs/portrait_blacksmith.png');
     this.load.image(PORTRAIT_BLACKSMITH, 'assets/characters/npcs/portrait_blacksmith.png');
@@ -687,6 +691,9 @@ export class PreloadScene extends Phaser.Scene {
     this.load.spritesheet('campfire_knight_idle_sheet.png', 'assets/characters/npcs/campfire_knight_idle_sheet.png', {
       frameWidth: 64,
       frameHeight: 64
+    });
+    this.load.spritesheet(SPRITE_VAELEN_ASSIST, 'assets/characters/npcs/vaelen_assist_sheet.png', {
+      frameWidth: 128, frameHeight: 64
     });
     this.load.image(PORTRAIT_CAMPFIRE_KNIGHT, 'assets/characters/npcs/portrait_campfire_knight.png');
     this.load.image('portrait_campfire_knight.png', 'assets/characters/npcs/portrait_campfire_knight.png');
@@ -793,11 +800,21 @@ export class PreloadScene extends Phaser.Scene {
     });
 
     // V1.4 - P8-10: Nhóm Hiệp Sĩ Tà Ác (Evil Knights Faction)
-    this.load.spritesheet(SPRITE_FALLEN_KNIGHT, 'assets/characters/enemies/fallen_knight_sheet.png', {
-      frameWidth: 64,
-      frameHeight: 64
-    });
     this.load.image(PORTRAIT_FALLEN_KNIGHT, 'assets/characters/enemies/portrait_fallen_knight.png');
+    this.load.spritesheet(SPRITE_FALLEN_KNIGHT, 'assets/characters/enemies/fallen_knight_sheet.png', {
+      frameWidth: 64, frameHeight: 64
+    });
+    this.load.spritesheet(SPRITE_MORDRIC_GUARD, 'assets/characters/enemies/mordric_guard_sheet.png', {
+      frameWidth: 64, frameHeight: 64
+    });
+    this.load.spritesheet(SPRITE_LOREON_SENTRY, 'assets/characters/enemies/loreon_sentry_sheet.png', {
+      frameWidth: 64, frameHeight: 64
+    });
+    this.load.spritesheet(SPRITE_CRIMSON_KNIGHT, 'assets/characters/enemies/crimson_knight_sheet.png', {
+      frameWidth: 80, frameHeight: 80
+    });
+    this.load.image('portrait_mordric_white', 'assets/characters/enemies/portrait_mordric_white.png');
+    this.load.image('portrait_mordric_red', 'assets/characters/enemies/portrait_mordric_red.png');
     this.load.spritesheet(SPRITE_DREAD_HORSEMAN, 'assets/characters/enemies/dread_horseman_sheet.png', {
       frameWidth: 64,
       frameHeight: 64
@@ -856,7 +873,6 @@ export class PreloadScene extends Phaser.Scene {
     this.load.audio('footstep_wood_2', 'assets/audio/sfx/v14/footstep_wood_2.wav');
     this.load.audio('footstep_stone_1', 'assets/audio/sfx/v14/footstep_stone_1.wav');
     this.load.audio('footstep_stone_2', 'assets/audio/sfx/v14/footstep_stone_2.wav');
-    this.load.audio('footstep_leaves_1', 'assets/audio/sfx/v14/footstep_leaves_1.mp3');
     this.load.audio('bat_flap', 'assets/audio/sfx/v14/bat_flap.wav');
     this.load.audio('bat_screech', 'assets/audio/sfx/v14/bat_screech.wav');
     this.load.audio('bat_bite', 'assets/audio/sfx/v14/bat_bite.wav');
@@ -895,6 +911,7 @@ export class PreloadScene extends Phaser.Scene {
     // Panels & Headers
     this.load.image('ui_pack_panel_cutout_modal', 'assets/ui/panels/ui_pack_panel_cutout_modal.png');
     this.load.image('ui_pack_panel_dialogue', 'assets/ui/panels/ui_pack_panel_dialogue.png');
+    this.load.image('ui_gothic_divider', 'assets/ui/panels/ui_gothic_divider.png');
     this.load.image('ui_pack_panel_hud', 'assets/ui/panels/ui_pack_panel_hud.png');
     this.load.image('ui_pack_panel_modal', 'assets/ui/panels/ui_pack_panel_modal.png');
     this.load.image('ui_pack_panel_quest', 'assets/ui/panels/ui_pack_panel_quest.png');
@@ -946,8 +963,7 @@ export class PreloadScene extends Phaser.Scene {
     // BUG-025 & BUG-059: Thiết lập NEAREST Filter cho Item Icons & toàn bộ Black Knight V2 atlases chống nội suy làm nhòe pixel
     const nearestTextureKeys = [
       ATLAS_ITEM_ICONS_KEY,
-      BLACK_KNIGHT_ARMED_IDLE_KEY,
-      BLACK_KNIGHT_MOVEMENT_KEY,
+      MELIODAS_LOCOMOTION_KEY,
       BLACK_KNIGHT_CORE_COMBAT_KEY,
       BLACK_KNIGHT_DEFENSE_KEY,
       BLACK_KNIGHT_EXTENDED_SKILLS_KEY,
@@ -980,6 +996,20 @@ export class PreloadScene extends Phaser.Scene {
         frames: this.anims.generateFrameNumbers(SPRITE_CAMPFIRE_KNIGHT_IDLE, { start: 0, end: 7 }),
         frameRate: 6,
         repeat: -1
+      });
+    }
+
+    if (this.textures.exists(SPRITE_VAELEN_ASSIST) && !this.anims.exists('anim_vaelen_assist_run')) {
+      this.anims.create({
+        key: 'anim_vaelen_assist_run',
+        frames: this.anims.generateFrameNumbers(SPRITE_VAELEN_ASSIST, { start: 0, end: 7 }),
+        frameRate: 16,
+        repeat: -1
+      });
+      this.anims.create({
+        key: 'anim_vaelen_assist_strike',
+        frames: this.anims.generateFrameNumbers(SPRITE_VAELEN_ASSIST, { start: 8, end: 14 }),
+        frameRate: 14
       });
     }
 
@@ -1036,7 +1066,12 @@ export class PreloadScene extends Phaser.Scene {
     // C4-133-02: Đồng bộ tức thì các AudioBuffer đã được Phaser nạp vào AudioManager
     AudioManager.getInstance().syncWithPhaserCache(this);
 
-    // V15-21: Thêm hiệu ứng mờ dần chuyển cảnh mượt mà (Camera Fade Out 450ms) khi tải xong 100%
+    if (this.registry.get('hostedLoading') === true) {
+      this.scene.start(SCENE_MAIN_MENU);
+      return;
+    }
+
+    // Fade the standalone loader after the menu assets are ready.
     let isTransitioning = false;
     const proceedToMenu = () => {
       if (isTransitioning) return;

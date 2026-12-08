@@ -1,17 +1,23 @@
 import { isVillageSanctuary } from '../world/ZoneSafety';
 import * as Phaser from 'phaser';
+import { BALANCE_CONFIG } from '../config/BalanceConfig';
+import { HW_NARRATIVE_001_PILOT_CONFIG, buildNarrative003Config } from '../ui/CinematicDialoguePlayer';
 import {
   SCENE_GAME,
   SCENE_MAIN_MENU,
   LANTERN_RADIUS_NORMAL,
-  LANTERN_RADIUS_DIM
+  LANTERN_RADIUS_DIM,
+  SPRITE_FOG_SMOOTH,
+  ATLAS_RESURRECTED_PROPS
 } from '../config/Constants';
 import { BlackKnightPlayer } from '../entities/BlackKnightPlayer';
 import { registerBlackKnightAnimations } from '../animation/BlackKnightAnimations';
 import { WorldBuilder } from '../world/WorldBuilder';
 import { CameraSystem } from '../systems/camera/CameraSystem';
 import { DebugOverlay } from '../utils/DebugOverlay';
+import { QA_BUILD, isPilotPreviewSession } from '../debug/DevSessionPolicy';
 import { HitboxDebugInspector } from '../utils/HitboxDebugInspector';
+import { focusGameCanvasSafely } from '../utils/focusHelper';
 import { UIScene } from './UIScene';
 import { PlayerState } from '../state/PlayerState';
 import { SurvivalSystem } from '../systems/SurvivalSystem';
@@ -23,6 +29,7 @@ import { PauseModal } from '../ui/PauseModal';
 import { GameOverModal } from '../ui/GameOverModal';
 import { LeaderboardService, SubmitScoreParams } from '../services/LeaderboardService';
 import { NPCEntity } from '../entities/NPCEntity';
+import { MORDRIC_NPC_ID } from '../config/Constants';
 import { VeilSystem } from '../systems/VeilSystem';
 import { EchoSystem } from '../systems/EchoSystem';
 import { TheListener } from '../entities/TheListener';
@@ -47,7 +54,7 @@ import { DevPanelOverlay } from '../debug/DevPanelOverlay';
 import { MireWardenBoss, RunePillarTarget, BrazierTarget, BossMireWarden } from '../entities/BossMireWarden';
 import { BossEncounterSystem } from '../systems/BossEncounterSystem';
 import { QuestSystem } from '../systems/QuestSystem';
-import { ZoneId, TransitionZone, FacingDirection, WeaponDef, WildlifeSpookEvent } from '../types';
+import { ZoneId, TransitionZone, FacingDirection, WeaponDef, WildlifeSpookEvent, WORLD_INTERACTION_RADIUS } from '../types';
 import { TILED_PIPELINE_CONFIG } from '../config/tiledPipelineConfig';
 import { YSortingModule } from '../world/modules/YSortingModule';
 import { GraphicsQualitySystem, GraphicsQualitySettings } from '../systems/GraphicsQualitySystem';
@@ -85,11 +92,28 @@ interface Firefly {
   type?: 'firefly' | 'ember' | 'spore';
 }
 
+interface PlayerAttackHitbox {
+  x: number;
+  y: number;
+  radius: number;
+  facing: string;
+  playerX: number;
+  playerY: number;
+  weapon?: WeaponDef;
+  isHeavy?: boolean;
+  isWeaponArt?: boolean;
+  isAoE?: boolean;
+  knockback?: number;
+  stunDuration?: number;
+  poiseDamage?: number;
+  damageMultiplier?: number;
+}
+
 export class GameScene extends Phaser.Scene {
   private player!: BlackKnightPlayer;
   private worldBuilder!: WorldBuilder;
   private cameraSystem!: CameraSystem;
-  private debugOverlay!: DebugOverlay;
+  private debugOverlay?: DebugOverlay;
   private hitboxInspector?: HitboxDebugInspector;
   private devPanel?: DevPanelOverlay;
   private devModeKeyHandler!: (event: KeyboardEvent) => void;
@@ -165,6 +189,11 @@ export class GameScene extends Phaser.Scene {
   private act0TutorialDone: boolean = false;
   private act0EchoGfx?: Phaser.GameObjects.Graphics;
   private isAct5ChaseActive: boolean = false;
+  private mordricOathProgress = 0;
+  private mordricTrapPlate?: string;
+  private mordricTrapReadyAt = 0;
+  private pendingNarrativePilot: boolean = false;
+  public isCinematicPilotActive: boolean = false;
 
   // C4-12-27: Quản lý chuyển vùng thế giới, chống kích hoạt lặp (debounce/cooldown) và ổn định camera
   private transitionCooldown: number = 0;
@@ -185,6 +214,8 @@ export class GameScene extends Phaser.Scene {
   // C4-132-02: Bộ đệm phím [E] và phản hồi sưởi ấm Lửa Trại
   private lastEKeyPressTime: number = 0;
   private lastWarmthFeedbackTime: number = 0;
+  private lastBellhollowHomecomingTime: number = 0;
+  private lastGlobalAmbientWhisperAt: number = 0;
   private lastInDeepFog: boolean | null = null;
 
   // C4-14-B04: Điểm hút mở đầu 30-60s & Nhịp độ sinh tồn kinh dị
@@ -237,7 +268,9 @@ export class GameScene extends Phaser.Scene {
     super({ key: SCENE_GAME });
   }
 
-  public init(data: { isContinue?: boolean; saveData?: SaveData }): void {
+  public init(data: { isContinue?: boolean; saveData?: SaveData; playPilot?: boolean }): void {
+    this.pendingNarrativePilot = Boolean(data?.playPilot);
+    this.isCinematicPilotActive = false;
     if (data && data.isContinue && data.saveData) {
       this.isContinueMode = true;
       this.continueSaveData = data.saveData;
@@ -245,14 +278,17 @@ export class GameScene extends Phaser.Scene {
     } else {
       this.isContinueMode = false;
       this.continueSaveData = null;
-      this.isAct0IntroPending = true;
-      this.currentZoneId = 'fog_crossing';
-      this.previousZoneId = 'fog_crossing';
+      this.isAct0IntroPending = !this.pendingNarrativePilot;
+      this.currentZoneId = this.pendingNarrativePilot ? 'bellhollow' : 'fog_crossing';
+      this.previousZoneId = this.currentZoneId;
     }
 
     // C4-13-11: Tái lập trình toàn diện các biến trạng thái vòng đời GameScene để chống rò rỉ khi Restart / Reload
     this.isGameOverPending = false;
     this.isAct5ChaseActive = false;
+    this.mordricOathProgress = 0;
+    this.mordricTrapPlate = undefined;
+    this.mordricTrapReadyAt = 0;
     this.isTransitioning = false;
     this.transitionCooldown = 0;
     this.lastTransitionId = null;
@@ -401,24 +437,44 @@ export class GameScene extends Phaser.Scene {
       this.playerState.setFlag('mire_unlocked');
       this.playerState.setFlag('shrine_unlocked');
     } else if (this.isContinueMode && this.continueSaveData) {
-      const rawX = this.continueSaveData.playerPos.x;
-      const rawY = this.continueSaveData.playerPos.y;
-      const initialZone = (this.continueSaveData.zoneId as ZoneId) || 'fog_crossing';
+      const savedZone = (this.continueSaveData.zoneId as ZoneId) || 'fog_crossing';
+      const gating = WorldGatingSystem.getInstance();
+      const canContinueIn = (id: ZoneId) =>
+        Boolean(this.worldBuilder.getZone(id)) && gating.isZoneUnlocked(id, this.playerState);
+      const unavailable = !canContinueIn(savedZone);
+      const entrance = unavailable ? this.worldBuilder.transitions.find(transition =>
+        transition.toZone === savedZone && canContinueIn(transition.fromZone)) : undefined;
+      const initialZone = unavailable ? entrance?.fromZone ?? 'bellhollow' : savedZone;
+      const savedPoint = unavailable
+        ? entrance?.returnPoint ?? this.worldBuilder.getZone(initialZone)?.defaultSpawn
+        : this.continueSaveData.playerPos;
       this.worldBuilder.ensureZoneRendered(initialZone);
 
-      // V15-34: Tự động dò quét và giải quyết vị trí đứng an toàn khi nạp điểm lưu
-      const safeSpawn = SafeSpawnResolver.resolveSafeSpawn(this, rawX, rawY, initialZone);
+      const allowsPoint = (x: number, y: number): boolean => {
+        const actualZone = this.worldBuilder.detectCurrentZone({ x, y });
+        if (!canContinueIn(actualZone)) return false;
+        this.worldBuilder.ensureZoneRendered(actualZone);
+        return true;
+      };
+      const safeSpawn = savedPoint && SafeSpawnResolver.resolveSafeSpawn(
+        this, savedPoint.x, savedPoint.y, initialZone, allowsPoint
+      );
+      if (!safeSpawn) {
+        this.scene.start(SCENE_MAIN_MENU, { spawnUnavailable: true });
+        return;
+      }
       spawnX = safeSpawn.x;
       spawnY = safeSpawn.y;
 
       // C4-13-11: Xác định chính xác phân khu thực tế từ tọa độ và cập nhật ngay lập tức cho GameScene & Camera
-      const detectedZone = this.worldBuilder.detectCurrentZone({ x: spawnX, y: spawnY }) || initialZone;
+      const atSpawn = this.worldBuilder.detectCurrentZone({ x: spawnX, y: spawnY });
+      const detectedZone = canContinueIn(atSpawn) ? atSpawn : initialZone;
       this.worldBuilder.setActiveZone(detectedZone);
       this.currentZoneId = detectedZone;
       this.previousZoneId = detectedZone;
       this.playerState.setCurrentZone(detectedZone);
 
-      if (safeSpawn.adjusted) {
+      if (unavailable || safeSpawn.adjusted) {
         this.time.delayedCall(450, () => {
           if (this.uiScene) {
             this.uiScene.showPopupMessage('🛡️ Đã điều chỉnh vị trí đứng an toàn sau cập nhật bản đồ.');
@@ -457,25 +513,45 @@ export class GameScene extends Phaser.Scene {
     }
 
     // C4-132-01: Lắng nghe sự kiện vung gậy của nhân vật để xử lý âm thanh cảnh báo và quét va chạm thực thể
-    this.player.on('player_attack', (hitbox: { x: number; y: number; radius: number; facing: string; playerX: number; playerY: number; weapon?: any; isHeavy?: boolean; isWeaponArt?: boolean; isAoE?: boolean; knockback?: number; stunDuration?: number; poiseDamage?: number }) => {
+    this.player.on('player_attack', (hitbox: PlayerAttackHitbox) => {
       this.handlePlayerAttackHitbox(hitbox);
     });
 
-    // V152-05: Lắng nghe sự kiện Parry thành công từ nhân vật
-    this.player.on('parry_success', (data: { x: number; y: number; facing: string }) => {
+    // V152-05 / M2: Lắng nghe sự kiện Parry thành công từ nhân vật (phản đòn toàn diện cận chiến)
+    this.player.on('lantern_ignited', (x: number, y: number) => {
+      this.wildlifeSystem?.getHoodedKnight()?.interruptWithLight(x, y);
+    });
+
+    this.player.on('parry_success', (data: { x: number; y: number; source?: Phaser.GameObjects.GameObject }) => {
       this.createHitSpark(data.x, data.y);
       this.audioManager.playArmorClank();
       this.audioManager.playRunestoneResonance();
+      this.cameraSystem?.shake(110, 0.004);
       if (this.uiScene) {
-        this.uiScene.showPopupMessage('🛡️ PHẢN ĐÒN HOÀN HẢO! Làm choáng kẻ địch cận chiến!');
+        this.uiScene.showPopupMessage('🛡️ PHẢN ĐÒN HOÀN HẢO! (+15 Thể Lực) Làm choáng kẻ địch cận chiến!');
       }
       if (this.wildlifeSystem) {
-        const fallenKnights = this.wildlifeSystem.getFallenKnights();
-        for (const fk of fallenKnights) {
-          if (fk.active && !fk.isDefeated && Math.hypot(fk.x - data.x, fk.y - data.y) < 90) {
-            fk.takeDamage(2, this.player.x, this.player.y);
-            if (typeof (fk as any).stagger === 'function') (fk as any).stagger(2000);
+        const parryCfg = BALANCE_CONFIG.combat.parry;
+        for (const fk of this.wildlifeSystem.getFallenKnights()) {
+          if (fk.active && !fk.isDefeated && Math.hypot(fk.x - data.x, fk.y - data.y) < parryCfg.radius) {
+            fk.takeDamage(parryCfg.counterDamage, this.player.x, this.player.y);
+            fk.stagger(parryCfg.staggerDurationMs);
           }
+        }
+        for (const wolf of this.wildlifeSystem.getSkullWolves()) {
+          if (wolf.active && !wolf.isDefeated && wolf.wolfState !== 'dissolve' && Math.hypot(wolf.x - data.x, wolf.y - data.y) < parryCfg.radius) {
+            wolf.takeDamage(parryCfg.counterDamage, this.player.x, this.player.y);
+          }
+        }
+        for (const dh of this.wildlifeSystem.getDreadHorsemen()) {
+          if (dh.active && !dh.isDefeated && dh.horseState !== 'death' && Math.hypot(dh.x - data.x, dh.y - data.y) < parryCfg.horseRadius) {
+            dh.takeDamage(parryCfg.counterDamage, this.player.x, this.player.y);
+            dh.stagger(parryCfg.staggerDurationMs);
+          }
+        }
+        const hooded = this.wildlifeSystem.getHoodedKnight();
+        if (hooded && data.source === hooded && Math.hypot(hooded.x - data.x, hooded.y - data.y) < parryCfg.bossRadius) {
+          hooded.takeDamage(parryCfg.bossCounterDamage, true);
         }
       }
     });
@@ -511,22 +587,23 @@ export class GameScene extends Phaser.Scene {
     this.spawnNPCs();
 
     // 8. Khởi tạo các hệ thống G2 & G4 (Đối thoại, Túi đồ, Chế tạo, Nhật ký, Tạm dừng, Ending)
+    this.playerState.syncMordricQuestProgress();
     this.dialogueSystem = new DialogueSystem(this);
     this.dialogueSystem.onDialogueStart = () => {
+      for (const npc of this.npcs) {
+        npc.hideAmbientWhisper(true);
+        npc.setNearby(false);
+      }
       if (this.player) {
-        this.player.resetAllInputState();
+        this.player.beginCinematicInputShield(false);
       }
       if (this.uiScene) {
         this.uiScene.setDialogueActive(true);
       }
-      for (const npc of this.npcs) {
-        npc.setNearby(false);
-      }
     };
     this.dialogueSystem.onDialogueEnd = () => {
       if (this.player) {
-        this.player.forceUnlockActionState();
-        this.player.resetAllInputState();
+        this.player.endCinematicInputShield(450);
       }
       if (this.uiScene) {
         this.uiScene.setDialogueActive(false);
@@ -547,6 +624,9 @@ export class GameScene extends Phaser.Scene {
       } else if (completedPayload?.onCompleteFlag === 'talked_to_finn_rumors') {
         this.playerState.setFlag('finn_talked');
         this.playerState.completeQuestTask('SQ05_FINN_INTEL', 't1');
+      } else if (completedPayload?.onCompleteFlag === 'finn_sketch_story_heard') {
+        this.playerState.unlockLore('lore_finn_village_sketch');
+        this.uiScene?.updateQuestTracker();
       } else if (completedPayload?.onCompleteFlag === 'campfire_knight_q3_completed') {
         const wasRevealed = this.playerState.canRevealPlayerIdentity();
         this.playerState.completeQuestTask('SQ08_PURIFY_FALLEN', 't1');
@@ -614,7 +694,7 @@ export class GameScene extends Phaser.Scene {
     // GATE 1C: Khởi tạo PauseModal trên UIScene ở Zoom 1.0 cố định
     this.pauseModal = new PauseModal(this.uiScene, {
       onResume: () => {},
-      onSaveManual: () => this.handleSaveManual(),
+      onSaveManual: (onLocalSave) => this.handleSaveManual(onLocalSave),
       onReloadCheckpoint: () => this.handleReloadCheckpoint(),
       onEmergencyUnstuck: () => this.emergencyUnstuckPlayer()
     });
@@ -661,8 +741,10 @@ export class GameScene extends Phaser.Scene {
     };
     this.playerState.on('player_health_depleted', this.onHealthDepletedHandler);
 
-    // 11. Công cụ kiểm toán kỹ thuật F4 Debug (Graphics trên GameScene, Text trên UIScene Zoom 1.0)
-    this.debugOverlay = new DebugOverlay(this, this.player, this.uiScene);
+    // F4 is a read-only overlay in private QA builds, independent of F9.
+    if (QA_BUILD) {
+      this.debugOverlay = new DebugOverlay(this, this.player, this.uiScene, this.worldBuilder);
+    }
     // V1.5 (BƯỚC V15-04 / V15-29): Chế độ Kiểm tra Kỹ thuật Hitbox & Performance Profiler (Phím F9)
     // Tách biệt hoàn toàn khỏi giao diện người chơi thường, mặc định TẮT hoàn toàn (false)
     if (devManager.canToggleWithSimpleF9()) {
@@ -731,6 +813,15 @@ export class GameScene extends Phaser.Scene {
     const savedDay = (this.playerState as any).rawSaveData?.dayNumber ?? (this.continueSaveData as any)?.dayCount ?? 1;
     const savedTime = (this.playerState as any).rawSaveData?.timeOfDay ?? (this.continueSaveData as any)?.timeOfDay ?? 0;
     this.timeSystem = new TimeSystem(savedDay, savedTime);
+    const listenerPhase = this.timeSystem.getCurrentPhase();
+    this.listenerMonster?.setTimePhase(listenerPhase);
+    if (listenerPhase !== 'NIGHT') {
+      const flags = this.getListenerDaylightFlags();
+      const ambushUsed = this.playerState.hasFlag(flags.ambush);
+      if (ambushUsed || this.playerState.hasFlag(flags.scare)) {
+        this.listenerMonster?.retreatInDaylight(ambushUsed, false);
+      }
+    }
 
     // V1.5 - BƯỚC V15-07: Lắng nghe chuyển giao chu kỳ Ngày / Đêm và kích hoạt cảnh báo đêm xuống
     this.timeSystem.on('phase_changed', (evt: any) => {
@@ -817,20 +908,30 @@ export class GameScene extends Phaser.Scene {
     });
 
     // V1.4 - P8-10: Lắng nghe các sự kiện Nhóm Hiệp Sĩ Tà Ác (Evil Knights Faction)
-    this.events.on('fallen_knight_defeated', () => {
-      if (this.uiScene) {
-        this.uiScene.showPopupMessage('⚔ Hiệp Sĩ Sa Ngã đã gục ngã! Thu được Gỗ Khô!');
-      }
+    this.events.on('mordric_court_blocked', (stage: string) => {
+      this.uiScene?.showPopupMessage(stage === 'white_watch'
+        ? 'Quay về phía tây theo đường đá để vượt qua trạm gác Hiệp sĩ Trắng.'
+        : 'Vượt qua Kỵ Binh và Hiệp sĩ Đỏ ở lối đá phía tây sân.');
+    });
+    this.events.on('mordric_court_reinforcement', (species: Array<'mordric_red_knight' | 'mordric_rider'>, hp: number) => {
+      const names = species.map(kind => kind === 'mordric_rider' ? 'Kỵ Binh Hắc Ám' : 'Hiệp sĩ Đỏ').join(' và ');
+      this.uiScene?.showPopupMessage(`Mordric còn ${hp} HP. ${names} tiến vào sân!`);
+    });
+    this.events.on('mordric_approach_dialogue', (key: string) => this.dialogueSystem.startDialogue(key));
+    this.events.on('fallen_knight_defeated', (data?: { role?: 'white' | 'red' | 'guard' }) => {
+      const names = { white: 'Hiệp sĩ Trắng', red: 'Hiệp sĩ Đỏ', guard: 'Hộ vệ Mordric' };
+      const name = data?.role ? names[data.role] : 'Hiệp sĩ Sa Ngã';
+      this.uiScene?.showPopupMessage(`⚔ ${name} đã gục ngã! Thu được Gỗ Khô!`);
     });
     this.events.on('dread_horseman_defeated', () => {
       if (this.uiScene) {
         this.uiScene.showPopupMessage('🐎 Kỵ Binh Hắc Ám đã bị đánh bại! Thu được Đá Lửa!');
       }
     });
-    this.events.on('hooded_knight_powerup_start', () => {
-      if (this.uiScene) {
-        this.uiScene.showPopupMessage('⚠️ KỴ SĨ TRÙM MŨ ĐANG TỤ TÀ KHÍ! Áp sát bật Vòng Sáng Hộ Tâm [F] để phá chiêu!');
-      }
+    this.events.on('hooded_knight_powerup_start', ({ braced }: { braced: boolean }) => {
+      this.uiScene?.showPopupMessage(braced
+        ? 'Mordric ghì kiếm. Dùng Vòng Sáng [F] hoặc trọng kích để phá thế.'
+        : 'Mordric đang tụ tà khí. Áp sát bật Vòng Sáng Hộ Tâm [F] để phá chiêu!');
     });
     this.events.on('hooded_knight_interrupted', () => {
       this.cameraSystem.shake(180, 0.01);
@@ -838,11 +939,9 @@ export class GameScene extends Phaser.Scene {
         this.uiScene.showPopupMessage('⚡ ĐÃ PHÁ CHIÊU! Kỵ Sĩ Trùm Mũ bị Choáng Váng (Stagger), nhận x2 sát thương!');
       }
     });
-    this.events.on('hooded_knight_defeated', () => {
-      this.playerState.setFlag('boss_hooded_knight_defeated');
-      if (this.uiScene) {
-        this.uiScene.showPopupMessage('👑 KỴ SĨ TRÙM MŨ (SIR MORDRIC) ĐÃ BỊ HẠ GỤC! Thu được Huy Hiệu Hiệp Sĩ Tha Hóa!');
-      }
+    this.events.on('hooded_knight_farewell', (position: { x: number; y: number; flipX: boolean }) => {
+      this.spawnMordricNPC(position);
+      this.uiScene?.showPopupMessage('Đã nhận Huy Hiệu Hiệp Sĩ Tha Hóa.');
     });
 
     // Lắng nghe các Sự Kiện Thế Giới (World Events)
@@ -901,6 +1000,7 @@ export class GameScene extends Phaser.Scene {
         this.game.canvas.removeEventListener('contextmenu', this.onContextMenu);
         this.onContextMenu = null;
       }
+      this.audioManager.stopIntroBell();
       this.audioManager.cleanupAudioLoops();
       this.audioManager.setHeartbeatActive(false);
       this.audioManager.stopAmbience();
@@ -1015,7 +1115,7 @@ export class GameScene extends Phaser.Scene {
       this.devPanel?.hide();
       if (this.debugOverlay) {
         this.debugOverlay.destroy();
-        this.debugOverlay = undefined as any;
+        this.debugOverlay = undefined;
       }
       this.tweens.killAll();
       this.time.removeAllEvents();
@@ -1049,12 +1149,18 @@ export class GameScene extends Phaser.Scene {
         'shadow_eyes_vanished',
         'behemoth_slam_warning',
         'shadow_behemoth_defeated',
+        'mordric_court_blocked',
+        'mordric_court_reinforcement',
+        'mordric_approach_dialogue',
         'fallen_knight_defeated',
         'dread_horseman_defeated',
         'hooded_knight_powerup_start',
         'hooded_knight_interrupted',
-        'hooded_knight_defeated',
+        'hooded_knight_farewell',
         'world_event_triggered',
+        'dialogue_completed',
+        'dialogue_cancelled',
+        'memory_awakening_stage_changed',
       ];
       for (const ev of customSceneEvents) {
         this.events.removeAllListeners(ev);
@@ -1092,7 +1198,10 @@ export class GameScene extends Phaser.Scene {
     this.cameras.main.resetFX();
     this.cameras.main.fadeIn(450, 0, 0, 0);
 
-    if (this.isAct0IntroPending) {
+    if (this.pendingNarrativePilot) {
+      this.pendingNarrativePilot = false;
+      this.time.delayedCall(260, () => this.playNarrativePilot001());
+    } else if (this.isAct0IntroPending) {
       this.startAct0Intro();
     } else {
       this.time.delayedCall(500, () => {
@@ -1152,19 +1261,20 @@ export class GameScene extends Phaser.Scene {
   }
 
   public scheduleDebouncedCloudSave(): void {
-    if (!this.player || this.player.isDead() || this.isGameOverPending) return;
+    if (!this.player || this.player.isDead() || this.isGameOverPending || isPilotPreviewSession()) return;
     scheduleDebouncedSave(this.captureCurrentSaveState());
   }
 
-  private handleSaveManual(): boolean {
+  private handleSaveManual(onLocalSave?: (saved: boolean) => void): boolean {
     const zone = this.worldBuilder.getActiveZone();
     const zoneName = zone ? zone.atmosphere.titleVietnamese : this.currentZoneId;
-    return SaveManager.saveGame(`LƯU THỦ CÔNG (${zoneName})`, this.currentZoneId, this.player.x, this.player.y);
+    return SaveManager.saveGame(`LƯU THỦ CÔNG (${zoneName})`, this.currentZoneId, this.player.x, this.player.y, onLocalSave);
   }
 
   private isGameplayInputLocked(): boolean {
     return Boolean(
       (this.player && this.player.isDead()) ||
+      this.isTransitioning ||
       this.isGameOverPending ||
       (this.gameOverModal && this.gameOverModal.isOpen) ||
       (this.pauseModal && this.pauseModal.isOpen) ||
@@ -1172,8 +1282,356 @@ export class GameScene extends Phaser.Scene {
       (this.dialogueSystem && this.dialogueSystem.isActive) ||
       (this.craftingModal && this.craftingModal.isOpen) ||
       (this.journalModal && this.journalModal.isOpen) ||
+      this.isCinematicPilotActive ||
+      Boolean(this.uiScene?.cinematicPilot?.isActive?.()) ||
       (this.uiScene && this.uiScene.isAnyModalOpen)
     );
+  }
+
+  /**
+   * HW-PHASER-DEV-03 CINEMATIC PILOT — HW-NARRATIVE-001 ("A PLACE TO RETURN — NƠI ĐỂ TRỞ VỀ")
+   * Diễn ra trực tiếp tại Làng Bellhollow bên ánh lửa trung tâm, giữ nguyên bản đồ gameplay và Canon hiện hành.
+   */
+  public playNarrativePilot001(): void {
+    if (this.isCinematicPilotActive || !this.uiScene || !this.player) return;
+    this.isCinematicPilotActive = true;
+
+    this.worldBuilder.ensureZoneRendered('bellhollow');
+    this.worldBuilder.setActiveZone('bellhollow');
+    this.currentZoneId = 'bellhollow';
+    this.applyCameraBoundsForZone('bellhollow');
+    this.audioManager.setAmbienceZone('bellhollow');
+
+    // Đặt nhân vật tại khoảng sân đá ấm bên ánh lửa trung tâm Bellhollow (860, 310)
+    this.wasInSanctuary = true;
+    this.act0TutorialDone = true;
+    const hearthX = 860;
+    const hearthY = 310;
+    this.player.beginCinematicInputShield();
+    this.player.setPosition(hearthX - 38, hearthY + 10);
+    if (this.player.body) (this.player.body as Phaser.Physics.Arcade.Body).reset(hearthX - 38, hearthY + 10);
+    this.player.setVelocity(0, 0);
+    this.player.setFacing('right');
+    if (this.player.isWeaponDrawn()) {
+      (this.player as any)._isWeaponDrawn = false;
+    }
+    this.player.playIdle();
+
+    for (const npc of this.npcs) {
+      npc.setCinematicSuppressed(true);
+    }
+    const eddaNpc = this.npcs.find((n) => n.spec.id === 'npc_edda');
+    const eddaOrig = eddaNpc ? { x: eddaNpc.x, y: eddaNpc.y, flipX: eddaNpc.npcSprite?.flipX ?? false } : null;
+    if (eddaNpc) {
+      eddaNpc.setPosition(hearthX + 38, hearthY + 10);
+      eddaNpc.npcSprite?.setFlipX(true); // Quay mặt nhìn Kỵ sĩ lữ hành bên kia ánh lửa
+    }
+
+    const cam = this.cameras.main;
+    cam.stopFollow();
+    cam.pan(hearthX, hearthY + 24, 700, 'Sine.easeInOut', true);
+    cam.zoomTo(2.42, 800, 'Sine.easeInOut', true);
+    this.worldBuilder.updateCameraCulling(cam);
+    this.updateEntityCameraCulling();
+
+    this.uiScene.playCinematicDialogue({
+      ...HW_NARRATIVE_001_PILOT_CONFIG,
+      onBeatChange: (_index, beat) => {
+        if (eddaNpc?.npcSprite && beat.eddaLookEast !== undefined) {
+          eddaNpc.npcSprite.setFlipX(!beat.eddaLookEast);
+        }
+      },
+      onComplete: (wasSkipped) => {
+        for (const npc of this.npcs) {
+          npc.setCinematicSuppressed(false);
+        }
+        if (eddaNpc && eddaOrig) {
+          eddaNpc.setPosition(eddaOrig.x, eddaOrig.y);
+          eddaNpc.npcSprite?.setFlipX(eddaOrig.flipX);
+        }
+        cam.zoomTo(2.2, 420, 'Sine.easeOut', true);
+        this.cameraSystem.follow(this.player);
+        this.lastModalCloseTime = Date.now();
+        this.player.endCinematicInputShield(650);
+        this.player.playIdle();
+        this.isCinematicPilotActive = false;
+        this.worldBuilder.updateCameraCulling(cam);
+        this.playerState.setStoryFlag('narrative_seen:hw_narrative_001');
+        this.playerState.promoteNpcBond('npc_edda', 2);
+        this.playerState.unlockLore('lore_bellhollow_return_promise');
+        if (this.uiScene) {
+          this.uiScene.showPopupMessage(
+            wasSkipped
+              ? '🕊️ Đã bỏ qua cảnh hội thoại. Chào mừng trở lại Làng Bellhollow.'
+              : '🔥 Khoảnh khắc bên ánh lửa Bellhollow khép lại êm đềm.'
+          );
+        }
+      },
+    });
+  }
+
+  /**
+   * M4 — HW-NARRATIVE-002 ("Bên Tro Tàn Lời Thề"):
+   * Cảnh Type B tập trung camera bên Sir Vaelen tại Trạm Lửa Rừng Tĩnh Lặng (tôn trọng thiếu portrait high-res).
+   */
+  public playNarrative002Ember(): void {
+    if (this.isCinematicPilotActive || this.dialogueSystem.isActive || this.uiScene?.isAnyModalOpen) return;
+    this.playerState.setStoryFlag('narrative_seen:hw_narrative_002');
+    const cam = this.cameras.main;
+    cam.stopFollow();
+    cam.pan(1455, 710, 480, 'Sine.easeInOut', true);
+    CampSanctuarySystem.getInstance().onDialogueStart(this.player?.x);
+    this.player?.resetAllInputState();
+    for (const npc of this.npcs) {
+      npc.setCinematicSuppressed(true);
+    }
+    this.dialogueSystem.startDialogue('hw_narrative_002_comrade_ember');
+    this.playerState.unlockLore('lore_vaelen_quiet_ember');
+    this.playerState.promoteNpcBond('npc_campfire_knight', 3);
+    const cleanupNarrative002Focus = () => {
+      this.events.off('dialogue_completed', cleanupNarrative002Focus);
+      this.events.off('dialogue_cancelled', cleanupNarrative002Focus);
+      for (const npc of this.npcs) {
+        npc.setCinematicSuppressed(false);
+      }
+      if (this.player) {
+        this.cameraSystem.follow(this.player);
+      }
+    };
+    this.events.on('dialogue_completed', cleanupNarrative002Focus);
+    this.events.on('dialogue_cancelled', cleanupNarrative002Focus);
+  }
+
+  /**
+   * M4 — HW-NARRATIVE-003 ("Trước Giờ Ngân Chuông"):
+   * Cảnh Type C chuẩn PILOT-R3 bên ánh lửa Bellhollow trước khi gắn Lưỡi Chuông Đồng (bảo toàn Identity Reveal Gate).
+   */
+  public playNarrative003BeforeToll(): void {
+    if (this.isCinematicPilotActive || !this.uiScene || !this.player || this.dialogueSystem.isActive) return;
+    this.isCinematicPilotActive = true;
+    this.playerState.setStoryFlag('narrative_seen:hw_narrative_003');
+
+    this.worldBuilder.ensureZoneRendered('bellhollow');
+    this.worldBuilder.setActiveZone('bellhollow');
+    this.currentZoneId = 'bellhollow';
+    this.applyCameraBoundsForZone('bellhollow');
+
+    const hearthX = 860;
+    const hearthY = 310;
+    this.player.beginCinematicInputShield();
+    this.player.setPosition(hearthX - 38, hearthY + 10);
+    if (this.player.body) (this.player.body as Phaser.Physics.Arcade.Body).reset(hearthX - 38, hearthY + 10);
+    this.player.setVelocity(0, 0);
+    this.player.setFacing('right');
+    this.player.playIdle();
+
+    for (const npc of this.npcs) {
+      npc.setCinematicSuppressed(true);
+    }
+    const eddaNpc = this.npcs.find((n) => n.spec.id === 'npc_edda');
+    const eddaOrig = eddaNpc ? { x: eddaNpc.x, y: eddaNpc.y, flipX: eddaNpc.npcSprite?.flipX ?? false } : null;
+    if (eddaNpc) {
+      eddaNpc.setPosition(hearthX + 38, hearthY + 10);
+      eddaNpc.npcSprite?.setFlipX(true);
+    }
+
+    const cam = this.cameras.main;
+    cam.stopFollow();
+    cam.pan(hearthX, hearthY + 24, 680, 'Sine.easeInOut', true);
+    cam.zoomTo(2.42, 760, 'Sine.easeInOut', true);
+
+    const cfg = buildNarrative003Config(this.playerState.canRevealPlayerIdentity());
+    this.uiScene.playCinematicDialogue({
+      ...cfg,
+      onBeatChange: (_idx, beat) => {
+        if (eddaNpc?.npcSprite && beat.eddaLookEast !== undefined) {
+          eddaNpc.npcSprite.setFlipX(!beat.eddaLookEast);
+        }
+      },
+      onComplete: () => {
+        for (const npc of this.npcs) {
+          npc.setCinematicSuppressed(false);
+        }
+        if (eddaNpc && eddaOrig) {
+          eddaNpc.setPosition(eddaOrig.x, eddaOrig.y);
+          eddaNpc.npcSprite?.setFlipX(eddaOrig.flipX);
+        }
+        cam.zoomTo(2.2, 420, 'Sine.easeOut', true);
+        this.cameraSystem.follow(this.player);
+        this.lastModalCloseTime = Date.now();
+        this.player.endCinematicInputShield(650);
+        this.player.playIdle();
+        this.isCinematicPilotActive = false;
+        this.playerState.unlockLore('lore_before_the_first_toll');
+        this.playerState.promoteNpcBond('npc_edda', 3);
+        if (this.uiScene) {
+          this.uiScene.showPopupMessage('🔔 Hãy tiến về Tháp Chuông phía Bắc quảng trường để gắn Lưỡi Chuông Đồng.');
+        }
+      },
+    });
+  }
+
+  private evaluateCanonicalNarrativeTriggers(): void {
+    if (
+      !this.player ||
+      !this.uiScene ||
+      this.isCinematicPilotActive ||
+      this.dialogueSystem.isActive ||
+      this.uiScene.isAnyModalOpen ||
+      this.isTransitioning ||
+      this.isAct5ChaseActive ||
+      this.isBossFightActive ||
+      this.endingSystem?.isEndingActive
+    ) {
+      return;
+    }
+
+    const px = this.player.x;
+    const py = this.player.y;
+
+    // HW-NARRATIVE-003: Mang Lưỡi Chuông Đồng trở về quảng trường Bellhollow trước khi rung chuông
+    if (
+      this.currentZoneId === 'bellhollow' &&
+      (this.playerState.getItemCount('quest_bronze_clapper') > 0 || this.playerState.hasFlag('clapper_collected')) &&
+      !this.playerState.hasFlag('bell_rung') &&
+      !this.playerState.hasStoryFlag('narrative_seen:hw_narrative_003') &&
+      Math.hypot(px - 860, py - 310) <= 175
+    ) {
+      this.playNarrative003BeforeToll();
+      return;
+    }
+
+    // HW-NARRATIVE-001: Tách khỏi điều kiện mở cổng OR Gate — chỉ phát khi ĐÃ gặp Edda, Cổng Đông đã mở,
+    // và người chơi thực sự bước ra trục đường rời Cổng Đông (không ngắt quãng giữa quảng trường trước khi gặp Edda).
+    if (
+      this.currentZoneId === 'bellhollow' &&
+      this.playerState.hasFlag('talked_to_edda') &&
+      this.playerState.isEastGateUnlocked() &&
+      !this.playerState.hasStoryFlag('narrative_seen:hw_narrative_001') &&
+      px >= 1240 &&
+      px <= 1520 &&
+      py >= 190 &&
+      py <= 380
+    ) {
+      this.playerState.setStoryFlag('narrative_seen:hw_narrative_001');
+      this.playNarrativePilot001();
+      return;
+    }
+
+    // HW-NARRATIVE-002: Gặp Sir Vaelen bên Tro Tàn Lời Thề sau khi nhận manh mối Khuôn Chuông / xong Q2
+    if (
+      this.currentZoneId === 'outer_woods' &&
+      (this.playerState.hasFlag('vaelen_mold_quest_assigned') || this.playerState.hasFlag('campfire_knight_q2_completed')) &&
+      !this.playerState.hasStoryFlag('narrative_seen:hw_narrative_002') &&
+      Math.hypot(px - 1470, py - 710) <= 120
+    ) {
+      this.playNarrative002Ember();
+    }
+  }
+
+  /**
+   * M1 — Khoảnh khắc tĩnh lặng bên ánh lửa trại / tháp chuông (Moments of Silence)
+   * Bảo toàn Cinematic Input Shield & NPC suppression, giúp Bellhollow thực sự là nơi để trở về.
+   */
+  public playMomentOfSilence(kind: 'bellhollow_hearth' | 'quiet_bonfire' | 'belltower_gaze' = 'bellhollow_hearth'): void {
+    if (this.isCinematicPilotActive || !this.uiScene || !this.player || this.isAct5ChaseActive) return;
+    this.isCinematicPilotActive = true;
+
+    this.player.beginCinematicInputShield();
+    if (this.player.body) {
+      (this.player.body as Phaser.Physics.Arcade.Body).setVelocity(0, 0);
+    }
+    for (const npc of this.npcs) {
+      npc.setCinematicSuppressed(true);
+    }
+
+    const targets: Record<typeof kind, { x: number; y: number; titleVi: string; lines: string[]; facing: 'left' | 'right' | 'down' | 'up' }> = {
+      bellhollow_hearth: {
+        x: 860,
+        y: 310,
+        titleVi: 'KHOẢNH KHẮC BÊN ÁNH LỬA',
+        facing: 'right',
+        lines: [
+          'Tiếng củi khô nổ khẽ giữa quảng trường đá. Ngoài kia màn sương vẫn đợi, nhưng lúc này ngọn lửa còn ấm.',
+          'Hơi ấm dịu nhẹ thấm qua lớp giáp nặng nề. Ở Bellhollow, ít nhất đêm nay không có kẻ nào rình rập.',
+          'Những tàn lửa bay lên rồi tan vào bầu trời lạnh. Một khoảng lặng hiếm hoi trước khi lại lên đường.',
+        ],
+      },
+      quiet_bonfire: {
+        x: 1470,
+        y: 710,
+        titleVi: 'TRẠM LỬA RỪNG TĨNH LẶNG',
+        facing: 'right',
+        lines: [
+          'Ngọn lửa đá cổ lặng lẽ xua tan lớp sương lạnh quanh trạm gác. Sir Vaelen vẫn quỳ im lìm canh giữ.',
+        ],
+      },
+      belltower_gaze: {
+        x: 900,
+        y: 145,
+        titleVi: 'DƯỚI CHÂN THÁP CHUÔNG CÂM',
+        facing: 'up',
+        lines: [
+          'Đại Hồng Chung treo lặng lẽ trong gió núi, chờ ngày tiếng ngân xưa đánh thức thung lũng.',
+        ],
+      },
+    };
+
+    const cfg = targets[kind];
+    if (kind === 'bellhollow_hearth') {
+      this.player.setPosition(822, 320);
+      if (this.player.body) (this.player.body as Phaser.Physics.Arcade.Body).reset(822, 320);
+    }
+    this.player.setFacing(cfg.facing);
+    this.player.playIdle();
+
+    this.playerState.modifyComposure(12);
+    if (typeof this.playerState.stats.moisture === 'number') {
+      this.playerState.stats.moisture = Math.max(0, this.playerState.stats.moisture - 20);
+    }
+    if (typeof this.playerState.stats.temperature === 'number') {
+      this.playerState.stats.temperature = Math.min(100, this.playerState.stats.temperature + 15);
+    }
+    this.playerState.emit('stats_changed', this.playerState.stats);
+
+    const line = cfg.lines[Math.floor(Math.random() * cfg.lines.length)];
+    const cam = this.cameras.main;
+    cam.stopFollow();
+    cam.pan(cfg.x, cfg.y + 18, 650, 'Sine.easeInOut', true);
+    cam.zoomTo(2.40, 750, 'Sine.easeInOut', true);
+
+    this.uiScene.playCinematicDialogue({
+      id: `moment_silence_${kind}`,
+      mode: 'silence',
+      titleVi: cfg.titleVi,
+      leftSpeakerName: '',
+      leftPortraitKey: 'pilot_wayfarer_bust',
+      rightSpeakerName: '',
+      rightPortraitKey: 'pilot_edda_bust',
+      beats: [
+        {
+          speaker: '',
+          side: 'none',
+          pauseMs: 3200,
+          text: line,
+        },
+      ],
+      onComplete: () => {
+        for (const npc of this.npcs) {
+          npc.setCinematicSuppressed(false);
+        }
+        cam.zoomTo(2.2, 420, 'Sine.easeOut', true);
+        this.cameraSystem.follow(this.player);
+        this.lastModalCloseTime = Date.now();
+        this.player.endCinematicInputShield(650);
+        this.player.playIdle();
+        this.isCinematicPilotActive = false;
+        this.worldBuilder.updateCameraCulling(cam);
+        if (this.uiScene) {
+          this.uiScene.showPopupMessage('🕊️ Hơi ấm ánh lửa giúp tâm trí bình ổn trở lại (+12 Tinh Thần).');
+        }
+      },
+    });
   }
 
   /**
@@ -1370,7 +1828,7 @@ export class GameScene extends Phaser.Scene {
 
     if (SafeSpawnResolver.isPositionBlocked(this, this.player.x, this.player.y)) {
       const result = SafeSpawnResolver.resolveSafeSpawn(this, this.player.x, this.player.y, this.currentZoneId);
-      if (result.adjusted) {
+      if (result?.adjusted) {
         this.player.setPosition(result.x, result.y);
         this.player.lastSafePosition = { x: result.x, y: result.y };
         if (this.player.body) {
@@ -1427,25 +1885,60 @@ export class GameScene extends Phaser.Scene {
       this.cameras.main.fadeIn(600, 0, 0, 0);
     }
 
-    // Dựng hình bóng The Echo mờ ảo dẫn đường tại X: 350, Y: 220
-    this.act0EchoGfx = this.add.graphics();
-    this.act0EchoGfx.fillStyle(0x7fb3d5, 0.45);
-    this.act0EchoGfx.fillEllipse(350, 220, 16, 32);
-    this.act0EchoGfx.fillStyle(0xebf5fb, 0.7);
-    this.act0EchoGfx.fillCircle(350, 206, 6);
-    this.act0EchoGfx.setDepth(230);
+    // Group 2: Dùng sprite fog_smooth thay cho Phaser.Graphics procedural (AI_IRON_RULES §3)
+    // The Echo dẫn đường tại X:350 Y:220 — tô màu xanh sương huyền bí
+    if (this.textures.exists(SPRITE_FOG_SMOOTH)) {
+      this.act0EchoGfx = this.add.graphics(); // Giữ field để code destroy cũ vẫn hoạt động
+      const echoSprite = this.add.image(350, 220, SPRITE_FOG_SMOOTH)
+        .setAlpha(0)
+        .setScale(0.08)
+        .setTint(0x88ccff)
+        .setDepth(230)
+        .setScrollFactor(0);
 
-    this.tweens.add({
-      targets: this.act0EchoGfx,
-      alpha: 0.25,
-      y: 216,
-      duration: 1200,
-      yoyo: true,
-      repeat: -1
-    });
+      this.tweens.add({
+        targets: echoSprite,
+        alpha: 0.6,
+        duration: 800,
+        ease: 'Sine.easeInOut',
+        onComplete: () => {
+          this.tweens.add({
+            targets: echoSprite,
+            alpha: 0.2,
+            y: 216,
+            scaleX: 0.09,
+            scaleY: 0.07,
+            duration: 1200,
+            yoyo: true,
+            repeat: -1,
+            ease: 'Sine.easeInOut'
+          });
+        }
+      });
+
+      // Liên kết vào act0EchoGfx để destroy cùng lúc với Graphics cũ
+      this.events.once('act0_intro_cleanup', () => echoSprite.destroy());
+    } else {
+      // Fallback: giữ nguyên graphics gốc nếu texture chưa nạp
+      this.act0EchoGfx = this.add.graphics();
+      this.act0EchoGfx.fillStyle(0x7fb3d5, 0.45);
+      this.act0EchoGfx.fillEllipse(350, 220, 16, 32);
+      this.act0EchoGfx.fillStyle(0xebf5fb, 0.7);
+      this.act0EchoGfx.fillCircle(350, 206, 6);
+      this.act0EchoGfx.setDepth(230);
+
+      this.tweens.add({
+        targets: this.act0EchoGfx,
+        alpha: 0.25,
+        y: 216,
+        duration: 1200,
+        yoyo: true,
+        repeat: -1
+      });
+    }
 
     this.time.delayedCall(800, () => {
-      this.audioManager.playBronzeBellToll();
+      this.audioManager.playIntroBell();
       if (this.uiScene) {
         this.uiScene.showPopupMessage('🔔 Một tiếng chuông đồng mơ hồ ngân vang từ phía Đông màn sương...');
       }
@@ -1483,6 +1976,7 @@ export class GameScene extends Phaser.Scene {
     CampSanctuarySystem.getInstance().registerKnightEntity(campfireKnight);
 
     this.npcs.push(campfireKnight);
+    this.spawnMordricNPC();
 
     // C4-13-17 & C4-132-03: Thiết lập va chạm vật lý giữa BlackKnightPlayer và toàn bộ 5 NPC làng Bellhollow (hộp chân gọn 22x14 px)
     if (this.npcCollider) {
@@ -1496,6 +1990,25 @@ export class GameScene extends Phaser.Scene {
         }
       });
     }
+  }
+
+  private spawnMordricNPC(position?: { x: number; y: number; flipX: boolean }): void {
+    if (!this.playerState.hasFlag('boss_hooded_knight_defeated') ||
+        this.npcs.some(npc => npc.spec.id === MORDRIC_NPC_ID)) return;
+
+    const marker = this.worldBuilder.getTiledEncounterMarkers('deep_forest')?.get('mordric');
+    const place = position && !SafeSpawnResolver.isPositionBlocked(this, position.x, position.y, 3) ? position : marker;
+    if (!place) return;
+    const npc = new NPCEntity(this, {
+      id: MORDRIC_NPC_ID,
+      name: 'Sir Mordric',
+      title: 'Hiệp sĩ của Bellhollow',
+      x: place.x,
+      y: place.y,
+      dialogueKey: 'mordric_memory_intro'
+    });
+    npc.npcSprite.setFlipX(position?.flipX ?? true);
+    this.npcs.push(npc);
   }
 
   /**
@@ -1586,6 +2099,37 @@ export class GameScene extends Phaser.Scene {
     return 'none';
   }
 
+  private pickLivingNpcAmbientLine(npcId: string, isDarkEvening: boolean): string | null {
+    const isRevealed = this.playerState.canRevealPlayerIdentity();
+    const eastOpen = this.playerState.isEastGateUnlocked();
+    const bondTier = this.playerState.getNpcBondTier(npcId);
+    const pool: Record<string, string[]> = {
+      npc_edda: isRevealed
+        ? ['"Chuông cổ dường như nhận ra bước chân cậu..."', '"Ánh lửa tối nay bình yên hơn nhiều rồi."']
+        : isDarkEvening
+          ? ['"Đêm xuống rồi... cậu đừng đi quá xa khỏi ánh đèn."', '"Trên tháp chuông gió thổi lạnh lắm..."']
+          : ['"Ngọn lửa giữa sân vẫn cháy đều."', eastOpen ? '"Ngoài cổng Đông sương vẫn dày đặc."' : '"Khách lữ hành nhìn quen quá..."'],
+      npc_garth: isDarkEvening
+        ? ['"Cổng làng khóa kỹ rồi, cứ nghỉ chân đi."', '"Canh gác đêm nay yên ắng hơn mọi khi."']
+        : [eastOpen ? '"Đường ra Rừng Ngoại Vi lắm bẫy rễ cây."' : '"Trời quang thế này nhưng đừng chủ quan."'],
+      npc_neris: isDarkEvening
+        ? ['"Sương đêm dễ nhiễm lạnh, nhớ châm dầu đèn."', '"Nồi thảo dược vừa sắc xong, thơm dịu lắm."']
+        : ['"Mảnh vườn hôm nay nảy thêm vài mầm mới."', '"Có mệt thì ghé qua lấy chén trà ấm."'],
+      npc_bram: isDarkEvening
+        ? ['"Than lò sắp tàn, thêm thanh củi nữa thôi..."', '"Giáp trụ tốt nhất luôn nặng hơn vẻ ngoài."']
+        : [bondTier >= 2 ? '"Cần mài lại giáo hay rèn gì cứ gọi ta."' : '"Tiếng búa đều nhịp giúp lòng người bớt lo."'],
+      npc_finn: isDarkEvening
+        ? ['"Đừng lại gần bìa rừng lúc tối muộn nhé..."', '"Nghe tiếng lá xào xạc phía Đông không?"']
+        : ['"Hôm nay có vài mảnh giấy trôi gần cổng Tây."', '"Người lớn hay giấu chuyện hồi xưa lắm."'],
+      npc_campfire_knight: isRevealed
+        ? ['"Lời thề năm xưa... vẫn cháy trong tro tàn."', '"Đứng bên ngọn lửa này một lát đi, chiến hữu."']
+        : ['"Ngọn lửa còn cháy... ta còn giữ."', '"Sương ngoài kia đặc quánh, đừng để tắt đèn."'],
+    };
+    const list = pool[npcId];
+    if (!list || list.length === 0) return null;
+    return list[Math.floor(Math.random() * list.length)];
+  }
+
   private canTakeEncounterDamage(): boolean {
     const dev = DeveloperModeManager.getInstance();
     return !dev.isEnabled || (!dev.isGodMode && !dev.isFreezeAI);
@@ -1608,50 +2152,107 @@ export class GameScene extends Phaser.Scene {
     // Va chạm giữa The Listener và thế giới
     this.physics.add.collider(this.listenerMonster, this.worldBuilder.colliderGroup);
 
-    // Va chạm rượt đuổi: nếu The Listener chạm vào Satyr ngoài chỗ nấp
-    this.physics.add.overlap(this.player, this.listenerMonster, () => {
-      if (!this.canTakeEncounterDamage()) return;
-      if (this.isGameOverPending || (this.player && this.player.isDead())) return;
+    this.physics.add.overlap(this.player, this.listenerMonster, () => this.handleListenerContact());
 
-      if (!this.player.stats.isHiding && !this.player.isHurt() && this.listenerMonster.canAttack()) {
-        // Kích hoạt hồi chiêu tấn công 1.5s để người chơi có cơ hội chạy trốn hoặc nấp
-        this.listenerMonster.triggerAttackCooldown(1500);
-
-        // Tấn công gây sát thương vừa phải (25 HP, 25 Composure)
-        this.playerState.stats.health = Math.max(0, this.playerState.stats.health - 25);
-        this.playerState.stats.composure = Math.max(5, this.playerState.stats.composure - 25);
-        this.cameraSystem.shake(250, 0.015);
-        this.cameraSystem.flash(200, 180, 0, 0);
-
-        if (this.playerState.stats.health <= 0) {
-          this.triggerPlayerDeath('Bị Kẻ Lắng Nghe bắt kịp và tấn công hạ gục...');
-          return;
-        }
-
-        if (this.uiScene) {
-          this.uiScene.showPopupMessage('⚠️ BẠN ĐÃ BỊ KẺ LẮNG NGHE TẤN CÔNG! Hãy nấp ngay vào Thân Cây Rỗng hoặc ném Mồi Nhử [Q]!');
-        }
-
-        // Đẩy Satyr lùi lại 55px tạo khoảng cách phản xạ
-        const pushAngle = Math.atan2(this.player.y - this.listenerMonster.y, this.player.x - this.listenerMonster.x);
-        this.player.setPosition(this.player.x + Math.cos(pushAngle) * 55, this.player.y + Math.sin(pushAngle) * 55);
-        this.player.playHurt();
-      }
-    });
-
-    // V15-48: Tự động ép tiêu điểm bàn phím cho Canvas khi khởi tạo cảnh chơi GameScene
-    const focusCanvas = () => {
-      try {
-        window.focus();
-        if (this.game && this.game.canvas) {
-          this.game.canvas.focus();
-        }
-      } catch {}
-    };
-    focusCanvas();
+    // RT-002 / V15-48: Chỉ trả tiêu điểm bàn phím cho Canvas khi có tương tác người dùng (pointerdown)
     this.input.on('pointerdown', () => {
-      focusCanvas();
+      focusGameCanvasSafely(this.game?.canvas);
     });
+  }
+
+  private canEncounterListener(): boolean {
+    return this.canTakeEncounterDamage() && !this.isGameplayInputLocked() && !this.player.stats.isHiding &&
+      !isVillageSanctuary(this.currentZoneId) && this.currentZoneId !== 'fog_crossing' &&
+      !CampSanctuarySystem.getInstance().isPlayerInSanctuary(this.player.x, this.player.y, this.currentZoneId);
+  }
+
+  private handleListenerContact(): void {
+    const listener = this.listenerMonster;
+    if (!listener?.body?.enable || listener.isDaylightRetreating() || !this.canEncounterListener()) return;
+    if (this.timeSystem?.getCurrentPhase() !== 'NIGHT') {
+      if (this.isAct5ChaseActive) return;
+      if (listener.isDaylightStrikeActive()) {
+        this.resolveListenerDaylightStrike(listener);
+      } else if (!listener.isDaylightAmbushing()) {
+        this.triggerListenerDaylightEncounter();
+      }
+      return;
+    }
+    if (this.player.isHurt() || !listener.canAttack()) return;
+    listener.triggerAttackCooldown(1500);
+    if (!this.player.playHurt(undefined, undefined, listener)) return;
+    this.playerState.stats.health = Math.max(0, this.playerState.stats.health - 25);
+    this.playerState.stats.composure = Math.max(5, this.playerState.stats.composure - 25);
+    this.cameraSystem.shake(250, 0.015);
+    this.cameraSystem.flash(200, 180, 0, 0);
+    if (this.playerState.stats.health <= 0) {
+      this.triggerPlayerDeath('Bị Kẻ Lắng Nghe bắt kịp và tấn công hạ gục...');
+      return;
+    }
+    this.uiScene?.showPopupMessage('⚠️ Kẻ Lắng Nghe đã bắt kịp bạn! Hãy nấp vào Thân Cây Rỗng hoặc dùng Mồi Nhử [Q]!');
+    const angle = Math.atan2(this.player.y - listener.y, this.player.x - listener.x);
+    this.player.setPosition(this.player.x + Math.cos(angle) * 55, this.player.y + Math.sin(angle) * 55);
+  }
+
+  private getListenerDaylightFlags(): { scare: string; ambush: string } {
+    const day = this.timeSystem?.getDayCount() ?? this.playerState.dayCount;
+    return { scare: `listener_day_scare:${day}`, ambush: `listener_day_ambush:${day}` };
+  }
+
+  private triggerListenerDaylightEncounter(): void {
+    const listener = this.listenerMonster;
+    if (!listener || listener.isDaylightRetreating() || listener.isDaylightAmbushing()) return;
+    const flags = this.getListenerDaylightFlags();
+    if (this.playerState.hasFlag(flags.ambush)) {
+      listener.retreatInDaylight(true, false);
+      return;
+    }
+    if (this.playerState.hasFlag(flags.scare)) {
+      if (this.player.isHurt()) return;
+      this.playerState.setFlag(flags.ambush);
+      listener.beginDaylightAmbush(this.player.x, this.player.y);
+      this.audioManager.playListenerAlert();
+      return;
+    }
+
+    this.playerState.setFlag(flags.scare);
+    listener.retreatInDaylight();
+    this.playerState.observeCreature('listener');
+    const ratio = BALANCE_CONFIG.enemies.listener_daylight.scareComposureRatio;
+    this.playerState.modifyComposure(-this.playerState.stats.maxComposure * ratio);
+    this.audioManager.playListenerScare();
+    this.cameraSystem.shake(250, 0.011);
+    this.cameraSystem.flash(150, 96, 68, 46);
+    this.uiScene?.showPopupMessage(`Kẻ Lắng Nghe dọa bạn rồi biến vào sương. Mất ${ratio * 100}% Tinh Thần tối đa.`);
+  }
+
+  private resolveListenerDaylightStrike(listener: TheListener): void {
+    if (this.player.isHurt()) return;
+    listener.retreatInDaylight(true);
+    if (!this.player.playHurt(undefined, undefined, listener)) return;
+
+    const stats = this.playerState.stats;
+    const ratio = BALANCE_CONFIG.enemies.listener_daylight.ambushHealthRatio;
+    stats.health = Math.max(0, stats.health - stats.maxHealth * ratio);
+    this.audioManager.playListenerScare();
+    this.cameraSystem.shake(210, 0.012);
+    this.uiScene?.showPopupMessage(`Kẻ Lắng Nghe vụt tấn công rồi tan vào sương. Mất ${ratio * 100}% Sinh Lực tối đa.`);
+    if (stats.health <= 0) this.triggerPlayerDeath('Gục ngã sau cú tập kích của Kẻ Lắng Nghe.');
+  }
+
+  private checkListenerDaylightSighting(): void {
+    const listener = this.listenerMonster;
+    const player = this.player;
+    if (!listener?.visible || listener.isDaylightRetreating() || listener.isDaylightAmbushing() ||
+        Phaser.Math.Distance.Between(player.x, player.y, listener.x, listener.y) > 100 || !this.canEncounterListener()) return;
+    const sightLine = new Phaser.Geom.Line(player.x, player.y - 12, listener.x, listener.y - 12);
+    for (const collider of this.worldBuilder.colliderGroup.getChildren()) {
+      const body = (collider as Phaser.Physics.Arcade.Sprite).body;
+      if (!body?.enable || body.checkCollision.none) continue;
+      const bounds = new Phaser.Geom.Rectangle(body.x, body.y, body.width, body.height);
+      if (Phaser.Geom.Intersects.LineToRectangle(sightLine, bounds)) return;
+    }
+    this.triggerListenerDaylightEncounter();
   }
 
   private setupFogOfWar(): void {
@@ -1916,9 +2517,7 @@ export class GameScene extends Phaser.Scene {
           this.handleESCPress();
         }
       }
-      if (this.debugOverlay) {
-        this.debugOverlay.update(this.currentZoneId);
-      }
+      this.debugOverlay?.update(this.currentZoneId);
       if (this.hitboxInspector) {
         this.hitboxInspector.update(this.currentZoneId);
       }
@@ -1930,8 +2529,10 @@ export class GameScene extends Phaser.Scene {
       this.farmingSystem.update();
     }
 
-    // Khóa điều khiển nếu Ending đang chạy hoặc UI modal mở
+    // Khóa điều khiển nếu Ending đang chạy, Pilot điện ảnh đang phát, hoặc UI modal mở
+    const isPilotActive = this.isCinematicPilotActive || Boolean(this.uiScene?.cinematicPilot?.isActive?.());
     const isUIBusy =
+      isPilotActive ||
       this.endingSystem.isEndingActive ||
       this.dialogueSystem.isActive ||
       this.craftingModal.isOpen ||
@@ -2023,9 +2624,11 @@ export class GameScene extends Phaser.Scene {
       }
     } else {
       if (this.player) {
-        (this.player.body as Phaser.Physics.Arcade.Body).setVelocity(0, 0);
-        this.player.playIdle();
+        this.player.forceIdleSync();
 
+        if (isPilotActive) {
+          this.player.resetAllInputState();
+        } else {
         // V15-44: Xử lý phím toggle giao diện TRƯỚC KHI reset state
         const isPauseReq = this.player.isPauseRequested();
         const isCraftReq = this.player.isCraftingRequested();
@@ -2075,12 +2678,14 @@ export class GameScene extends Phaser.Scene {
         }
 
         this.player.resetAllInputState();
+        }
       }
     }
 
     // Resolve the foot position before survival and the HUD consume the zone.
     this.checkZoneTransitions(delta);
     this.handleZoneLogic();
+    this.evaluateCanonicalNarrativeTriggers();
 
     // Cập nhật hệ thống sinh tồn (PlayerState.stats là nguồn dữ liệu duy nhất)
     const inDeepFog = this.currentZoneId === 'fog_crossing' || this.currentZoneId === 'silent_mire' || this.currentZoneId === 'deep_forest' || this.isAct5ChaseActive;
@@ -2097,7 +2702,7 @@ export class GameScene extends Phaser.Scene {
     );
 
     // C4-132-02: Thông báo phản hồi nhẹ nhàng khi người chơi đứng sưởi ấm bên lửa trại hồi phục
-    if (this.survivalSystem.isNearWarmth(this.player.x, this.player.y)) {
+    if (!this.isCinematicPilotActive && this.survivalSystem.isNearWarmth(this.player.x, this.player.y)) {
       const now = Date.now();
       if (!this.lastWarmthFeedbackTime || now - this.lastWarmthFeedbackTime > 12000) {
         this.lastWarmthFeedbackTime = now;
@@ -2185,7 +2790,7 @@ export class GameScene extends Phaser.Scene {
     const comp = this.playerState.stats.composure;
 
     // Kiểm tra quái vật đang săn đuổi hoặc áp sát trong bán kính 220px (hoặc The Listener trong 260px)
-    const distToListener = (this.listenerMonster && this.listenerMonster.active)
+    const distToListener = (this.listenerMonster && this.listenerMonster.active && !this.listenerMonster.isDaylightRetreating())
       ? Math.hypot(this.player.x - this.listenerMonster.x, this.player.y - this.listenerMonster.y)
       : 99999;
     const isListenerNear = distToListener <= 260 && !this.player.stats.isHiding;
@@ -2215,6 +2820,9 @@ export class GameScene extends Phaser.Scene {
       this.triggerAct0AtmosphereTelegraph();
     }
 
+    // Group 3 — HW-V16-COMPETITION-01: Booth Micro-Guidance hints (một lần duy nhất mỗi phiên)
+    this.updateBoothMicroHints();
+
     // C4-14-B04: Cân bằng nhịp độ Sanctuary an toàn vs Rừng Sương Mù nguy hiểm
     this.updateSanctuaryAndWildernessAtmosphere(delta);
 
@@ -2225,7 +2833,7 @@ export class GameScene extends Phaser.Scene {
       this.player.y,
       (msg: string) => {
         if (this.uiScene) {
-          this.uiScene.showPopupMessage(`✨ Tiếng Vọng thì thầm: "${msg}"`);
+          this.uiScene.showPopupMessage(`✨ Tiếng Vọng thì thầm: "${msg}"`, 'info', 500);
         }
       },
       this.player.facing,
@@ -2265,6 +2873,8 @@ export class GameScene extends Phaser.Scene {
       (this.listenerMonster.body as Phaser.Physics.Arcade.Body).setVelocity(0, 0);
     }
 
+    this.updateMordricPressurePlates();
+
     // V1.4: Cập nhật hệ sinh thái sinh vật hoang dã (Quạ Rừng & Bướm Đêm Hổ Phách)
     if (!isUIBusy && this.wildlifeSystem && !DeveloperModeManager.getInstance().isFreezeAI) {
       const isLanternLit = Boolean(this.player.stats.isLanternOn && this.player.stats.lanternOil > 0);
@@ -2298,6 +2908,7 @@ export class GameScene extends Phaser.Scene {
         this.veilSystem.setBossAwakened(bossAwakened);
       }
       this.audioManager.setBossAwakeningState(bossAwakened);
+      this.updateEncounterHealthHud();
 
       // V14-P8-14B: Đẩy lùi quái vật nếu xâm nhập vòng bảo hộ của Sanctuary Camp
       const campSanctuary = CampSanctuarySystem.getInstance();
@@ -2318,7 +2929,7 @@ export class GameScene extends Phaser.Scene {
       const isSanctuaryProtected = campSanctuary.isPlayerInSanctuary(this.player.x, this.player.y, this.currentZoneId);
 
       // V1.4 - P8-08: Kiểm tra va chạm đòn vồ (Lunge) của Sói Xương với người chơi (Bảo vệ tuyệt đối khi trong Sanctuary Camp)
-      if (this.canTakeEncounterDamage() && !this.isGameOverPending && !this.player.isDead() && !this.player.stats.isHiding && !isSanctuaryProtected) {
+      if (this.canTakeEncounterDamage() && !this.isGameOverPending && !this.player.isDead() && !this.player.stats.isHiding && !isSanctuaryProtected && !isSafeVillageZone) {
         const wolves = this.wildlifeSystem.getSkullWolves();
         for (const wolf of wolves) {
           if (wolf.active && !wolf.isDefeated && wolf.wolfState === 'lunge' && !wolf.hasHitPlayerInCurrentLunge) {
@@ -2328,8 +2939,8 @@ export class GameScene extends Phaser.Scene {
               wolf.onLungeHitPlayer();
 
               // Gây 15 sát thương HP và 15 sát thương Composure
-              this.playerState.stats.health = Math.max(0, this.playerState.stats.health - 15);
-              this.playerState.stats.composure = Math.max(5, this.playerState.stats.composure - 15);
+              this.playerState.stats.health = Math.max(0, this.playerState.stats.health - BALANCE_CONFIG.enemies.skull_wolf.contactHpDamage);
+              this.playerState.stats.composure = Math.max(5, this.playerState.stats.composure - BALANCE_CONFIG.enemies.skull_wolf.contactComposureDamage);
               this.cameraSystem.shake(220, 0.012);
               this.cameraSystem.flash(180, 160, 20, 20);
 
@@ -2343,8 +2954,7 @@ export class GameScene extends Phaser.Scene {
               }
 
               const pushAngle = Math.atan2(this.player.y - wolf.y, this.player.x - wolf.x);
-              this.player.setPosition(this.player.x + Math.cos(pushAngle) * 45, this.player.y + Math.sin(pushAngle) * 45);
-              this.player.playHurt();
+              this.player.playHurt(Math.cos(pushAngle) * 165, Math.sin(pushAngle) * 165);
             }
           }
         }
@@ -2355,8 +2965,8 @@ export class GameScene extends Phaser.Scene {
           if (crow.active && !crow.isDefeated && crow.crowState === 'dive_attack') {
             const dist = Math.hypot(this.player.x - crow.x, this.player.y - crow.y);
             if (dist <= 30 && !this.player.isHurt()) {
-              this.playerState.stats.health = Math.max(0, this.playerState.stats.health - 8);
-              this.playerState.stats.composure = Math.max(5, this.playerState.stats.composure - 10);
+              this.playerState.stats.health = Math.max(0, this.playerState.stats.health - BALANCE_CONFIG.enemies.shadow_crow.contactHpDamage);
+              this.playerState.stats.composure = Math.max(5, this.playerState.stats.composure - BALANCE_CONFIG.enemies.shadow_crow.contactComposureDamage);
               this.cameraSystem.shake(160, 0.008);
               this.player.playHurt();
               if (this.uiScene) {
@@ -2369,16 +2979,18 @@ export class GameScene extends Phaser.Scene {
 
         // V1.4 - P8-09: Kiểm tra đòn đập địa chấn (Combo Slam) của Trùm Bóng Tối Khổng Lồ
         const behemoth = this.wildlifeSystem.getShadowBehemoth();
-        if (behemoth && behemoth.active && !behemoth.isDefeated && behemoth.bossState === 'combo_slam') {
+        if (behemoth && behemoth.active && !behemoth.isDefeated && behemoth.isSlamActive() && !behemoth.hasSlamHit) {
           const dist = Math.hypot(this.player.x - behemoth.x, this.player.y - behemoth.y);
           if (dist <= 90 && !this.player.isHurt()) {
-            this.playerState.stats.health = Math.max(0, this.playerState.stats.health - 25);
-            this.playerState.stats.composure = Math.max(5, this.playerState.stats.composure - 20);
+            behemoth.hasSlamHit = true;
+            this.playerState.stats.health = Math.max(0, this.playerState.stats.health - BALANCE_CONFIG.enemies.shadow_behemoth.contactHpDamage);
+            if (!EquipmentSystem.getInstance().hasBossPanicImmunity()) {
+              this.playerState.stats.composure = Math.max(5, this.playerState.stats.composure - BALANCE_CONFIG.enemies.shadow_behemoth.contactComposureDamage);
+            }
             this.cameraSystem.shake(350, 0.02);
             this.cameraSystem.flash(200, 160, 0, 40);
             const pushAngle = Math.atan2(this.player.y - behemoth.y, this.player.x - behemoth.x);
-            this.player.setPosition(this.player.x + Math.cos(pushAngle) * 60, this.player.y + Math.sin(pushAngle) * 60);
-            this.player.playHurt();
+            this.player.playHurt(Math.cos(pushAngle) * 210, Math.sin(pushAngle) * 210);
             if (this.playerState.stats.health <= 0) {
               this.triggerPlayerDeath('Bị Trùm Bóng Tối Khổng Lồ nghiền nát trong màn đêm...');
               return;
@@ -2392,62 +3004,50 @@ export class GameScene extends Phaser.Scene {
         // V1.4 - P8-10: Kiểm tra đòn chém kiếm của Hiệp Sĩ Sa Ngã
         const fallenKnights = this.wildlifeSystem.getFallenKnights();
         for (const fk of fallenKnights) {
-          if (fk.active && !fk.isDefeated && fk.knightState === 'attack' && !fk.hasHitPlayerInCurrentAttack) {
-            const dist = Math.hypot(this.player.x - fk.x, this.player.y - fk.y);
-            if (dist <= 36 && !this.player.isHurt()) {
-              fk.hasHitPlayerInCurrentAttack = true;
-              this.playerState.stats.health = Math.max(0, this.playerState.stats.health - 14);
-              this.playerState.stats.composure = Math.max(5, this.playerState.stats.composure - 8);
-              this.cameraSystem.shake(200, 0.01);
-              this.player.playHurt();
-              if (this.playerState.stats.health <= 0) {
-                this.triggerPlayerDeath('Bị nhát kiếm của Hiệp Sĩ Sa Ngã kết liễu...');
-                return;
-              }
-              if (this.uiScene) {
-                this.uiScene.showPopupMessage('⚠️ Nhát chém của Hiệp Sĩ Sa Ngã! Hãy phản công khi hắn hồi sức!');
-              }
-            }
+          if (this.player.isHurt() || !fk.canStrike(this.player.x, this.player.y)) continue;
+          fk.hasHitPlayerInCurrentAttack = true;
+          if (!this.player.playHurt(undefined, undefined, fk)) continue;
+          const damage = fk.strikeDamage;
+          this.playerState.stats.health = Math.max(0, this.playerState.stats.health - damage.hp);
+          this.playerState.stats.composure = Math.max(5, this.playerState.stats.composure - damage.composure);
+          this.cameraSystem.shake(200, 0.01);
+          if (this.playerState.stats.health <= 0) {
+            this.triggerPlayerDeath('Bị nhát kiếm của hiệp sĩ kết liễu...');
+            return;
           }
+          this.uiScene?.showPopupMessage('⚠️ Hãy phản công khi hiệp sĩ hồi sức!');
         }
 
         // V1.4 - P8-10: Kiểm tra cú húc càn quét của Kỵ Binh Hắc Ám
         const dreadHorsemen = this.wildlifeSystem.getDreadHorsemen();
         for (const dh of dreadHorsemen) {
-          if (dh.active && !dh.isDefeated && dh.horseState === 'charge' && !dh.hasHitPlayerInCurrentCharge) {
-            const dist = Math.hypot(this.player.x - dh.x, this.player.y - dh.y);
-            if (dist <= 44 && !this.player.isHurt()) {
-              dh.hasHitPlayerInCurrentCharge = true;
-              this.playerState.stats.health = Math.max(0, this.playerState.stats.health - 18);
-              this.playerState.stats.composure = Math.max(5, this.playerState.stats.composure - 12);
-              this.cameraSystem.shake(260, 0.015);
-              const pushX = dh.x < this.player.x ? 50 : -50;
-              this.player.setPosition(this.player.x + pushX, this.player.y);
-              this.player.playHurt();
-              if (this.playerState.stats.health <= 0) {
-                this.triggerPlayerDeath('Bị vó ngựa Kỵ Binh Hắc Ám nghiền nát trên đường mòn...');
-                return;
-              }
-              if (this.uiScene) {
-                this.uiScene.showPopupMessage('⚠️ Cú tông dữ dội của Kỵ Binh Hắc Ám! Hãy né sang hai bên bụi rậm!');
-              }
-            }
+          if (this.player.isHurt() || !dh.canStrike(this.player.x, this.player.y)) continue;
+          dh.hasHitPlayerInCurrentCharge = true;
+          const heading = dh.chargeHeading;
+          if (!this.player.playHurt(heading.x * 190, heading.y * 190, dh)) continue;
+          const damage = dh.strikeDamage;
+          this.playerState.stats.health = Math.max(0, this.playerState.stats.health - damage.hp);
+          this.playerState.stats.composure = Math.max(5, this.playerState.stats.composure - damage.composure);
+          this.cameraSystem.shake(260, 0.015);
+          if (this.playerState.stats.health <= 0) {
+            this.triggerPlayerDeath('Bị vó ngựa Kỵ Binh Hắc Ám nghiền nát trên đường mòn...');
+            return;
           }
+          this.uiScene?.showPopupMessage('⚠️ Kỵ Binh vừa lao tới! Hãy né khỏi đường phi của ngựa.');
         }
 
         // V1.4 - P8-10: Kiểm tra nhát chém cuồng nộ của Chỉ Huy Hiệp Sĩ Trùm Mũ
         const hoodedBoss = this.wildlifeSystem.getHoodedKnight();
-        if (hoodedBoss && hoodedBoss.active && !hoodedBoss.isDefeated && hoodedBoss.bossState === 'attack' && !hoodedBoss.hasHitPlayerInCurrentAttack) {
-          const dist = Math.hypot(this.player.x - hoodedBoss.x, this.player.y - hoodedBoss.y);
-          if (dist <= 75 && !this.player.isHurt()) {
-            hoodedBoss.hasHitPlayerInCurrentAttack = true;
-            this.playerState.stats.health = Math.max(0, this.playerState.stats.health - 26);
-            this.playerState.stats.composure = Math.max(5, this.playerState.stats.composure - 18);
+        if (hoodedBoss?.active && !hoodedBoss.isDefeated && !this.player.isHurt() &&
+            hoodedBoss.canSlashHit(this.player.x, this.player.y)) {
+          hoodedBoss.hasHitPlayerInCurrentAttack = true;
+          const angle = Math.atan2(this.player.y - hoodedBoss.y, this.player.x - hoodedBoss.x);
+          if (this.player.playHurt(Math.cos(angle) * 155, Math.sin(angle) * 155, hoodedBoss)) {
+            const balance = BALANCE_CONFIG.enemies.hooded_knight;
+            this.playerState.stats.health = Math.max(0, this.playerState.stats.health - balance.slashHpDamage);
+            this.playerState.stats.composure = Math.max(5, this.playerState.stats.composure - balance.slashComposureDamage);
             this.cameraSystem.shake(320, 0.018);
             this.cameraSystem.flash(180, 140, 20, 20);
-            const pushAngle = Math.atan2(this.player.y - hoodedBoss.y, this.player.x - hoodedBoss.x);
-            this.player.setPosition(this.player.x + Math.cos(pushAngle) * 55, this.player.y + Math.sin(pushAngle) * 55);
-            this.player.playHurt();
             if (this.playerState.stats.health <= 0) {
               this.triggerPlayerDeath('Gục ngã trước nhát chém cuồng bạo của Kỵ Sĩ Trùm Mũ...');
               return;
@@ -2543,7 +3143,7 @@ export class GameScene extends Phaser.Scene {
     }
 
     // Cập nhật F4 & F9 Debug Overlays
-    this.debugOverlay.update(this.currentZoneId);
+    this.debugOverlay?.update(this.currentZoneId);
     this.hitboxInspector?.update(this.currentZoneId, delta);
     if (this.devManagerState !== DeveloperModeManager.getInstance().isEnabled) this.syncDeveloperModeUI();
     // V15-34: Bắt phím tắt F8 Gỡ Kẹt Về Điểm An Toàn cho người chơi
@@ -2586,7 +3186,7 @@ export class GameScene extends Phaser.Scene {
         minX = 1600; maxX = 2879; minY = 0; maxY = 620;
         break;
       case 'deep_forest':
-        minX = 1610; maxX = 2879; minY = -640; maxY = -1;
+        minX = bounds.x + 10; maxY = bounds.y + bounds.height - 1;
         break;
       case 'silent_mire':
         minX = 2880; maxX = 3999; minY = 140; maxY = 733;
@@ -2791,15 +3391,19 @@ export class GameScene extends Phaser.Scene {
 
     const currentPhase = this.timeSystem ? this.timeSystem.getCurrentPhase() : 'DAY';
     const isLanternLit = Boolean(this.playerState.stats.isLanternOn);
+    if (currentPhase !== 'NIGHT' && this.listenerMonster.isDaylightAmbushing() && !this.canEncounterListener()) {
+      this.listenerMonster.retreatInDaylight(true);
+    }
     if (DeveloperModeManager.getInstance().isFreezeAI) this.listenerMonster.setVelocity(0, 0);
     else this.listenerMonster.update(delta, this.player.x, this.player.y, this.player.stats.isHiding, this.player.isDead(), currentPhase, isLanternLit);
+    if (currentPhase !== 'NIGHT' && !this.isAct5ChaseActive) this.checkListenerDaylightSighting();
 
     // C4-13-05 & C4-132-05: Toàn bộ Làng Bellhollow và khu vực cổng làng là Khu Vực An Toàn (Safe Zone)
     const isPlayerInSafeZone = isVillageSanctuary(this.currentZoneId) || this.currentZoneId === 'fog_crossing';
 
     // V14-P7-01: Chỉ báo thị giác nguy hiểm (Visual Threat Accessibility Indicator) khi mưa sương át âm thanh
     if (this.veilSystem) {
-      const dist = (this.listenerMonster && !isPlayerInSafeZone)
+      const dist = (this.listenerMonster && !isPlayerInSafeZone && !this.listenerMonster.isDaylightRetreating())
         ? Math.hypot(this.player.x - this.listenerMonster.x, this.player.y - this.listenerMonster.y)
         : 9999;
       if (dist < 380) {
@@ -2855,25 +3459,34 @@ export class GameScene extends Phaser.Scene {
   }
 
   // C4-132-01: Xử lý tác động thực tế của đòn tấn công tự vệ (Satyr vung vũ khí)
-  private handlePlayerAttackHitbox(hitbox: {
-    x: number;
-    y: number;
-    radius: number;
-    facing: string;
-    playerX: number;
-    playerY: number;
-    weapon?: WeaponDef;
-    isHeavy?: boolean;
-    isWeaponArt?: boolean;
-    isAoE?: boolean;
-    knockback?: number;
-    stunDuration?: number;
-    poiseDamage?: number;
-    damageMultiplier?: number;
-  }): void {
+  private attackReachesBoss(
+    hitbox: PlayerAttackHitbox,
+    boss: { x: number; y: number; body: unknown }
+  ): boolean {
+    const body = boss.body;
+    if (!(body instanceof Phaser.Physics.Arcade.Body) || !body.enable) return false;
+    if (!hitbox.isAoE) {
+      const forwardX = hitbox.x - hitbox.playerX;
+      const forwardY = hitbox.y - hitbox.playerY;
+      if ((boss.x - hitbox.playerX) * forwardX + (boss.y - hitbox.playerY) * forwardY < 0) {
+        return false;
+      }
+    }
+
+    const closestX = Phaser.Math.Clamp(hitbox.x, body.left, body.right);
+    const closestY = Phaser.Math.Clamp(hitbox.y, body.top, body.bottom);
+    return Math.hypot(hitbox.x - closestX, hitbox.y - closestY) <= hitbox.radius;
+  }
+
+  private handlePlayerAttackHitbox(hitbox: PlayerAttackHitbox): void {
     const weaponDef = hitbox.weapon || EquipmentSystem.getInstance().getActiveWeaponDef();
+    const baseDmg = weaponDef.damage || 1;
+    const atkMult = hitbox.damageMultiplier ?? (hitbox.isWeaponArt ? 2.8 : hitbox.isHeavy ? 2.2 : 1.0);
+    const scaledDmg = Math.max(1, Math.round(baseDmg * atkMult));
     const noiseRad = weaponDef.noiseRadius || 120;
     const soundVol = noiseRad / 120;
+    let didHitAny = false;
+    this.createSlashArc(hitbox);
 
     // 1. V1.4 - P8-03: Mọi cú vung vũ khí đều phát ra sóng âm bán kính 120px báo động The Listener ở gần
     this.emitNoiseWave(hitbox.playerX, hitbox.playerY, soundVol);
@@ -2887,7 +3500,7 @@ export class GameScene extends Phaser.Scene {
     }
 
     // 2. Quét thực thể The Listener trong tầm quét bán kính hitbox
-    if (this.listenerMonster && this.listenerMonster.active && this.listenerMonster.body) {
+    if (this.listenerMonster?.active && this.listenerMonster.body?.enable && !this.listenerMonster.isDaylightRetreating()) {
       const distToListener = Math.hypot(this.listenerMonster.x - hitbox.x, this.listenerMonster.y - hitbox.y);
       if (distToListener <= hitbox.radius + 24) {
         const now = Date.now();
@@ -2923,6 +3536,7 @@ export class GameScene extends Phaser.Scene {
           }
 
           const staggerDur = weaponDef.staggerDuration;
+          didHitAny = true;
           this.listenerMonster.triggerAttackCooldown(staggerDur + 800);
 
           this.time.delayedCall(staggerDur, () => {
@@ -2968,7 +3582,8 @@ export class GameScene extends Phaser.Scene {
           if (distPillar <= hitbox.radius + 40) {
             this.createHitSpark(hitbox.x, hitbox.y);
             this.audioManager.playInteract();
-            const dmg = weaponDef.damage || 12;
+            const dmg = scaledDmg;
+            didHitAny = true;
             pillar.hp = Math.max(0, pillar.hp - dmg);
 
             // Rung giật nhẹ trụ khi trúng đòn
@@ -2999,18 +3614,18 @@ export class GameScene extends Phaser.Scene {
 
     // 4. V1.4 - P6 & V15-46: Tác động lên Kẻ Nuốt Tiếng Chuông (Mire Warden Boss)
     if (this.isBossFightActive && this.mireWardenBoss && this.mireWardenBoss.active) {
-      const distToBoss = Math.hypot(this.mireWardenBoss.x - hitbox.x, this.mireWardenBoss.y - hitbox.y);
-      if (distToBoss <= hitbox.radius + 48) {
+      if (this.attackReachesBoss(hitbox, this.mireWardenBoss)) {
         this.createHitSpark(hitbox.x, hitbox.y);
         this.audioManager.playInteract();
 
         const allPillarsShattered = this.runePillarTargets.length > 0 && this.runePillarTargets.every(p => p.isShattered);
         if (this.mireWardenBoss.isShieldBroken || allPillarsShattered) {
           // V15-46: Boss đã vỡ khiên: nhận sát thương thực tế từ vũ khí!
-          const dmg = weaponDef.damage || 15;
+          const dmg = scaledDmg;
+          didHitAny = true;
           const hitOk = this.mireWardenBoss.takeDamage(dmg, hitbox.playerX, hitbox.playerY);
           if (hitOk && this.uiScene) {
-            this.uiScene.showPopupMessage(`⚔️ Chém trúng Kẻ Nuốt Tiếng Chuông! (-${dmg} HP, Boss còn ${this.mireWardenBoss.bossHp}/100 HP)`);
+            this.uiScene.showPopupMessage(`⚔️ Chém trúng Kẻ Nuốt Tiếng Chuông! (-${dmg} HP, Boss còn ${this.mireWardenBoss.bossHp}/${this.mireWardenBoss.maxBossHp} HP)`);
           }
           if (this.mireWardenBoss.bossHp <= 0) {
             this.finishMireWardenDefeat();
@@ -3036,7 +3651,8 @@ export class GameScene extends Phaser.Scene {
           const distToWolf = Math.hypot(wolf.x - hitbox.x, wolf.y - hitbox.y);
           if (distToWolf <= hitbox.radius + 28) {
             this.createHitSpark(hitbox.x, hitbox.y);
-            const dmg = weaponDef.damage || 1;
+            const dmg = scaledDmg;
+            didHitAny = true;
             wolf.takeDamage(dmg, hitbox.playerX, hitbox.playerY);
             if (this.uiScene) {
               if (wolf.currentHp <= 0) {
@@ -3058,7 +3674,8 @@ export class GameScene extends Phaser.Scene {
           const distToCrow = Math.hypot(crow.x - hitbox.x, crow.y - hitbox.y);
           if (distToCrow <= hitbox.radius + 24) {
             this.createHitSpark(hitbox.x, hitbox.y);
-            crow.takeDamage(weaponDef.damage || 1);
+            didHitAny = true;
+            crow.takeDamage(scaledDmg);
             if (this.uiScene) {
               this.uiScene.showPopupMessage('⚔ Đánh trúng Quạ Bóng Tối! Tiếng rít vang vọng màn sương!');
             }
@@ -3071,10 +3688,10 @@ export class GameScene extends Phaser.Scene {
     if (this.wildlifeSystem) {
       const behemoth = this.wildlifeSystem.getShadowBehemoth();
       if (behemoth && behemoth.active && !behemoth.isDefeated && behemoth.bossState !== 'death') {
-        const distToBoss = Math.hypot(behemoth.x - hitbox.x, behemoth.y - hitbox.y);
-        if (distToBoss <= hitbox.radius + 45) {
+        if (this.attackReachesBoss(hitbox, behemoth)) {
           this.createHitSpark(hitbox.x, hitbox.y);
-          const dmg = weaponDef.damage || 1;
+          const dmg = scaledDmg;
+          didHitAny = true;
           behemoth.takeDamage(dmg);
           if (this.uiScene) {
             if (behemoth.isVulnerable) {
@@ -3097,33 +3714,22 @@ export class GameScene extends Phaser.Scene {
           const distToFk = Math.hypot(fk.x - hitbox.x, fk.y - hitbox.y);
           if (distToFk <= hitbox.radius + 26) {
             this.createHitSpark(hitbox.x, hitbox.y);
-            const baseDmg = weaponDef.damage || 1;
-            let dmg = baseDmg;
-            if (hitbox.isHeavy) {
-              dmg = Math.round(baseDmg * (hitbox.damageMultiplier || 2.2));
-            } else if (hitbox.isWeaponArt) {
-              dmg = Math.round(baseDmg * (hitbox.damageMultiplier || 2.8));
-            }
-            fk.takeDamage(dmg, this.player.x, this.player.y);
-
-            // Phá poise / Stagger nếu là Heavy Attack hoặc Weapon Art
+            didHitAny = true;
+            const previousHp = fk.hp;
+            const wasVulnerable = fk.isVulnerable;
+            fk.takeDamage(scaledDmg, this.player.x, this.player.y);
             if (hitbox.isHeavy || hitbox.isWeaponArt) {
-              if (typeof (fk as any).stagger === 'function') {
-                (fk as any).stagger(hitbox.stunDuration ? hitbox.stunDuration * 1000 : 1500);
-              }
+              fk.stagger(hitbox.stunDuration ? hitbox.stunDuration * 1000 : 1500);
             }
 
-            if (this.uiScene) {
-              if (hitbox.isWeaponArt) {
-                this.uiScene.showPopupMessage(`🌀 Tuyệt Kỹ Kiếm Khí bão lốc càn quét! (-${dmg} HP)`);
-              } else if (hitbox.isHeavy) {
-                this.uiScene.showPopupMessage(`💥 Trọng Kích phá vỡ tư thế phòng ngự Hiệp Sĩ Sa Ngã! (-${dmg} HP)`);
-              } else if (fk.isVulnerable) {
-                this.uiScene.showPopupMessage(`⚡ Đòn đánh trúng điểm sơ hở! Sát thương x2 (-${dmg * 2} HP) lên Hiệp Sĩ Sa Ngã!`);
-              } else if (fk.hp <= 0) {
-                this.uiScene.showPopupMessage('⚔ Đã tiêu diệt Hiệp Sĩ Sa Ngã!');
+            if (this.uiScene && !fk.isDefeated) {
+              const damage = previousHp - fk.hp;
+              if (wasVulnerable) {
+                this.uiScene.showPopupMessage(`⚡ Đánh trúng điểm sơ hở! (-${damage} HP)`);
+              } else if (hitbox.isWeaponArt || hitbox.isHeavy) {
+                this.uiScene.showPopupMessage(`💥 Đòn mạnh trúng hiệp sĩ! (-${damage} HP)`);
               } else {
-                this.uiScene.showPopupMessage(`Đòn ${weaponDef.name} chém vào Hiệp Sĩ Sa Ngã! (-${dmg} HP)`);
+                this.uiScene.showPopupMessage(`Đòn ${weaponDef.name} trúng hiệp sĩ! (-${damage} HP)`);
               }
             }
           }
@@ -3139,16 +3745,13 @@ export class GameScene extends Phaser.Scene {
           const distToDh = Math.hypot(dh.x - hitbox.x, dh.y - hitbox.y);
           if (distToDh <= hitbox.radius + 34) {
             this.createHitSpark(hitbox.x, hitbox.y);
-            const dmg = weaponDef.damage || 1;
-            dh.takeDamage(dmg, this.player.x, this.player.y);
-            if (this.uiScene) {
-              if (dh.isVulnerable) {
-                this.uiScene.showPopupMessage(`⚡ Đòn phản công sườn ngựa! Sát thương x2 (-${dmg * 2} HP) lên Kỵ Binh Hắc Ám!`);
-              } else if (dh.hp <= 0) {
-                this.uiScene.showPopupMessage('🐎 Kỵ Binh Hắc Ám đã bị tiêu diệt!');
-              } else {
-                this.uiScene.showPopupMessage(`Đòn ${weaponDef.name} đánh trúng Kỵ Binh Hắc Ám! (-${dmg} HP)`);
-              }
+            didHitAny = true;
+            const previousHp = dh.hp;
+            dh.takeDamage(scaledDmg, this.player.x, this.player.y);
+            if (this.uiScene && !dh.isDefeated) {
+              const damage = previousHp - dh.hp;
+              const hitMessage = dh.isVulnerable ? '⚡ Phản công trúng sườn ngựa!' : `Đòn ${weaponDef.name} đánh trúng Kỵ Binh!`;
+              this.uiScene.showPopupMessage(`${hitMessage} (-${damage} HP)`);
             }
           }
         }
@@ -3159,18 +3762,17 @@ export class GameScene extends Phaser.Scene {
     if (this.wildlifeSystem) {
       const hoodedBoss = this.wildlifeSystem.getHoodedKnight();
       if (hoodedBoss && hoodedBoss.active && !hoodedBoss.isDefeated && hoodedBoss.bossState !== 'death') {
-        const distToBoss = Math.hypot(hoodedBoss.x - hitbox.x, hoodedBoss.y - hitbox.y);
-        if (distToBoss <= hitbox.radius + 48) {
+        if (this.attackReachesBoss(hitbox, hoodedBoss)) {
           this.createHitSpark(hitbox.x, hitbox.y);
-          const dmg = weaponDef.damage || 1;
-          hoodedBoss.takeDamage(dmg);
-          if (this.uiScene) {
-            if (hoodedBoss.isVulnerable) {
-              this.uiScene.showPopupMessage(`⚡ ĐÒN PHẢN KÍCH CHOÁNG VÁNG! Sát thương x2 (-${dmg * 2} HP) lên Kỵ Sĩ Trùm Mũ!`);
-            } else if (hoodedBoss.currentHp <= 0) {
-              this.uiScene.showPopupMessage('👑 KỴ SĨ TRÙM MŨ ĐÃ BỊ TIÊU DIỆT! Thu nhận Huy Hiệu Hiệp Sĩ Tha Hóa!');
-            } else {
-              this.uiScene.showPopupMessage(`Đòn ${weaponDef.name} chém vào Kỵ Sĩ Trùm Mũ! (-${dmg} HP)`);
+          const previousHp = hoodedBoss.currentHp;
+          hoodedBoss.takeDamage(scaledDmg, Boolean(hitbox.isHeavy || hitbox.isWeaponArt));
+          const damage = previousHp - hoodedBoss.currentHp;
+          if (damage > 0) {
+            didHitAny = true;
+            if (hoodedBoss.currentHp > 0) {
+              this.uiScene?.showPopupMessage(hoodedBoss.isVulnerable
+                ? `Phản công trúng Mordric! (-${damage} HP)`
+                : `Đòn ${weaponDef.name} trúng Mordric! (-${damage} HP)`);
             }
           }
         }
@@ -3185,7 +3787,8 @@ export class GameScene extends Phaser.Scene {
           const distToBat = Math.hypot(bat.x - hitbox.x, bat.y - hitbox.y);
           if (distToBat <= hitbox.radius + 24) {
             this.createHitSpark(hitbox.x, hitbox.y);
-            bat.takeDamage(weaponDef.damage || 1);
+            didHitAny = true;
+            bat.takeDamage(scaledDmg);
             if (this.uiScene) {
               this.uiScene.showPopupMessage('🦇 Đòn đánh trúng Dơi Sương Mù! Đàn dơi thét lên rồi bay tán loạn!');
             }
@@ -3202,7 +3805,8 @@ export class GameScene extends Phaser.Scene {
           const distToShade = Math.hypot(shade.x - hitbox.x, shade.y - hitbox.y);
           if (distToShade <= hitbox.radius + 24) {
             this.createHitSpark(hitbox.x, hitbox.y);
-            shade.takeDamage(weaponDef.damage || 1);
+            didHitAny = true;
+            shade.takeDamage(scaledDmg);
             if (this.uiScene) {
               this.uiScene.showPopupMessage('✨ Vũ khí xua tan Hồn Ma! Linh hồn bốc hơi vào làn sương!');
             }
@@ -3219,7 +3823,8 @@ export class GameScene extends Phaser.Scene {
           const distToScout = Math.hypot(scout.x - hitbox.x, scout.y - hitbox.y);
           if (distToScout <= hitbox.radius + 26) {
             this.createHitSpark(hitbox.x, hitbox.y);
-            scout.takeDamage(weaponDef.damage || 1);
+            didHitAny = true;
+            scout.takeDamage(scaledDmg);
             if (this.uiScene) {
               this.uiScene.showPopupMessage('🗡 Kẻ Rình Mập Vô Diện trúng đòn, lập tức ném bom khói lẩn mất!');
             }
@@ -3227,19 +3832,57 @@ export class GameScene extends Phaser.Scene {
         }
       }
     }
+
+    if (didHitAny) {
+      this.audioManager.playArmorClank();
+      this.cameraSystem?.shake(
+        hitbox.isWeaponArt ? 140 : hitbox.isHeavy ? 95 : 55,
+        hitbox.isWeaponArt ? 0.005 : hitbox.isHeavy ? 0.003 : 0.0018
+      );
+    }
+  }
+
+  private createSlashArc(hitbox: { x: number; y: number; facing: string; playerX: number; playerY: number; isHeavy?: boolean; isWeaponArt?: boolean }): void {
+    const color = hitbox.isWeaponArt ? 0xf5b041 : hitbox.isHeavy ? 0xf39c12 : 0xe8dfc8;
+    const radius = hitbox.isWeaponArt ? 74 : hitbox.isHeavy ? 34 : 26;
+    const cx = hitbox.isWeaponArt ? hitbox.playerX : hitbox.x;
+    const cy = hitbox.isWeaponArt ? hitbox.playerY - 14 : hitbox.y - 14;
+    const g = this.add.graphics({ x: cx, y: cy });
+    g.setDepth(9998);
+    g.lineStyle(hitbox.isWeaponArt ? 3 : 2, color, 0.72);
+    if (hitbox.isWeaponArt) {
+      g.strokeCircle(0, 0, radius * 0.75);
+    } else {
+      let startAng = -0.8;
+      let endAng = 0.8;
+      if (hitbox.facing === 'left') { startAng = Math.PI - 0.85; endAng = Math.PI + 0.85; }
+      else if (hitbox.facing === 'up') { startAng = -Math.PI / 2 - 0.85; endAng = -Math.PI / 2 + 0.85; }
+      else if (hitbox.facing === 'down') { startAng = Math.PI / 2 - 0.85; endAng = Math.PI / 2 + 0.85; }
+      g.beginPath();
+      g.arc(0, 0, radius, startAng, endAng, false);
+      g.strokePath();
+    }
+    this.tweens.add({
+      targets: g,
+      alpha: 0,
+      scaleX: 1.25,
+      scaleY: 1.25,
+      duration: hitbox.isWeaponArt ? 240 : 150,
+      onComplete: () => g.destroy()
+    });
   }
 
   private createHitSpark(x: number, y: number): void {
-    const spark = this.add.graphics();
+    const spark = this.add.graphics({ x, y });
     spark.setDepth(9999);
     spark.fillStyle(0xffffff, 1);
-    spark.fillCircle(x, y, 4);
+    spark.fillCircle(0, 0, 4);
     spark.lineStyle(2, 0xffd700, 1);
     spark.beginPath();
-    spark.moveTo(x - 14, y); spark.lineTo(x + 14, y);
-    spark.moveTo(x, y - 14); spark.lineTo(x, y + 14);
-    spark.moveTo(x - 10, y - 10); spark.lineTo(x + 10, y + 10);
-    spark.moveTo(x - 10, y + 10); spark.lineTo(x + 10, y - 10);
+    spark.moveTo(-14, 0); spark.lineTo(14, 0);
+    spark.moveTo(0, -14); spark.lineTo(0, 14);
+    spark.moveTo(-10, -10); spark.lineTo(10, 10);
+    spark.moveTo(-10, 10); spark.lineTo(10, -10);
     spark.strokePath();
 
     this.tweens.add({
@@ -3247,7 +3890,7 @@ export class GameScene extends Phaser.Scene {
       alpha: 0,
       scaleX: 1.8,
       scaleY: 1.8,
-      duration: 250,
+      duration: 240,
       ease: 'Quad.easeOut',
       onComplete: () => spark.destroy(),
       onStop: () => spark.destroy()
@@ -3360,32 +4003,89 @@ export class GameScene extends Phaser.Scene {
     // 2. Rung nhẹ camera tạo cảm giác giật mình tinh tế
     this.cameraSystem?.shake(240, 0.005);
 
-    // 3. Bóng ma thoáng qua lướt nhanh sau rặng cây phía Bắc (240, 95)
-    const shadowWisp = this.add.graphics();
-    shadowWisp.fillStyle(0x0a0f0d, 0.75);
-    shadowWisp.fillEllipse(240, 95, 20, 36);
-    shadowWisp.fillStyle(0x8e44ad, 0.4);
-    shadowWisp.fillCircle(240, 85, 8);
-    shadowWisp.setDepth(90);
+    // 3. Group 2: Bóng ma thoáng qua — dùng shadow_bush atlas thay Phaser.Graphics (AI_IRON_RULES §3)
+    if (this.textures.exists(ATLAS_RESURRECTED_PROPS)) {
+      const shadowWisp = this.add.image(240, 95, ATLAS_RESURRECTED_PROPS, 'shadow_bush')
+        .setAlpha(0.8)
+        .setTint(0x220033)
+        .setScale(0.4)
+        .setDepth(90);
 
-    this.tweens.add({
-      targets: shadowWisp,
-      x: 275,
-      alpha: 0,
-      duration: 650,
-      ease: 'Power2',
-      onComplete: () => shadowWisp.destroy()
-    });
+      this.tweens.add({
+        targets: shadowWisp,
+        x: 275,
+        alpha: 0,
+        duration: 650,
+        ease: 'Power2',
+        onComplete: () => shadowWisp.destroy()
+      });
+    } else {
+      // Fallback: graphics gốc nếu atlas chưa nạp
+      const shadowWisp = this.add.graphics();
+      shadowWisp.fillStyle(0x0a0f0d, 0.75);
+      shadowWisp.fillEllipse(240, 95, 20, 36);
+      shadowWisp.fillStyle(0x8e44ad, 0.4);
+      shadowWisp.fillCircle(240, 85, 8);
+      shadowWisp.setDepth(90);
 
-    // 4. Dòng suy nghĩ nội tâm dẫn dắt mục tiêu tò mò
-    if (this.uiScene) {
-      this.uiScene.showPopupMessage('🍂 RĂNG RẮC! Có tiếng cành cây gãy sau lưng... Hãy đi theo ánh đèn phía trước!');
+      this.tweens.add({
+        targets: shadowWisp,
+        x: 275,
+        alpha: 0,
+        duration: 650,
+        ease: 'Power2',
+        onComplete: () => shadowWisp.destroy()
+      });
     }
 
-    // 5. Tiếng chuông đồng ngân nga từ xa dẫn hướng
-    this.time.delayedCall(1200, () => {
-      this.audioManager?.playBronzeBellToll();
-    });
+    // 4. Group 2: Toast chính xác — hướng dẫn Vòng Sáng thay cho thông điệp cũ
+    if (this.uiScene) {
+      this.uiScene.showPopupMessage('🍂 RĂNG RẮC! Có tiếng cành cây gãy sau lưng... [F] Bật Vòng Sáng để tìm đường trong sương!');
+    }
+
+  }
+
+  /**
+   * Group 3 — HW-V16-COMPETITION-01: Booth Micro-Guidance hints
+   * Hiển thị gợi ý điều khiển bối cảnh lần đầu, một lần duy nhất mỗi phiên.
+   * Dùng flags vĩnh viễn để không lặp lại khi tải save.
+   */
+  private updateBoothMicroHints(): void {
+    if (!this.player || !this.playerState || !this.uiScene) return;
+
+    const ps = this.playerState;
+    const comp = ps.stats.composure;
+    const lanternOn = Boolean(this.player.stats.isLanternOn && this.player.stats.lanternOil > 0);
+
+    // Hint 1: Composure < 85 và đèn tắt → gợi ý [F] Vòng Sáng
+    if (comp < 85 && !lanternOn && !ps.hasFlag('hint_lantern_shown')) {
+      ps.setFlag('hint_lantern_shown');
+      this.uiScene.showPopupMessage('🌀 [F] Bật Vòng Sáng Hộ Tâm để bảo vệ Tinh Thần trong màn sương!');
+    }
+
+    // Hint 2: Lần đầu vào Bellhollow và chưa nói chuyện với bất kỳ dân làng nào → gợi ý [E]
+    if (
+      this.currentZoneId === 'bellhollow' &&
+      !ps.hasFlag('hint_interact_shown') &&
+      !ps.hasFlag('talked_to_garth') &&
+      !ps.hasFlag('talked_to_edda')
+    ) {
+      ps.setFlag('hint_interact_shown');
+      this.uiScene.showPopupMessage('💬 [E] để trò chuyện với dân làng — họ có thông tin và vật phẩm hữu ích!');
+    }
+
+    // Hint 3: Lần đầu đến Bellhollow (khu trung tâm) → gợi ý [J] Sổ tay
+    if (
+      this.currentZoneId === 'bellhollow' &&
+      !ps.hasFlag('hint_journal_shown')
+    ) {
+      ps.setFlag('hint_journal_shown');
+      this.time.delayedCall(3000, () => {
+        if (this.uiScene) {
+          this.uiScene.showPopupMessage('📔 [J] mở Sổ Tay để xem Lộ Trình và theo dõi nhiệm vụ!');
+        }
+      });
+    }
   }
 
   /**
@@ -3394,14 +4094,21 @@ export class GameScene extends Phaser.Scene {
   private updateSanctuaryAndWildernessAtmosphere(delta: number): void {
     if (!this.player || !this.playerState) return;
 
-    const isInSanctuary = isVillageSanctuary(this.currentZoneId);
+    const isNearCampfire = Boolean(
+      this.survivalSystem?.isNearWarmth(this.player.x, this.player.y, this.currentZoneId) ||
+      CampSanctuarySystem.getInstance().isPlayerInSanctuary(this.player.x, this.player.y, this.currentZoneId)
+    );
+    const isInSanctuary =
+      (this.currentZoneId === 'bellhollow' && this.player.x <= 1620) ||
+      (isVillageSanctuary(this.currentZoneId) && this.currentZoneId !== 'bellhollow') ||
+      isNearCampfire;
 
-    // 1. Phản hồi thị giác khi bước vào Sanctuary an toàn từ vùng nguy hiểm
+    // 1. Phản hồi thị giác khi bước vào Sanctuary / Lửa trại an toàn từ vùng nguy hiểm
     if (isInSanctuary && !this.wasInSanctuary) {
       this.wasInSanctuary = true;
-      if (this.uiScene) {
+      if (this.uiScene && this.currentZoneId !== 'fog_crossing') {
         this.uiScene.triggerSanctuaryReliefGlow();
-        this.uiScene.showPopupMessage('🕊️ Bạn đã bước vào vùng định cư an toàn. Tinh Thần đang hồi phục.');
+        this.uiScene.showPopupMessage('🕊️ Bạn đã bước vào vùng an toàn ấm áp. Tinh Thần đang hồi phục.');
       }
     } else if (!isInSanctuary && this.wasInSanctuary) {
       this.wasInSanctuary = false;
@@ -3765,7 +4472,7 @@ export class GameScene extends Phaser.Scene {
     // Đưa The Listener tới gần lối thoát miếu chuông (X: 4200, Y: 260)
     if (this.listenerMonster) {
       this.listenerMonster.setPosition(4200, 260);
-      this.listenerMonster.forceChase();
+      this.listenerMonster.forceChase(true);
     }
   }
 
@@ -3781,7 +4488,7 @@ export class GameScene extends Phaser.Scene {
     }
 
     const composure = this.playerState.stats.composure;
-    const isSafeSettlement = isVillageSanctuary(this.currentZoneId);
+    const isSafeSettlement = isVillageSanctuary(this.currentZoneId) || this.currentZoneId === 'fog_crossing';
     const isNearCampfire = this.survivalSystem.isNearWarmth(this.player.x, this.player.y, this.currentZoneId);
     const isInSanctuary = CampSanctuarySystem.getInstance().isPlayerInSanctuary(this.player.x, this.player.y, this.currentZoneId);
 
@@ -3815,6 +4522,16 @@ export class GameScene extends Phaser.Scene {
       }
 
       const dist = Math.hypot(this.player.x - app.x, this.player.y - app.y);
+
+      // Nhánh 2: Tự động mờ dần và dọn dẹp sạch khỏi bộ nhớ khi:
+      // - Người chơi quay lưng bỏ đi xa (> 320px)
+      // - Người chơi bước vào vòng lửa của Sir Vaelen / Làng Bellhollow
+      // - Tinh Thần hồi phục lên trên 45/100
+      if (dist > 320 || isNearCampfire || isSafeSettlement || isInSanctuary || composure >= 45) {
+        app.fadeOutAndDestroy();
+        this.knightApparitions.splice(i, 1);
+        continue;
+      }
 
       // Nhánh 1: Tan rã bạo phát khói đen khi:
       // - Người chơi tiến lại gần (< 85px)
@@ -3852,16 +4569,6 @@ export class GameScene extends Phaser.Scene {
         if (this.uiScene) {
           this.uiScene.showPopupMessage('⚠️ Ảo ảnh tan rã trong sương đêm! Tinh Thần -4');
         }
-        continue;
-      }
-
-      // Nhánh 2: Tự động mờ dần và dọn dẹp sạch khỏi bộ nhớ khi:
-      // - Người chơi quay lưng bỏ đi xa (> 320px)
-      // - Người chơi bước vào vòng lửa của Sir Vaelen / Làng Bellhollow
-      // - Tinh Thần hồi phục lên trên 45/100
-      if (dist > 320 || isNearCampfire || isSafeSettlement || isInSanctuary || composure >= 45) {
-        app.fadeOutAndDestroy();
-        this.knightApparitions.splice(i, 1);
         continue;
       }
 
@@ -4064,8 +4771,7 @@ export class GameScene extends Phaser.Scene {
 
       // The Listener dừng lại ở bìa rừng phía đông làng
       if (this.listenerMonster) {
-        this.listenerMonster.setPosition(1550, 280);
-        this.listenerMonster.setVelocity(0, 0);
+        this.listenerMonster.resetToPatrol(1550, 280);
       }
 
       this.cameraSystem.shake(300, 0.006);
@@ -4269,7 +4975,7 @@ export class GameScene extends Phaser.Scene {
         const retPoint = trans.returnPoint || { x: this.player.x, y: this.player.y };
         this.player.setPosition(retPoint.x, retPoint.y);
       }
-      this.player.setVelocity(0, 0);
+      this.player.forceIdleSync();
 
       const reason = evaluation.reason || 'Khu vực này hiện đang bị phong ấn hoặc chưa hoàn thiện lối đi!';
       const hint = evaluation.hint ? `\n💡 ${evaluation.hint}` : '';
@@ -4316,12 +5022,21 @@ export class GameScene extends Phaser.Scene {
       // V14-P8-15A: Tự động nâng memoryAwakeningStage lên 1 khi khám phá Xưởng Chuông Bỏ Hoang
       if (trans.toZone === 'sub_bell_workshop' && this.playerState.memoryAwakeningStage < 1) {
         this.playerState.setMemoryAwakeningStage(1);
+        this.audioManager.playWorldInteractSFX('bell');
         this.events.emit('memory_awakening_stage_changed', 1);
         if (this.uiScene) {
           this.uiScene.showPopupMessage('🗡️ [THỨC TỈNH KÝ ỨC - GIAI ĐOẠN 1]: Khám phá Xưởng Chuông Bỏ Hoang gợi lại dư ảnh về một lời thề cổ xưa!');
         }
       }
 
+      return;
+    }
+
+    this.worldBuilder.ensureZoneRendered(trans.toZone);
+    const destination = SafeSpawnResolver.resolveSafeSpawn(this, trans.targetSpawn.x, trans.targetSpawn.y, trans.toZone);
+    if (!destination) {
+      this.transitionCooldownUntil = performance.now() + 1500;
+      this.uiScene?.showPopupMessage('Lối đi chưa có điểm đến an toàn.');
       return;
     }
 
@@ -4341,7 +5056,6 @@ export class GameScene extends Phaser.Scene {
     }
 
     // C4-13-20 & V152-07 (#13): Đảm bảo vùng đích đã dựng và ngủ đông các vùng xa
-    this.worldBuilder.ensureZoneRendered(trans.toZone);
     this.worldBuilder.hibernateDistantZoneObjects(trans.toZone);
 
     // Hiệu ứng flash nhẹ camera tạo cảm giác chuyển tiếp tự nhiên
@@ -4351,16 +5065,16 @@ export class GameScene extends Phaser.Scene {
     this.applyCameraBoundsForZone(trans.toZone);
 
     // Đặt vị trí và hướng nhìn chuẩn xác tại vùng đích
-    this.player.setPosition(trans.targetSpawn.x, trans.targetSpawn.y);
+    this.player.setPosition(destination.x, destination.y);
     if (this.player.body) {
-      (this.player.body as Phaser.Physics.Arcade.Body).reset(trans.targetSpawn.x, trans.targetSpawn.y);
+      (this.player.body as Phaser.Physics.Arcade.Body).reset(destination.x, destination.y);
     }
-    this.player.setVelocity(0, 0);
     const targetFacing = this.resolveTransitionFacing(trans);
     this.player.setFacing(targetFacing);
+    this.player.forceIdleSync();
 
     // C4-13-02: Canh giữa camera ngay lập tức vào vị trí nhân vật tại vùng mới
-    this.cameraSystem.centerOn(trans.targetSpawn.x, trans.targetSpawn.y);
+    this.cameraSystem.centerOn(destination.x, destination.y);
     // C4-12-29: Cập nhật culling ngay lập tức cho vùng đích mới
     this.worldBuilder.updateCameraCulling(this.cameras.main);
 
@@ -4409,6 +5123,7 @@ export class GameScene extends Phaser.Scene {
     // V14-P8-15A: Tự động nâng memoryAwakeningStage lên 1 khi khám phá Xưởng Chuông Bỏ Hoang
     if (trans.toZone === 'sub_bell_workshop' && this.playerState.memoryAwakeningStage < 1) {
       this.playerState.setMemoryAwakeningStage(1);
+      this.audioManager.playWorldInteractSFX('bell');
       this.events.emit('memory_awakening_stage_changed', 1);
       if (this.uiScene) {
         this.uiScene.showPopupMessage('🗡️ [THỨC TỈNH KÝ ỨC - GIAI ĐOẠN 1]: Khám phá Xưởng Chuông Bỏ Hoang gợi lại dư ảnh về một lời thề cổ xưa!');
@@ -4424,12 +5139,34 @@ export class GameScene extends Phaser.Scene {
   public teleportForDeveloper(zoneId: ZoneId, x: number, y: number): void {
     const dev = DeveloperModeManager.getInstance();
     const zone = this.worldBuilder.getZone(zoneId);
-    if (!dev.isEnabled || !zone || !dev.markDevUsed() || this.player.isDead()) return;
+    if (!dev.isEnabled || this.player.isDead()) return;
+    if (!zone || WorldGatingSystem.isZonePending(zoneId)) {
+      this.uiScene?.showPopupMessage('Phân khu này chưa có điểm đến cho QA.');
+      return;
+    }
+
+    const insideZone = (atX: number, atY: number) => {
+      const foot = SafeSpawnResolver.getFootBoundingBox(atX, atY);
+      const bounds = zone.bounds;
+      return foot.left >= bounds.x && foot.right <= bounds.x + bounds.width &&
+        foot.top >= bounds.y && foot.bottom <= bounds.y + bounds.height;
+    };
+    if (!insideZone(x, y)) {
+      this.uiScene?.showPopupMessage('Tọa độ nằm ngoài phân khu đã chọn.');
+      return;
+    }
+
+    if (!dev.markDevUsed()) return;
 
     this.worldBuilder.ensureZoneRendered(zoneId);
     const spawn = SafeSpawnResolver.resolveSafeSpawn(this, x, y, zoneId);
-    this.player.setPosition(spawn.x, spawn.y);
-    (this.player.body as Phaser.Physics.Arcade.Body).reset(spawn.x, spawn.y);
+    if (!spawn || !insideZone(spawn.x, spawn.y)) {
+      this.uiScene?.showPopupMessage('Không tìm được vị trí an toàn để dịch chuyển.');
+      return;
+    }
+    const body = this.player.body as Phaser.Physics.Arcade.Body;
+    body.reset(spawn.x, spawn.y);
+    body.updateFromGameObject();
     this.player.resetAllInputState();
 
     this.currentZoneId = zoneId;
@@ -4516,6 +5253,19 @@ export class GameScene extends Phaser.Scene {
         if (this.listenerMonster.y < 0) {
           this.listenerMonster.setPosition(2280, 380);
           this.listenerMonster.setVelocity(0, 0);
+        }
+      }
+
+      const dangerousZones = new Set(['outer_woods', 'crooked_path', 'silent_mire', 'deep_forest', 'sub_bell_workshop', 'broken_bell_shrine']);
+      if (this.currentZoneId === 'bellhollow' && dangerousZones.has(this.previousZoneId)) {
+        const nowHome = Date.now();
+        if (nowHome - this.lastBellhollowHomecomingTime > 90000) {
+          this.lastBellhollowHomecomingTime = nowHome;
+          this.playerState.modifyComposure(5);
+          this.playerState.emit('stats_changed', this.playerState.stats);
+          if (this.uiScene && !this.isCinematicPilotActive) {
+            this.uiScene.showPopupMessage('🔥 Ánh lửa Bellhollow đón bạn trở về. Nhịp thở dần lắng lại sau màn sương ngoài kia (+5 Tinh Thần).');
+          }
         }
       }
 
@@ -4636,7 +5386,7 @@ export class GameScene extends Phaser.Scene {
       }
 
       if (this.uiScene) {
-        this.uiScene.setInteractionPrompt('[E] / [WASD] Bước ra khỏi chỗ trốn', this.player.x, this.player.y - 36);
+        this.uiScene.setInteractionPrompt('[E] Rời chỗ ẩn nấp', this.player.x, this.player.y - 36);
       }
       for (const npc of this.npcs) {
         npc.setNearby(false);
@@ -4658,7 +5408,16 @@ export class GameScene extends Phaser.Scene {
     }
     const isEBuffered = (Date.now() - this.lastEKeyPressTime) <= 150;
 
+    const footPos = this.player.getFootPosition();
+    const fx = footPos.x;
+    const fy = footPos.y;
+    const playerFacing = this.player.facing || 'down';
+    const faceVecX = playerFacing === 'left' ? -1 : playerFacing === 'right' ? 1 : 0;
+    const faceVecY = playerFacing === 'up' ? -1 : playerFacing === 'down' ? 1 : 0;
+
+    type CandidateKind = 'boss' | 'npc' | 'station' | 'prop' | 'gather' | 'hiding';
     interface InteractionCandidate {
+      kind: CandidateKind;
       dist: number;
       triggerDist: number;
       promptText: string;
@@ -4670,6 +5429,7 @@ export class GameScene extends Phaser.Scene {
       width?: number;
       height?: number;
       proximityAlpha: number;
+      hasQuestPriority?: boolean;
       targetRef?: any;
       targetSprite?: Phaser.GameObjects.Sprite;
       depth?: number;
@@ -4679,12 +5439,12 @@ export class GameScene extends Phaser.Scene {
 
     const candidates: InteractionCandidate[] = [];
 
-    // 1. Kiểm tra NPC gần (V15-25: tối ưu hóa nhãn tên khoảng cách <= 95px cho đúng 1 NPC gần nhất)
+    // 1. Kiểm tra NPC gần (V15-25: quét nhãn tên <= 95px; đồng bộ nhất quán khoảng cách tương tác = 62px)
     let closestNPC: NPCEntity | null = null;
     let minNpcDist = 999999;
     for (const npc of this.npcs) {
       npc.update(delta);
-      const dist = Math.hypot(px - npc.x, py - npc.y);
+      const dist = Math.min(Math.hypot(px - npc.x, py - npc.y), Math.hypot(fx - npc.x, fy - npc.y));
       npc.setQuestStatus(this.getNPCQuestStatus(npc.spec.id));
       if (dist <= 95 && dist < minNpcDist) {
         minNpcDist = dist;
@@ -4692,27 +5452,23 @@ export class GameScene extends Phaser.Scene {
       }
     }
 
-    for (const npc of this.npcs) {
-      const dist = Math.hypot(px - npc.x, py - npc.y);
-      const isClosestIn95 = (npc === closestNPC && dist <= 95);
-      npc.setNearby(isClosestIn95, px, py, dist, isClosestIn95);
-    }
-
-    if (closestNPC && minNpcDist <= 65) {
+    if (closestNPC && minNpcDist <= 62) {
       const npc = closestNPC;
       const dist = minNpcDist;
-      const triggerDist = 52;
-      const isWithinInteractRange = dist <= triggerDist;
-      const proximityAlpha = isWithinInteractRange ? 0.9 : 0.35;
+      const triggerDist = 62;
+      const npcQuest = this.getNPCQuestStatus(npc.spec.id);
+      const hasQuestPriority = npcQuest === 'new' || npcQuest === 'complete';
       let baseName = `Trò chuyện với ${npc.spec.name}`;
       if (npc.spec.id === 'npc_campfire_knight') {
         baseName = 'Trò chuyện với Kỵ Sĩ Vaelen';
       }
-      const promptText = isWithinInteractRange ? `[E] ${baseName}` : baseName;
+      const promptText = `[E] ${baseName}`;
       candidates.push({
+        kind: 'npc',
         dist,
         triggerDist,
         promptText,
+        hasQuestPriority,
         x: npc.x,
         y: npc.y - 16,
         promptX: npc.x,
@@ -4720,7 +5476,7 @@ export class GameScene extends Phaser.Scene {
         outlineFootY: npc.y,
         width: 24,
         height: 34,
-        proximityAlpha,
+        proximityAlpha: 0.95,
         targetRef: npc,
         targetSprite: npc.npcSprite,
         depth: npc.depth,
@@ -4742,7 +5498,14 @@ export class GameScene extends Phaser.Scene {
               } else if (this.playerState.canRevealPlayerIdentity() && this.playerState.isEastGateUnlocked()) {
                 dKey = 'garth_black_knight_reverence';
               } else if (!this.playerState.hasFlag('talked_to_villagers')) {
-                dKey = 'garth_warning';
+                if (this.playerState.hasFlag('talked_to_edda') && this.playerState.isEastGateUnlocked()) {
+                  this.playerState.setFlag('talked_to_villagers');
+                  dKey = QuestSystem.getInstance().getCurrentStageNumber(this.playerState) === 1
+                    ? 'garth_guide_to_mire'
+                    : 'garth_east_gate_open';
+                } else {
+                  dKey = 'garth_warning';
+                }
               } else if (!this.playerState.hasFlag('talked_to_edda')) {
                 dKey = 'garth_reminder_edda';
               } else if (!this.playerState.isEastGateUnlocked()) {
@@ -4799,7 +5562,9 @@ export class GameScene extends Phaser.Scene {
               const hasMold = this.playerState.getItemCount('item_bell_mold') > 0 || this.playerState.hasFlag('has_bell_mold');
               const hasRune = this.playerState.getItemCount('quest_rune_fragment') > 0 || this.playerState.hasFlag('has_rune_fragment');
               const hasKey = this.playerState.getItemCount('quest_purification_key') > 0 || this.playerState.hasFlag('has_purification_key');
-              if (!hasKey && hasMold && hasRune) {
+              const isSealAlreadyBroken = this.playerState.hasFlag('mire_root_seal_broken') || this.playerState.hasFlag('shrine_bridge_lowered');
+              const isKeyAlreadyCrafted = isSealAlreadyBroken || this.playerState.hasFlag('purification_key_crafted') || this.playerState.hasFlag('purification_key_received');
+              if (!hasKey && !isKeyAlreadyCrafted && hasMold && hasRune) {
                 dKey = 'bram_help_forge_purification_key';
                 QuestSystem.getInstance().craftPurificationKey(this.playerState);
                 if (this.uiScene) {
@@ -4823,6 +5588,8 @@ export class GameScene extends Phaser.Scene {
               } else {
                 dKey = 'finn_chat';
               }
+            } else if (npc.spec.id === MORDRIC_NPC_ID && this.playerState.hasFlag('mordric_memory_intro_heard')) {
+              dKey = 'mordric_memory_wait';
             } else if (npc.spec.id === 'npc_campfire_knight') {
               CampSanctuarySystem.getInstance().onDialogueStart(this.player.x);
               const hasPurificationKey = this.playerState.getItemCount('quest_purification_key') > 0 || this.playerState.hasFlag('has_purification_key');
@@ -4830,10 +5597,12 @@ export class GameScene extends Phaser.Scene {
               const hasRune = this.playerState.getItemCount('quest_rune_fragment') > 0 || this.playerState.hasFlag('has_rune_fragment');
               const hasCrest = this.playerState.getItemCount('quest_corrupted_crest') > 0 ||
                                this.playerState.hasFlag('corrupted_crest_obtained');
+              const isSealAlreadyBroken = this.playerState.hasFlag('mire_root_seal_broken') || this.playerState.hasFlag('shrine_bridge_lowered');
+              const isKeyAlreadyCrafted = isSealAlreadyBroken || this.playerState.hasFlag('purification_key_crafted') || this.playerState.hasFlag('purification_key_received');
 
-              if (hasPurificationKey) {
+              if (hasPurificationKey && !isSealAlreadyBroken) {
                 dKey = 'vaelen_reminder_use_purification_key';
-              } else if (hasMold && hasRune) {
+              } else if (!isKeyAlreadyCrafted && hasMold && hasRune) {
                 dKey = 'vaelen_forge_purification_key';
                 const wasRevealed = this.playerState.canRevealPlayerIdentity();
                 const crafted = QuestSystem.getInstance().craftPurificationKey(this.playerState);
@@ -4847,11 +5616,11 @@ export class GameScene extends Phaser.Scene {
                   }
                   this.uiScene.updateQuestTracker();
                 }
-              } else if (hasMold) {
+              } else if (!isKeyAlreadyCrafted && hasMold) {
                 dKey = 'vaelen_mold_reminder';
-              } else if (hasCrest && !this.playerState.hasFlag('vaelen_mold_quest_assigned')) {
+              } else if (!isKeyAlreadyCrafted && hasCrest && !this.playerState.hasFlag('vaelen_mold_quest_assigned')) {
                 dKey = 'vaelen_examine_crest_and_seek_mold';
-              } else if (hasCrest && !hasMold) {
+              } else if (!isKeyAlreadyCrafted && hasCrest && !hasMold) {
                 dKey = 'vaelen_mold_reminder';
               } else if (this.playerState.hasFlag('campfire_knight_q3_completed')) {
                 dKey = 'campfire_knight_idle_talk';
@@ -4913,19 +5682,21 @@ export class GameScene extends Phaser.Scene {
         });
     }
 
-    // 2. Kiểm tra mỏ tài nguyên gần (triggerDist: 50px, quét gợi ý: 65px)
-    const nearbyResources = this.inventorySystem.getNearbyAvailableNodes(px, py, 65);
+    // 2. Kiểm tra mỏ tài nguyên gần (triggerDist: 52px thống nhất theo footPos)
+    const nearbyResources = this.inventorySystem.getNearbyAvailableNodes(fx, fy, 60);
     for (const nearbyResource of nearbyResources) {
-      const resDist = nearbyResource.distance;
-      const resTriggerDist = 50;
-      const isWithinHarvestRange = resDist <= resTriggerDist;
-      const proximityAlpha = isWithinHarvestRange ? 0.9 : 0.35;
+      const resDist = Math.min(
+        nearbyResource.distance,
+        Math.hypot(px - nearbyResource.x, py - nearbyResource.y)
+      );
+      const resTriggerDist = 52;
+      if (resDist > resTriggerDist) continue;
       const baseName = `Thu thập ${nearbyResource.itemName} (x${nearbyResource.count})`;
-      const promptText = isWithinHarvestRange ? `[E] ${baseName}` : baseName;
       candidates.push({
+        kind: 'gather',
         dist: resDist,
         triggerDist: resTriggerDist,
-        promptText,
+        promptText: `[E] ${baseName}`,
         x: nearbyResource.x,
         y: nearbyResource.y,
         promptX: nearbyResource.x,
@@ -4933,16 +5704,16 @@ export class GameScene extends Phaser.Scene {
         outlineFootY: nearbyResource.y,
         width: 22,
         height: 22,
-        proximityAlpha,
+        proximityAlpha: 0.95,
         targetRef: nearbyResource,
         depth: nearbyResource.y,
         action: () => {
           const wasQ03T1Done =
             this.playerState.quests.get('Q03_PREPARE_RESOURCES')?.tasks.find(t => t.id === 't1')?.done ?? false;
           const harvestResult = this.inventorySystem.checkHarvestNearby(
-            px,
-            py,
-            resTriggerDist
+            nearbyResource.x,
+            nearbyResource.y,
+            24
           );
           const nowQ03T1Done =
             this.playerState.quests.get('Q03_PREPARE_RESOURCES')?.tasks.find(t => t.id === 't1')?.done ?? false;
@@ -4966,7 +5737,7 @@ export class GameScene extends Phaser.Scene {
     if (this.currentZoneId === 'bellhollow' || this.currentZoneId === 'sanctuary_farm') {
       const nearbyPlot = this.farmingSystem.checkNearbyPlot(px, py, 65);
       if (nearbyPlot) {
-        const plotDist = Math.hypot(px - nearbyPlot.x, py - nearbyPlot.y);
+        const plotDist = Math.hypot(fx - nearbyPlot.x, fy - nearbyPlot.y);
         const plotTriggerDist = 52;
         const isWithinPlotRange = plotDist <= plotTriggerDist;
 
@@ -4977,39 +5748,46 @@ export class GameScene extends Phaser.Scene {
           });
         }
 
-        const rawPrompt = this.farmingSystem.getPlotPrompt(nearbyPlot);
-        const basePlotName = rawPrompt.replace(/^\[E\]\s*/, '');
-        const promptText = isWithinPlotRange ? `[E] ${basePlotName}` : basePlotName;
-        candidates.push({
-          dist: plotDist,
-          triggerDist: plotTriggerDist,
-          promptText,
-          x: nearbyPlot.x,
-          y: nearbyPlot.y,
-          promptX: nearbyPlot.x,
-          promptY: nearbyPlot.y - 20,
-          outlineFootY: nearbyPlot.y,
-          proximityAlpha: isWithinPlotRange ? 0.9 : 0.35,
-          targetRef: nearbyPlot,
-          depth: nearbyPlot.y,
-          action: () => {
-            this.player.playGather();
-            this.farmingSystem.interactWithPlot(nearbyPlot.id, (feedbackMsg: string) => {
-              if (this.uiScene) {
-                this.uiScene.showPopupMessage(feedbackMsg);
-              }
-            });
-          }
-        });
+        if (isWithinPlotRange) {
+          const rawPrompt = this.farmingSystem.getPlotPrompt(nearbyPlot);
+          const basePlotName = rawPrompt.replace(/^\[E\]\s*/, '');
+          candidates.push({
+            kind: 'gather',
+            dist: plotDist,
+            triggerDist: plotTriggerDist,
+            promptText: `[E] ${basePlotName}`,
+            x: nearbyPlot.x,
+            y: nearbyPlot.y,
+            promptX: nearbyPlot.x,
+            promptY: nearbyPlot.y - 20,
+            outlineFootY: nearbyPlot.y,
+            proximityAlpha: 0.95,
+            targetRef: nearbyPlot,
+            depth: nearbyPlot.y,
+            action: () => {
+              this.player.playGather();
+              this.farmingSystem.interactWithPlot(nearbyPlot.id, (feedbackMsg: string) => {
+                if (this.uiScene) {
+                  this.uiScene.showPopupMessage(feedbackMsg);
+                }
+              });
+            }
+          });
+        }
       }
     }
 
-    // 3. Kiểm tra các vật thể, Bàn Chế Tạo và câu đố trên bản đồ (triggerDist: 52px, quét gợi ý: 65px)
-    const nearbyList = this.worldBuilder.getNearbyInteractables(this.player.getFootPosition(), 65);
+    // 3. Kiểm tra các vật thể, Bàn Chế Tạo và câu đố trên bản đồ (chỉ đưa vào ứng viên khi thực sự trong tầm [E])
+    const nearbyList = this.worldBuilder.getNearbyInteractables(footPos, 68);
     for (const { item: nearby, dist } of nearbyList) {
-      const worldTriggerDist = 52;
-      const isWithinActionRange = dist <= worldTriggerDist;
-      let rawPrompt = nearby.promptText;
+      const worldTriggerDist = nearby.triggerRadius ?? WORLD_INTERACTION_RADIUS;
+      if (dist > worldTriggerDist) continue;
+      const isHidingSpot = nearby.type === 'hiding_spot' || nearby.actionId === 'hide_player';
+      const isStation = nearby.actionId === 'open_herbal_cauldron' ||
+        nearby.actionId === 'open_crafting_bench' ||
+        nearby.actionId === 'open_camp_chest' ||
+        nearby.actionId === 'interact_camp_fire';
+      let rawPrompt = isHidingSpot ? 'Ẩn nấp' : nearby.promptText;
 
       // V15-30 / V15-33: Kiểm tra nếu là mẩu nhật ký / biển báo / văn bia trong TORN_PAGES_REGISTRY
       let isAlreadyRead = false;
@@ -5030,28 +5808,29 @@ export class GameScene extends Phaser.Scene {
         .replace(/^nhấn\s+/i, '')
         .trim();
       const cleanPrompt = baseWorldName.charAt(0).toUpperCase() + baseWorldName.slice(1);
-      const promptText = isWithinActionRange ? `[E] ${cleanPrompt}` : cleanPrompt;
+      const promptText = `[E] ${cleanPrompt}`;
       // InteractableSpec uses the same world anchor for distance and outline.
       const propW = nearby.width || 28;
       const propH = nearby.height || 24;
 
       candidates.push({
+        kind: isHidingSpot ? 'hiding' : (isStation ? 'station' : 'prop'),
         dist,
         triggerDist: worldTriggerDist,
         promptText,
         x: nearby.x,
         y: nearby.y,
         promptX: nearby.x,
-        promptY: nearby.y - 14,
+        promptY: nearby.y - (nearby.triggerRadius === undefined ? 14 : propH + 4),
         outlineFootY: nearby.y,
         width: propW,
         height: propH,
-        proximityAlpha: isWithinActionRange ? 0.9 : 0.35,
+        proximityAlpha: 0.95,
         targetRef: nearby,
         depth: nearby.y,
         isAlreadyRead,
         action: () => {
-          this.executeMapInteraction(nearby.actionId, nearby.name);
+          this.executeMapInteraction(isHidingSpot ? 'hide_player' : nearby.actionId, nearby.name);
         }
       });
     }
@@ -5063,8 +5842,9 @@ export class GameScene extends Phaser.Scene {
         for (const pillar of this.runePillarTargets) {
           if (!pillar.isShattered) {
             const distPillar = Math.hypot(px - pillar.x, py - pillar.y);
-            if (distPillar <= 100) {
+            if (distPillar <= 75) {
               candidates.push({
+                kind: 'boss',
                 dist: distPillar,
                 triggerDist: 75,
                 promptText: `[E] Phá Giải Phong Ấn Mạch Rễ (${pillar.name})`,
@@ -5087,8 +5867,9 @@ export class GameScene extends Phaser.Scene {
 
       if (this.mireWardenBoss.isStaggered) {
         const distBoss = Math.hypot(px - this.mireWardenBoss.x, py - this.mireWardenBoss.y);
-        if (distBoss <= 85) {
+        if (distBoss <= 70) {
           candidates.push({
+            kind: 'boss',
             dist: distBoss,
             triggerDist: 70,
             promptText: '[E] KÍCH HOẠT ẤN PHONG ẤN!',
@@ -5111,9 +5892,10 @@ export class GameScene extends Phaser.Scene {
         for (const b of this.brazierTargets) {
           if (!b.isLit) {
             const distB = Math.hypot(px - b.x, py - b.y);
-            if (distB <= 65) {
+            if (distB <= 52) {
               const isLanternOn = this.playerState.stats.isLanternOn;
               candidates.push({
+                kind: 'boss',
                 dist: distB,
                 triggerDist: 52,
                 promptText: isLanternOn ? '[E] Thắp sáng Đài Cổ Ngữ (Đèn Lồng [F])' : '[E] Thắp sáng Đài Cổ Ngữ (Cần bật Đèn Lồng [F])',
@@ -5136,8 +5918,9 @@ export class GameScene extends Phaser.Scene {
         const allLit = this.brazierTargets.length > 0 && this.brazierTargets.every(b => b.isLit);
         if (allLit && this.mireWardenBoss.isStaggered) {
           const distAltar = Math.hypot(px - 4500, py - 250);
-          if (distAltar <= 85) {
+          if (distAltar <= 70) {
             candidates.push({
+              kind: 'boss',
               dist: distAltar,
               triggerDist: 70,
               promptText: '[E] HOÀN TẤT KHÓA ẤN MẠCH RỄ TỐI HẬU!',
@@ -5159,8 +5942,9 @@ export class GameScene extends Phaser.Scene {
     // V15-58B: Bẫy tương tác giả "Tiếng Gọi Trong Sương" (Quy Tắc Máu Số 1)
     if (this.whisperTrap && this.whisperTrap.active) {
       const distTrap = Math.hypot(px - this.whisperTrap.x, py - this.whisperTrap.y);
-      if (distTrap <= 70) {
+      if (distTrap <= 55) {
         candidates.push({
+          kind: 'prop',
           dist: distTrap,
           triggerDist: 55,
           promptText: this.whisperTrap.promptText,
@@ -5180,58 +5964,88 @@ export class GameScene extends Phaser.Scene {
       }
     }
 
-    // C4-13-11: Chọn duy nhất ứng viên có khoảng cách gần người chơi nhất (Nearest-Neighbor Candidate)
+    const nowAmbient = Date.now();
+    const timePhase = this.timeSystem ? this.timeSystem.getCurrentPhase() : 'DAY';
+    const isDarkEvening = timePhase === 'DUSK' || timePhase === 'NIGHT';
+
+    const syncNpcNameplatesAndWhispers = (suppressedNpc: NPCEntity | null) => {
+      for (const npc of this.npcs) {
+        npc.updateBondLabel(this.playerState.getNpcBondLabel(npc.spec.id));
+        const dist = Math.min(Math.hypot(px - npc.x, py - npc.y), Math.hypot(fx - npc.x, fy - npc.y));
+        const isClosestIn95 = (npc === closestNPC && dist <= 95);
+        npc.setTargeted(false);
+        npc.setNamePlateSuppressed(npc === suppressedNpc);
+        npc.setNearby(isClosestIn95, px, py, dist, isClosestIn95);
+
+        if (
+          !isClosestIn95 &&
+          dist >= 100 &&
+          dist <= 205 &&
+          nowAmbient - this.lastGlobalAmbientWhisperAt > 11000 &&
+          npc.canShowAmbientWhisper(nowAmbient, 34000)
+        ) {
+          const line = this.pickLivingNpcAmbientLine(npc.spec.id, isDarkEvening);
+          if (line) {
+            this.lastGlobalAmbientWhisperAt = nowAmbient;
+            npc.showAmbientWhisper(line);
+          }
+        }
+      }
+    };
+
     if (candidates.length === 0) {
       if (this.uiScene) {
         this.uiScene.setInteractionPrompt(null);
       }
       this.clearInteractionOutline();
-      for (const npc of this.npcs) {
-        if (typeof (npc as any).setTargeted === 'function') {
-          (npc as any).setTargeted(false);
-        }
-        npc.setNamePlateSuppressed(false);
-      }
+      syncNpcNameplatesAndWhispers(null);
       return;
     }
 
-    // HW-BUG-#6 / BUG-049 & HW-BUG-#8 / BUG-043: Ưu tiên ứng viên đủ điều kiện hành động (dist <= triggerDist).
-    // Nếu cả 2 đều đủ điều kiện hành động, ưu tiên mục tiêu mới/chưa đọc trước mục tiêu đã đọc (BUG-043).
-    // Sau đó chọn mục tiêu có khoảng cách gần nhất. Đảm bảo 2 object gần nhau không bao giờ bị kích hoạt nhầm.
+    // Thống nhất bộ chấm điểm mục tiêu tương tác (khoảng cách + hướng nhìn + ưu tiên NPC trước prop/hiding)
+    const scoreCandidate = (c: InteractionCandidate): number => {
+      let score = c.dist;
+      const dx = c.x - fx;
+      const dy = c.y - fy;
+      const len = Math.hypot(dx, dy);
+      if (len > 4) {
+        const dot = (dx / len) * faceVecX + (dy / len) * faceVecY;
+        if (dot > 0.35) score -= 10;
+        else if (dot < -0.45) score += 8;
+      }
+      if (c.kind === 'boss') score -= 60;
+      else if (c.kind === 'npc') score -= (c.hasQuestPriority ? 28 : 22);
+      else if (c.kind === 'station') score -= 2;
+      else if (c.kind === 'gather') score += 6;
+      else if (c.kind === 'hiding') score += 18;
+      if (c.isAlreadyRead) score += 12;
+      return score;
+    };
+
     candidates.sort((a, b) => {
       const aActionable = a.dist <= a.triggerDist;
       const bActionable = b.dist <= b.triggerDist;
       if (aActionable !== bActionable) {
         return aActionable ? -1 : 1;
       }
-      const aFresh = (a as any).isAlreadyRead !== true;
-      const bFresh = (b as any).isAlreadyRead !== true;
-      if (aActionable && bActionable && aFresh !== bFresh) {
-        return aFresh ? -1 : 1;
-      }
+      const diff = scoreCandidate(a) - scoreCandidate(b);
+      if (Math.abs(diff) > 0.01) return diff;
       return a.dist - b.dist;
     });
     const best = candidates[0];
     const isWithinActionRange = best.dist <= best.triggerDist;
-    // V15-29: Bán kính tương tác viền sáng chuẩn hóa <= 52px
-    const isWithinOutlineRange = best.dist <= 52;
+    const isWithinOutlineRange = best.dist <= Math.min(Math.max(WORLD_INTERACTION_RADIUS, best.triggerDist), best.triggerDist);
 
-    // V15-29 & BUG-043: Tự động tạm ẩn bảng tên cố định của NPC khi hiện khung nhắc "[E] ..." để không bao giờ chồng 2 khung chữ
-    const activeNPC = (best.targetRef instanceof NPCEntity) ? best.targetRef : null;
-    for (const npc of this.npcs) {
-      const isTargeted = (npc === activeNPC);
-      if (typeof (npc as any).setTargeted === 'function') {
-        (npc as any).setTargeted(isTargeted && !isWithinOutlineRange && !isWithinActionRange);
-      }
-      if (isTargeted && (isWithinOutlineRange || isWithinActionRange)) {
-        npc.setNamePlateSuppressed(true);
-      } else {
-        npc.setNamePlateSuppressed(false);
-      }
-    }
+    const activeNPC = (best.targetRef instanceof NPCEntity && isWithinActionRange) ? best.targetRef : null;
+    syncNpcNameplatesAndWhispers(activeNPC);
 
     if (this.uiScene) {
-      this.uiScene.setInteractionPrompt(best.promptText, best.promptX ?? best.x, best.promptY ?? best.y, best.proximityAlpha);
+      this.uiScene.setInteractionPrompt(
+        isWithinActionRange ? best.promptText : null,
+        best.promptX ?? best.x,
+        best.promptY ?? best.y,
+        best.proximityAlpha
+      );
     }
 
     if (isWithinOutlineRange) {
@@ -5363,7 +6177,82 @@ export class GameScene extends Phaser.Scene {
     this.lastEKeyPressTime = Date.now();
   }
 
+  private updateMordricPressurePlates(): void {
+    const markers = this.currentZoneId === 'deep_forest' ? this.worldBuilder.getTiledEncounterMarkers('deep_forest') : undefined;
+    if (!markers) {
+      this.mordricTrapPlate = undefined;
+      return;
+    }
+    if (this.isGameplayInputLocked()) return;
+    const plate = ['pressure_watch', 'pressure_pass'].find(name => {
+      const area = markers.get(name);
+      return area && this.player.x >= area.x && this.player.x <= area.x + area.width &&
+        this.player.y >= area.y && this.player.y <= area.y + area.height;
+    });
+    if (plate && plate !== this.mordricTrapPlate) {
+      const area = markers.get(plate)!;
+      this.armMordricTrap(area.x + area.width / 2, area.y + area.height / 2, Math.max(area.width, area.height) / 2 + 8);
+    }
+    this.mordricTrapPlate = plate;
+  }
+
+  private armMordricTrap(x: number, y: number, radius: number): void {
+    if (!this.canTakeEncounterDamage() || this.time.now < this.mordricTrapReadyAt) return;
+    this.mordricTrapReadyAt = this.time.now + 1100;
+    this.audioManager.playRunestoneError();
+    const ring = this.add.graphics().setDepth(y + 2);
+    ring.fillStyle(0x9a411d, 0.38).fillCircle(x, y, radius);
+    ring.lineStyle(2, 0xf5b261, 0.95).strokeCircle(x, y, radius);
+    this.time.delayedCall(430, () => {
+      ring.destroy();
+      if (this.currentZoneId !== 'deep_forest' || this.isGameplayInputLocked() || !this.canTakeEncounterDamage() ||
+          this.player.isHurt() || Math.hypot(this.player.x - x, this.player.y - y) > radius ||
+          !this.player.playHurt()) return;
+      const stats = this.playerState.stats;
+      stats.health = Math.max(0, stats.health - 12);
+      this.cameraSystem.shake(120, 0.008);
+      this.uiScene?.showPopupMessage('Phiến đá phóng gai. Mất 12 Sinh Lực.');
+      if (stats.health <= 0) this.triggerPlayerDeath('Gục ngã trước bẫy đá ở Rừng Sâu.');
+    });
+  }
+
+  private interactWithMordricOath(altar: string): void {
+    if (altar === 'oath_clue') {
+      this.audioManager.playInteract();
+      this.dialogueSystem.startDialogue('mordric_oath_inscription');
+      return;
+    }
+    if (this.playerState.hasFlag('mordric_oath_gate_open') || this.playerState.hasFlag('mordric_arena_open')) return;
+    if (!this.wildlifeSystem.hasClearedMordricApproach()) {
+      this.uiScene?.showPopupMessage('Vượt qua những nhóm hiệp sĩ trước khi đánh thức ba ấn.');
+      return;
+    }
+
+    const order = ['oath_root', 'oath_flame', 'oath_bell'];
+    if (altar !== order[this.mordricOathProgress]) {
+      this.mordricOathProgress = 0;
+      this.uiScene?.showPopupMessage('Ấn vừa chạm đã tắt. Vòng gai đang lên. Hãy lùi ra rồi đọc lại bia.');
+      this.armMordricTrap(this.player.x, this.player.y, 31);
+      return;
+    }
+
+    this.audioManager.playRunestoneResonance(this.mordricOathProgress);
+    this.mordricOathProgress++;
+    if (this.mordricOathProgress < order.length) {
+      this.uiScene?.showPopupMessage(`Đã đánh thức ${this.mordricOathProgress}/3 ấn đá.`);
+      return;
+    }
+    this.playerState.setFlag('mordric_oath_gate_open');
+    this.worldBuilder.syncMordricOathGate();
+    this.audioManager.playRunestoneChord();
+    this.uiScene?.showPopupMessage('Ba ấn cộng hưởng. Lối vào sân phế tích đã mở.');
+  }
+
   private executeMapInteraction(actionId: string, name: string): void {
+    if (actionId === 'oath_clue' || actionId === 'oath_root' || actionId === 'oath_flame' || actionId === 'oath_bell') {
+      this.interactWithMordricOath(actionId);
+      return;
+    }
     this.audioManager.playInteract();
     if (actionId === 'collect_bell_tongue') {
       this.player.playGather();
@@ -5387,6 +6276,9 @@ export class GameScene extends Phaser.Scene {
     // =========================================================================
     if (TORN_PAGES_REGISTRY[actionId]) {
       const tornEntry = TORN_PAGES_REGISTRY[actionId];
+      if (tornEntry.loreId) {
+        this.audioManager.playWorldInteractSFX('rune');
+      }
       if (this.uiScene) {
         this.uiScene.openTornPage(tornEntry, () => {
           if (actionId === 'inspect_knights_memorial_stele') {
@@ -5413,6 +6305,11 @@ export class GameScene extends Phaser.Scene {
     // V1.5 - BƯỚC V15-19: 10 ĐIỂM TƯƠNG TÁC KỂ CHUYỆN MÔI TRƯỜNG (ENVIRONMENTAL STORYTELLING)
     // =========================================================================
     if (actionId === 'warm_quiet_bonfire') {
+      if (!this.playerState.hasStoryFlag('moment_silence_quiet_bonfire_seen')) {
+        this.playerState.setStoryFlag('moment_silence_quiet_bonfire_seen');
+        this.playMomentOfSilence('quiet_bonfire');
+        return;
+      }
       this.audioManager.playInteract();
       this.playerState.modifyComposure(15);
       if (typeof this.playerState.stats.moisture === 'number') {
@@ -5432,6 +6329,7 @@ export class GameScene extends Phaser.Scene {
       this.playerState.unlockLore('lore_knights_memorial_stele');
       const isFirstTime = !this.playerState.hasFlag('inspected_knights_memorial_stele');
       if (isFirstTime) {
+        this.audioManager.playWorldInteractSFX('rune');
         this.playerState.setFlag('inspected_knights_memorial_stele');
         this.playerState.modifyComposure(15);
         this.uiScene?.showPopupMessage('⚔️ [BIA ĐÁ ĐOÀN KỴ SĨ]: Nơi an nghỉ của 12 hiệp sĩ danh dự... Nhìn vết chém sâu cào mòn tên thủ lĩnh trên đầu văn bia, lòng quả cảm bừng sáng (+15 Tinh Thần)!');
@@ -5446,6 +6344,7 @@ export class GameScene extends Phaser.Scene {
       this.playerState.unlockLore('lore_bellmaker_dew_journal');
       const isFirstTime = !this.playerState.hasFlag('inspected_bellmaker_dew_journal');
       if (isFirstTime) {
+        this.audioManager.playWorldInteractSFX('rune');
         this.playerState.setFlag('inspected_bellmaker_dew_journal');
         this.playerState.addItem('res_tree_resin', 1);
         this.playerState.modifyComposure(10);
@@ -5461,6 +6360,7 @@ export class GameScene extends Phaser.Scene {
       this.playerState.unlockLore('lore_broken_sword_mire');
       const isFirstTime = !this.playerState.hasFlag('inspected_broken_sword_mire');
       if (isFirstTime) {
+        this.audioManager.playWorldInteractSFX('rune');
         this.playerState.setFlag('inspected_broken_sword_mire');
         this.playerState.addItem('mat_runed_iron', 1);
         this.playerState.modifyComposure(15);
@@ -6316,7 +7216,11 @@ export class GameScene extends Phaser.Scene {
         }
         this.endingSystem.triggerTheFirstTollFinale();
       } else {
-        if (this.uiScene) {
+        if (!this.playerState.hasStoryFlag('moment_silence_belltower_seen')) {
+          this.playerState.setStoryFlag('moment_silence_belltower_seen');
+          this.playerState.unlockLore('lore_belltower_silent_vow');
+          this.playMomentOfSilence('belltower_gaze');
+        } else if (this.uiScene) {
           this.uiScene.showPopupMessage('Quả chuông làng câm lặng vì thiếu Lưỡi Chuông Đồng!');
         }
       }
@@ -6327,15 +7231,16 @@ export class GameScene extends Phaser.Scene {
         this.playerState.completeQuestTask('Q04_ANCIENT_RUNES', 't2');
         if (this.uiScene) {
           this.uiScene.showPopupMessage('🌿 Đang ẩn nấp an toàn trong Thân Cây / Bụi Rậm! Kẻ Lắng Nghe sẽ không thể nghe thấy bạn.');
-          this.uiScene.setInteractionPrompt('[E] / [WASD] Bước ra khỏi chỗ trốn', this.player.x, this.player.y - 36);
+          this.uiScene.setInteractionPrompt('[E] Rời chỗ ẩn nấp', this.player.x, this.player.y - 36);
         }
       } else {
         // C4-13-01 & V15-34: Thoát ẩn nấp — Tìm vector thoát an toàn hướng về mặt đường thông thoáng, tránh xa cổng sắt/tường đá
+        const wasHiding = this.player.stats.isHiding && this.player.hidingTimestamp > 0;
         const moveDir = this.player.getMovementInputDirection();
         const safeExitPos = SafeSpawnResolver.findSafeExitFromHiding(this, this.player.x, this.player.y, moveDir);
         this.player.exitHiding(safeExitPos);
         this.unstuckPlayerFromColliders();
-        if (this.uiScene) {
+        if (wasHiding && this.uiScene) {
           this.uiScene.showPopupMessage('Đã bước ra khỏi chỗ trốn.');
           this.uiScene.setInteractionPrompt(null);
         }
@@ -6654,6 +7559,35 @@ export class GameScene extends Phaser.Scene {
       this.fogOfWarLayer.erase(this.cachedLightMaskImage);
 
       // V1.4 - P8-03: Xua tan sương mù quanh bán kính các Đuốc Nhựa Thông đang cắm
+      // M4: Xua tan màn sương quanh Lửa Trại & Cột Đèn Làng Bellhollow / Trạm Lửa Ngoại Vi trong khung nhìn
+      const campSys = CampSystem.getInstance();
+      const staticLightPools: Array<{ x: number; y: number; r: number }> = [
+        { x: 524, y: 155, r: 78 },
+        { x: 782, y: 192, r: 78 },
+        { x: 1470, y: 710, r: 105 }
+      ];
+      if (campSys.isCampfireLit()) {
+        const lvl = campSys.getCampfireLevel();
+        staticLightPools.push({ x: 860, y: 310, r: lvl >= 3 ? 145 : lvl === 2 ? 120 : 98 });
+      }
+      if (this.cachedLightMaskImage.texture.key !== 'cached_light_mask_normal') {
+        this.cachedLightMaskImage.setTexture('cached_light_mask_normal');
+      }
+      const staticMargin = 160;
+      const sLeft = cam.worldView.x - staticMargin;
+      const sRight = cam.worldView.right + staticMargin;
+      const sTop = cam.worldView.y - staticMargin;
+      const sBot = cam.worldView.bottom + staticMargin;
+      for (const pool of staticLightPools) {
+        if (pool.x < sLeft || pool.x > sRight || pool.y < sTop || pool.y > sBot) continue;
+        const pScreenX = (camCenterX + (pool.x - camWorldCenterX) * cam.zoom) * lightingScale;
+        const pScreenY = (camCenterY + (pool.y - camWorldCenterY) * cam.zoom) * lightingScale;
+        const pScale = ((pool.r * cam.zoom * 2.4) / 512) * lightingScale;
+        this.cachedLightMaskImage.setScale(pScale);
+        this.cachedLightMaskImage.setPosition(pScreenX, pScreenY);
+        this.fogOfWarLayer.erase(this.cachedLightMaskImage);
+      }
+
       if (this.plantedFlares.length > 0) {
         if (this.cachedLightMaskImage.texture.key !== 'cached_light_mask_normal') {
           this.cachedLightMaskImage.setTexture('cached_light_mask_normal');
@@ -6760,9 +7694,9 @@ export class GameScene extends Phaser.Scene {
         this.listenerMonster.y >= viewTop - 60 &&
         this.listenerMonster.y <= viewBottom + 60
       );
-      const shouldBeVisible = isChase || isInside;
+      const shouldBeVisible = (isChase || isInside) && this.listenerMonster.shouldRenderDuringRetreat();
       if (this.listenerMonster.visible !== shouldBeVisible) {
-        this.listenerMonster.setVisible(shouldBeVisible);
+        this.listenerMonster.setWorldVisibility(shouldBeVisible);
       }
     }
 
@@ -6795,6 +7729,24 @@ export class GameScene extends Phaser.Scene {
   /**
    * Kích hoạt trận đấu trùm Miếu Chuông / Mạch Rễ
    */
+  private updateEncounterHealthHud(): void {
+    if (!this.uiScene) return;
+    const warden = this.mireWardenBoss;
+    const inRange = (boss: { x: number; y: number }) =>
+      Math.hypot(boss.x - this.player.x, boss.y - this.player.y) <= 300;
+    const mordric = this.wildlifeSystem.getHoodedKnight();
+    const behemoth = this.wildlifeSystem.getShadowBehemoth();
+    if (this.isBossFightActive && warden?.active) {
+      this.uiScene.updateBossHealth('Kẻ Nuốt Tiếng Chuông', warden.bossHp, warden.maxBossHp);
+    } else if (mordric?.active && !mordric.isDefeated && inRange(mordric)) {
+      this.uiScene.updateBossHealth('Sir Mordric', mordric.currentHp, mordric.maxHp);
+    } else if (behemoth?.active && !behemoth.isDefeated && inRange(behemoth)) {
+      this.uiScene.updateBossHealth('Shadow Behemoth', behemoth.currentHp, behemoth.maxHp);
+    } else {
+      this.uiScene.updateBossHealth();
+    }
+  }
+
   public triggerMireWardenBossEncounter(): void {
     if (this.isBossFightActive || this.playerState.hasFlag('boss_mire_warden_defeated')) {
       return;
@@ -7136,7 +8088,9 @@ export class GameScene extends Phaser.Scene {
           } else {
             // V15-47: Sóng Chuông Trầm (Sonic Dread Pulse) trừ trực tiếp 20 Bình Tâm và 12 Sinh Lực
             this.playerState.stats.health = Math.max(0, this.playerState.stats.health - 12);
-            this.playerState.stats.composure = Math.max(0, this.playerState.stats.composure - 20);
+            if (!EquipmentSystem.getInstance().hasBossPanicImmunity()) {
+              this.playerState.stats.composure = Math.max(0, this.playerState.stats.composure - 20);
+            }
             this.cameraSystem.shake(450, 0.018);
             this.cameraSystem.flash(200, 180, 0, 50);
             this.audioManager.playBronzeBellToll();
@@ -7355,16 +8309,16 @@ export class GameScene extends Phaser.Scene {
     if (this.uiScene) {
       this.uiScene.updateBossSealBar(finalProgress, 3);
     }
-    this.finishMireWardenDefeat();
+    if (finalProgress >= this.mireWardenBoss.maxSealProgress) {
+      this.finishMireWardenDefeat();
+    }
   }
 
   /**
    * Kết thúc nghi thức phong ấn và trao phần thưởng di vật cốt truyện
    */
   public finishMireWardenDefeat(): void {
-    if (this.mireWardenBoss) {
-      this.mireWardenBoss.defeat();
-    }
+    if (!this.isBossFightActive || !BossEncounterSystem.getInstance().completeEncounter()) return;
     this.isBossFightActive = false;
     this.audioManager.setBossAwakeningState(false);
     this.audioManager.setHeartbeatActive(false);
@@ -7385,16 +8339,6 @@ export class GameScene extends Phaser.Scene {
     this.audioManager.playBronzeBellToll();
     this.cameraSystem.flash(1500, 255, 240, 200);
 
-    // Trao phần thưởng di vật cốt truyện duy nhất (chống cấp lặp relic_heart_of_roots và không kích hoạt clapper_collected sớm trước khi nhặt tại bệ thờ)
-    if (!this.playerState.hasFlag('boss_mire_warden_defeated') && this.playerState.getItemCount('relic_heart_of_roots') === 0) {
-      this.playerState.addItem('relic_heart_of_roots', 1);
-    }
-    this.playerState.setFlag('boss_mire_warden_defeated');
-    this.playerState.setFlag('root_seal_restored');
-    this.playerState.setFlag('title_purifier_of_mist');
-    this.playerState.unlockLore('lore_mire_warden_memory');
-    BossEncounterSystem.getInstance().completeEncounter();
-
     // Lưu checkpoint an toàn vĩnh viễn
     SaveManager.saveGame('CHIẾN THẮNG MIẾU CHUÔNG — PHONG ẤN HOÀN TẤT', 'broken_bell_shrine', 4500, 260);
 
@@ -7414,6 +8358,7 @@ export class GameScene extends Phaser.Scene {
     this.playerState.setMemoryAwakeningStage(3);
     const advanced = prevStage < 3 && this.playerState.memoryAwakeningStage >= 3;
     if (advanced) {
+      this.audioManager.playWorldInteractSFX('bell');
       this.events.emit('memory_awakening_stage_changed', 3);
       this.events.emit('memory_awakening_completed');
     }
@@ -7431,6 +8376,10 @@ export class GameScene extends Phaser.Scene {
 
   public getPlayerState(): PlayerState {
     return this.playerState;
+  }
+
+  public getMapPlayerPosition(): { x: number; y: number } | undefined {
+    return this.player?.getFootPosition();
   }
 
   public getRunningState() {

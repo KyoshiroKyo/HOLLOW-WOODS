@@ -4,6 +4,7 @@ import { ZoneData, ZoneId, InteractableSpec, TransitionZone, Point2D } from '../
 import { PlayerState } from '../state/PlayerState';
 import { ZoneConnectionRegistry } from './ZoneConnectionRegistry';
 import { WorldGatingSystem } from './WorldGatingSystem';
+import { TiledWorldMap } from './TiledWorldMap';
 import { CampSystem } from '../systems/CampSystem';
 import {
   TILE_FOREST_GRASS,
@@ -62,6 +63,7 @@ import {
   SPRITE_STONE_ALTAR,
   SPRITE_ROCK_LARGE,
   SPRITE_ROCK_MEDIUM,
+  SPRITE_ROCK_LARGE_MOSSY_V14,
   SPRITE_WOODEN_FENCE,
   SPRITE_SIGNPOST,
   SPRITE_FOG_SMOOTH,
@@ -108,6 +110,8 @@ export class WorldBuilder {
   private scene: Phaser.Scene;
   private zones: Map<ZoneId, ZoneData> = new Map();
   private sortedZonesByArea: ZoneData[] = [];
+  private tiledMaps = new Map<ZoneId, TiledWorldMap>();
+  private nestedGroundParents = new Map<ZoneId, ZoneId>();
   private cullableObjects: CullableObject[] = [];
   private activeZoneId: ZoneId = 'fog_crossing';
   private campfireUpdateHandler?: (data: { level: number; fuel: number }) => void;
@@ -169,6 +173,10 @@ export class WorldBuilder {
     return this.zones.get(id);
   }
 
+  public hasRenderedZone(id: ZoneId): boolean {
+    return this.renderedZones.has(id);
+  }
+
   public getActiveZone(): ZoneData {
     return this.zones.get(this.activeZoneId) || (zonesData.zones[0] as ZoneData);
   }
@@ -197,16 +205,12 @@ export class WorldBuilder {
     const zone = this.getZone(zoneId);
     if (!zone) return list;
     const b = zone.bounds;
-    this.colliderGroup.getChildren().forEach((child: any) => {
-      const cx = child.x;
-      const cy = child.y;
-      if (cx >= b.x - 50 && cx <= b.x + b.width + 50 && cy >= b.y - 50 && cy <= b.y + b.height + 50) {
-        list.push({
-          x: cx - (child.displayWidth ? child.displayWidth / 2 : 12),
-          y: cy - (child.displayHeight ? child.displayHeight / 2 : 12),
-          width: child.displayWidth || 24,
-          height: child.displayHeight || 24
-        });
+    this.colliderGroup.getChildren().forEach(child => {
+      const body = (child as Phaser.Physics.Arcade.Sprite).body as Phaser.Physics.Arcade.StaticBody | null;
+      if (!body?.enable) return;
+      if (body.right >= b.x - 50 && body.x <= b.x + b.width + 50 &&
+          body.bottom >= b.y - 50 && body.y <= b.y + b.height + 50) {
+        list.push({ x: body.x, y: body.y, width: body.width, height: body.height });
       }
     });
     return list;
@@ -222,6 +226,14 @@ export class WorldBuilder {
 
     // V152-07 (#13): Thiết lập collider, interactables, transitions cho TẤT CẢ phân khu ngay tức thì
     // để SafeSpawnResolver, WorldGatingSystem và logic chuyển vùng luôn sẵn sàng 100%
+    for (const zone of this.zones.values()) {
+      const map = TiledWorldMap.read(this.scene, zone.id, this.getTerrainBounds(zone));
+      if (map?.prepareGround(this.scene)) this.tiledMaps.set(zone.id, map);
+    }
+
+    this.composeNestedGround('deep_forest', 'sub_whispering_clearing', 46);
+    this.buildMordricOathGate();
+    this.composeNestedGround('silent_mire', 'ancient_rune_puzzle', 0);
     for (const zone of this.zones.values()) {
       this.setupZoneColliders(zone);
       this.setupZoneInteractables(zone);
@@ -278,21 +290,22 @@ export class WorldBuilder {
    * V152-07 (#13): Đảm bảo phân khu mục tiêu đã được dựng địa hình & đồ họa hoàn tất
    * Gọi tự động trước khi chuyển cảnh hoặc khi tải game tại vùng sâu.
    */
+  private composeNestedGround(parentId: ZoneId, nestedId: ZoneId, feather: number): void {
+    const parent = this.tiledMaps.get(parentId);
+    const nested = this.tiledMaps.get(nestedId);
+    if (parent && nested && parent.compositeNestedGround(this.scene, nested, feather)) {
+      this.nestedGroundParents.set(nestedId, parentId);
+    }
+  }
+
   public ensureZoneRendered(zoneId: string): void {
     if (this.renderedZones.has(zoneId)) return;
     const zone = this.zones.get(zoneId as ZoneId);
     if (zone) {
+      const parent = this.nestedGroundParents.get(zone.id);
+      if (parent) this.ensureZoneRendered(parent);
       this.renderZoneTerrain(zone);
       this.renderedZones.add(zoneId);
-      if (this.colliderGroup) {
-        const children = this.colliderGroup.getChildren();
-        for (let i = 0; i < children.length; i++) {
-          const spr = children[i] as Phaser.Physics.Arcade.Sprite;
-          spr.setVisible(false);
-          spr.setAlpha(0);
-        }
-        this.colliderGroup.refresh();
-      }
     }
     this.pendingDeferredZones = this.pendingDeferredZones.filter(id => id !== zoneId);
   }
@@ -317,11 +330,69 @@ export class WorldBuilder {
   /**
    * Dựng bề mặt đất, thảm cỏ, đường mòn và cảnh quan chi tiết cho từng phân khu bằng TileSprite.
    */
-  private renderZoneTerrain(zone: ZoneData): void {
-    const { bounds, id } = zone;
+  private mordricOathGate?: { body: Phaser.Physics.Arcade.Body | Phaser.Physics.Arcade.StaticBody; glow: Phaser.GameObjects.Graphics };
 
-    // 1. Nền mặt đất cơ bản cho từng phân khu
-    if (id === 'fog_crossing') {
+  private buildMordricOathGate(): void {
+    const markers = this.getTiledEncounterMarkers('deep_forest');
+    const gate = markers?.get('oath_gate');
+    if (!gate) return;
+    const collider = this.createStaticBoxCollider(gate.x, gate.y, gate.width, gate.height, 'mordric_oath_gate');
+    if (!collider.body) return;
+
+    const glow = this.scene.add.graphics().setDepth(gate.y + gate.height);
+    glow.fillStyle(0x365b48, 0.47).fillRoundedRect(gate.x, gate.y - 24, gate.width, gate.height + 24, 8);
+    glow.lineStyle(2, 0x9ed9b0, 0.76).strokeRoundedRect(gate.x + 2, gate.y - 22, gate.width - 4, gate.height + 20, 7);
+    for (let y = gate.y - 6; y < gate.y + gate.height; y += 22) {
+      glow.lineBetween(gate.x + 5, y, gate.x + gate.width - 4, y + 9);
+    }
+    this.mordricOathGate = { body: collider.body, glow };
+
+    for (const [name, title] of [['oath_clue', 'Bia Lời Thề'], ['oath_root', 'Ấn Rễ'], ['oath_flame', 'Ấn Lửa'], ['oath_bell', 'Ấn Chuông']]) {
+      const point = markers?.get(name);
+      if (!point) continue;
+      this.interactables.push({
+        id: name, name: title, type: 'clue', actionId: name, promptText: `[E] ${title}`,
+        x: point.x, y: point.y, width: 26, height: 26
+      });
+    }
+    this.syncMordricOathGate();
+  }
+
+  public syncMordricOathGate(): void {
+    const gate = this.mordricOathGate;
+    if (!gate) return;
+    const state = PlayerState.getInstance();
+    const open = state.hasFlag('mordric_oath_gate_open') || state.hasFlag('mordric_arena_open') ||
+      state.hasFlag('boss_hooded_knight_defeated') || state.hasFlag('choice_hooded_knight_resolve') ||
+      state.hasFlag('choice_hooded_knight_plea');
+    gate.body.enable = !open;
+    gate.body.checkCollision.none = open;
+    gate.glow.setVisible(!open);
+  }
+
+  public getTiledEncounterMarkers(zone: ZoneId): ReadonlyMap<string, ZoneData['bounds']> | undefined {
+    return this.tiledMaps.get(zone)?.encounterMarkers;
+  }
+
+  private getTerrainBounds(zone: ZoneData): ZoneData['bounds'] {
+    // The village keeps its gameplay bounds. At the south seam the farm and woods
+    // own the ground from their shared northern edge.
+    if (zone.id !== 'bellhollow') return zone.bounds;
+    const farm = this.zones.get('sanctuary_farm')?.bounds;
+    const woods = this.zones.get('outer_woods')?.bounds;
+    if (!farm || !woods || farm.y !== woods.y) return zone.bounds;
+    return { ...zone.bounds, height: Phaser.Math.Clamp(farm.y - zone.bounds.y, 0, zone.bounds.height) };
+  }
+
+  private renderZoneTerrain(zone: ZoneData): void {
+    const { id } = zone;
+    const bounds = this.getTerrainBounds(zone);
+    const map = this.tiledMaps.get(id);
+
+    if (map) {
+      if (!this.nestedGroundParents.has(id)) map.renderGround(this.scene);
+      map.renderScenery(this.scene, (image, radius) => this.registerCullable(image, image.x, image.y, radius));
+    } else if (id === 'fog_crossing') {
       this.renderFogCrossingTerrain(bounds);
     } else if (id === 'bellhollow') {
       this.renderBellhollowTerrain(bounds);
@@ -353,6 +424,7 @@ export class WorldBuilder {
     }
 
     // 3. Dựng các chi tiết kiến trúc đặc thù
+    if (id === 'outer_woods') this.renderOuterWoodsBrook(bounds);
     this.renderDecorations(zone);
   }
 
@@ -363,9 +435,7 @@ export class WorldBuilder {
   private renderFogCrossingTerrain(bounds: { x: number; y: number; width: number; height: number }): void {
     const texKey = 'fog_crossing_ground_baked_v12';
     if (!this.scene.textures.exists(texKey)) {
-      // C4-134-01: Mở rộng Canvas với overlapPadding = 44px (x: 0..524) để chờm chồng lên ranh giới Bellhollow (x: 480), xóa sạch 100% khe hở 1px
-      const overlapPadding = 44;
-      const totalWidth = bounds.width + overlapPadding;
+      const totalWidth = bounds.width;
       const canvasTex = this.scene.textures.createCanvas(texKey, totalWidth, bounds.height);
       if (canvasTex) {
         const ctx = canvasTex.getContext();
@@ -552,8 +622,7 @@ export class WorldBuilder {
     if (!this.scene.textures.exists(texKey)) {
       const W = 480;
       const H = 680;
-      const overlapPadding = 32;
-      const totalW = W + overlapPadding; // 512px
+      const totalW = W;
       const canvasTex = this.scene.textures.createCanvas(texKey, totalW, H);
       if (canvasTex) {
         const ctx = canvasTex.getContext();
@@ -1625,6 +1694,14 @@ export class WorldBuilder {
             const rIn = Math.max(3, Math.round(sp.r * 0.5));
             ctx.fillRect(sp.lx - rIn, sp.ly - Math.round(rIn * 0.75), rIn * 2, Math.round(rIn * 1.5));
           }
+          // Lớp 4 (M3): Sỏi nhỏ & lá rụng rìa đường mòn giúp bề mặt có chiều sâu pixel art
+          for (let i = 0; i < samples.length; i += 4) {
+            const sp = samples[i];
+            const px = sp.lx + Math.round((nextRand() - 0.5) * (sp.r * 1.8));
+            const py = sp.ly + Math.round((nextRand() - 0.5) * (sp.r * 1.3));
+            ctx.fillStyle = nextRand() > 0.45 ? '#3d2c1b' : '#856e54';
+            ctx.fillRect(px, py, 2 + Math.floor(nextRand() * 2), 2);
+          }
         };
 
         // V14-P8-13 Chặng 1: Tuyến đường vòng uốn lượn chữ S qua rặng thông & sồi rậm rạp
@@ -1686,15 +1763,20 @@ export class WorldBuilder {
         ]);
 
         // 3. Con suối nhỏ / lạch nước rừng ven phía Đông (wx: 1445..1480, wy: 780..960)
+        // Fix M3: reset fillStyle per scanline so water banks stay deep slate-blue without zebra striping
         const brookLX = toLX(1460);
-        ctx.fillStyle = '#15222c';
-        for (let by = toLY(780); by < toLY(960); by += 8) {
+        for (let by = toLY(780); by < toLY(960); by += 4) {
           const wobble = Math.sin(by * 0.08) * 7;
-          ctx.fillRect(brookLX + wobble - 9, by, 18, 8);
-          ctx.fillStyle = '#203442';
-          ctx.fillRect(brookLX + wobble - 5, by + 2, 10, 4);
+          ctx.fillStyle = '#15222c';
+          ctx.fillRect(Math.round(brookLX + wobble - 9), by, 18, 4);
+          ctx.fillStyle = '#1f3542';
+          ctx.fillRect(Math.round(brookLX + wobble - 5), by + 1, 10, 3);
           ctx.fillStyle = '#2d4a5d';
-          ctx.fillRect(brookLX + wobble - 2, by + 3, 4, 2);
+          ctx.fillRect(Math.round(brookLX + wobble - 2), by + 1, 4, 2);
+          if ((by & 7) === 0) {
+            ctx.fillStyle = '#364137';
+            ctx.fillRect(Math.round(brookLX + wobble + (nextRand() > 0.5 ? -10 : 8)), by, 3, 2);
+          }
         }
 
         // Bờ đá cuội và đá bước qua suối (Stepping Stones) tại wy ~ 845
@@ -1714,6 +1796,47 @@ export class WorldBuilder {
     const groundImg = this.scene.add.image(bounds.x, bounds.y, texKey);
     groundImg.setOrigin(0, 0);
     groundImg.setDepth(DEPTH_GROUND_BASE);
+  }
+
+  private renderOuterWoodsBrook(bounds: ZoneData['bounds']): void {
+    // M4: Tạo lớp ánh nước suối chuyển động nhẹ nhàng (2 pixel frames luân phiên, ZERO per-frame draw)
+    const shimmerAKey = 'ow_brook_shimmer_a_v1';
+    const shimmerBKey = 'ow_brook_shimmer_b_v1';
+    if (!this.scene.textures.exists(shimmerAKey)) {
+      for (const [key, phase] of [[shimmerAKey, 0], [shimmerBKey, 1]] as const) {
+        const sTex = this.scene.textures.createCanvas(key, 44, 184);
+        if (sTex) {
+          const sCtx = sTex.getContext();
+          sCtx.imageSmoothingEnabled = false;
+          for (let by = 4; by < 176; by += 10) {
+            const worldBy = by + (780 - bounds.y);
+            const wobble = Math.sin(worldBy * 0.08) * 7;
+            const cx = Math.round(22 + wobble);
+            const dx = phase === 0 ? ((by / 10) % 2 === 0 ? -2 : 1) : ((by / 10) % 2 === 0 ? 1 : -2);
+            sCtx.fillStyle = (phase + Math.floor(by / 10)) % 2 === 0 ? 'rgba(138, 196, 222, 0.52)' : 'rgba(92, 152, 182, 0.34)';
+            sCtx.fillRect(cx + dx, by, 4, 1);
+            sCtx.fillRect(cx + dx - 1, by + 4, 2, 1);
+          }
+          sTex.refresh();
+        }
+      }
+    }
+    const brookShimmer = this.scene.add.image(1460, 780, shimmerAKey);
+    brookShimmer.setOrigin(0.5, 0);
+    brookShimmer.setDepth(DEPTH_GROUND_WATER + 2);
+    this.registerCullable(brookShimmer, 1460, 870, 120);
+    if (this.scene.time) {
+      let frameA = true;
+      this.scene.time.addEvent({
+        delay: 420,
+        loop: true,
+        callback: () => {
+          if (!brookShimmer.scene || !brookShimmer.active || !brookShimmer.visible) return;
+          frameA = !frameA;
+          brookShimmer.setTexture(frameA ? shimmerAKey : shimmerBKey);
+        }
+      });
+    }
   }
 
   /**
@@ -1887,31 +2010,40 @@ export class WorldBuilder {
           }
         };
 
-        // Hàm vẽ bãi đất trống hữu cơ quanh hốc cây / tảng đá
+        // Hàm vẽ bãi đất trống hữu cơ quanh hốc cây / tảng đá (pixel-art stippled clearing)
         const drawClearing = (wx: number, wy: number, rx: number, ry: number) => {
           const cx = toLX(wx);
           const cy = toLY(wy);
           ctx.fillStyle = '#343825';
           ctx.beginPath();
-          ctx.ellipse(cx, cy, rx + 6, ry + 4, 0, 0, Math.PI * 2);
+          ctx.ellipse(cx, cy, rx + 5, ry + 3, 0, 0, Math.PI * 2);
           ctx.fill();
           ctx.fillStyle = '#4a3827';
           ctx.beginPath();
-          ctx.ellipse(cx, cy, rx + 3, ry + 2, 0, 0, Math.PI * 2);
+          ctx.ellipse(cx, cy, rx + 2, ry + 1, 0, 0, Math.PI * 2);
           ctx.fill();
-          ctx.fillStyle = '#654c35';
+          ctx.fillStyle = '#5e4731';
           ctx.beginPath();
           ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
           ctx.fill();
+          // Rải sỏi, cỏ dại & đất ẩm để hòa vào nền pixel-art thay vì khối bầu dục trơn
+          for (let i = 0; i < 42; i++) {
+            const ang = nextRand() * Math.PI * 2;
+            const distRatio = 0.25 + nextRand() * 0.85;
+            const gx = Math.round(cx + Math.cos(ang) * rx * distRatio);
+            const gy = Math.round(cy + Math.sin(ang) * ry * distRatio);
+            ctx.fillStyle = i % 3 === 0 ? '#2b3a24' : i % 2 === 0 ? '#3b2c1d' : '#786248';
+            ctx.fillRect(gx, gy, 2 + (i % 3), 2);
+          }
         };
 
         // Bãi đất quanh các điểm mốc
-        drawClearing(1900, 180, 36, 26); // Thân cây rỗng 1
-        drawClearing(2100, 280, 48, 32); // Tảng đá lớn giữa rừng
-        drawClearing(2350, 420, 36, 26); // Thân cây rỗng 2
+        drawClearing(1900, 180, 34, 24); // Thân cây rỗng 1
+        drawClearing(2129, 306, 40, 24); // Khối Đá Canh Gác Cổ Đại (căn đúng tâm sentinel)
+        drawClearing(2350, 420, 34, 24); // Thân cây rỗng 2
         drawClearing(1750, 278, 30, 20); // Mép Tây Cầu Sập Chặn Lối Thẳng (V14-P8-13)
-        drawClearing(2060, 170, 34, 22); // Ngã Rẽ Biển Chỉ Đường Tuyến Vòng (V14-P8-13)
-        drawClearing(2740, 390, 38, 24); // Đầu Cầu Gỗ Phụ Xuyên Sương (V14-P8-13)
+        drawClearing(2060, 170, 32, 20); // Ngã Rẽ Biển Chỉ Đường Tuyến Vòng (V14-P8-13)
+        drawClearing(2740, 390, 36, 22); // Đầu Cầu Gỗ Phụ Xuyên Sương (V14-P8-13)
 
         // 3.1. V152-03: Tuyến đường mòn từ Cổng Đông (1600, 282) trải dài thông suốt, phẳng mượt liền mạch (#18)
         drawTrail([
@@ -2761,37 +2893,46 @@ export class WorldBuilder {
 
     if (id === 'fog_crossing') {
       // C4-13-16: Dựng cụm cảnh quan chặn đầu đường phía Tây (x: 0..90)
-      this.createWestBarrierLandscape();
+      const westBarrier = zone.interactables.find(item => item.id === 'fog_west_barrier');
+      if (westBarrier) this.createWestBarrierLandscape(westBarrier.x, westBarrier.y);
 
-      // C4-14-B04: Điểm hút 30-60 giây đầu: Mẩu nhật ký rách, gốc mục & đá rêu dẫn lối (Resurrected_RPG)
-      this.createTornJournalScrapProp(150, 195);
+      // C4-14-B04: Điểm hút 30-60 giây đầu: Mẩu nhật ký rách, gốc mục & đá rêu đơn khối sạch (không dùng lưới đá lặp)
+      const journal = zone.interactables.find(item => item.id === 'fog_journal_scrap_1');
+      if (journal) this.createTornJournalScrapProp(journal.x, journal.y, journal.id);
       this.placeResurrectedProp(222, 134, 'stump_moss_2', { scale: 1.0, colliderW: 20, colliderH: 10, label: 'Gốc Cây Mục', tint: 0xc2d0be });
-      this.placeResurrectedProp(198, 126, 'rock_moss_cluster_1', { scale: 0.72, colliderW: 22, colliderH: 10, label: 'Đá Phủ Rêu', tint: 0xbdc8ba });
-      this.placeResurrectedProp(346, 118, 'monolith_rune', { scale: 0.86, colliderW: 16, colliderH: 10, label: 'Bia Đá Cổ', tint: 0xbcc8c0 });
-      this.placeResurrectedProp(148, 276, 'rock_moss_cluster_2', { scale: 0.78, tint: 0xb5c2b4 });
-      this.placeResurrectedProp(414, 152, 'bush_moss_3', { scale: 0.75, tint: 0xb8c8b6 });
-      this.placeResurrectedProp(390, 278, 'bush_moss_2', { scale: 0.78, tint: 0xb5c4b2 });
+      this.placeResurrectedProp(196, 128, 'rock_moss_outcrop_1', { scale: 0.62, colliderW: 22, colliderH: 10, label: 'Đá Phủ Rêu', tint: 0xaab8aa });
+      this.placeResurrectedProp(346, 118, 'monolith_rune', { scale: 0.82, colliderW: 16, colliderH: 10, label: 'Bia Đá Cổ', tint: 0x7b8b7f });
+      this.createRock(138, 294, 28, 16);
+      this.placeResurrectedProp(414, 152, 'bush_moss_3', { scale: 0.78, tint: 0xb8c8b6 });
+      this.placeResurrectedProp(390, 278, 'bush_moss_2', { scale: 0.82, tint: 0xb5c4b2 });
       this.createDenseBush(210, 120);
+      this.placeGroundDecal(178, 228, SPRITE_DECAL_FERN_CLUSTER_V15, 0.78, 0.85);
+      this.placeGroundDecal(292, 146, SPRITE_DECAL_AUTUMN_LEAVES_V15, 0.82, 0.76);
+      this.placeGroundDecal(336, 256, SPRITE_DECAL_WILD_GRASS_V15, 0.82, 0.78);
+      this.placeGroundDecal(432, 272, SPRITE_DECAL_FERN_CLUSTER_V15, 0.75, 0.80);
 
       // V15-61 & HW-V16-C02: Lối mòn xuyên sương y=180..255 thông suốt, rìa Bắc-Nam tách Trunk/Canopy
-      this.createTree(160, 65, 'Cây Khô Sương Mù', false);
-      this.createTree(300, 310, 'Cây Khô Sương Mù', false);
+      this.createTree(160, 65, 'Cây Khô Sương Mù');
+      this.createTree(300, 310, 'Cây Khô Sương Mù');
       this.placeResurrectedSplitTree(84, 72, 'moss_tall', 0.85, 0xc2d0be, false, false);
       this.placeResurrectedSplitTree(258, 56, 'forest_broad', 0.82, 0xb8c6b6, false, false);
       this.placeResurrectedSplitTree(386, 60, 'moss_slender', 0.86, 0xb4c2b2, false, false);
       this.placeResurrectedSplitTree(130, 344, 'moss_medium', 0.88, 0xb0beb0, false, true);
       this.placeResurrectedSplitTree(424, 342, 'moss_tall', 0.86, 0xacbcae, false, true);
-      this.createStoneSign(240, 180, 'TẤM BIỂN MỤC');
+      this.createZoneSignposts(zone, 'fog_sign');
     } else if (id === 'bellhollow') {
       // =========================================================================
       // Trạm gác lùi về phía bắc để chừa trục Cổng Tây.
       this.createWestWatchpost(562, 160);
-      this.createStoneSign(600, 205);
+      this.createZoneSignposts(zone, 'bellhollow_west_sign', 'bellhollow_farm_gate_sign', 'bellhollow_outer_woods_gate_sign');
       this.createVillageLanternPost(514, 183);
 
-      this.createAnomalyNoticeBoard(650, 240);
-      this.createSanctuaryCampHub();
-      this.createVillageWell(730, 375);
+      const noticeBoard = zone.interactables.find(item => item.id === 'bellhollow_notice_board');
+      if (noticeBoard) this.createAnomalyNoticeBoard(noticeBoard);
+      this.createSanctuaryCampHub(zone);
+      const well = this.tiledMaps.get(id)?.scenery.find(prop => prop.name === 'village_well');
+      if (well) this.createVillageWellShadow(well.x, well.y);
+      else this.createVillageWell(730, 375);
       // W20-BUG-002: Dời cột đèn từ giữa lòng đường (780, 250) lên mép Bắc quảng trường (772, 218)
       this.createVillageLanternPost(772, 218);
 
@@ -2807,15 +2948,13 @@ export class WorldBuilder {
       // 6. Xưởng Rèn & Lò Lửa của Bram (HW-BUG-#5: Di dời sang Đông-Nam mới tâm x=1373, chân móng y=432; Bram đứng tại 1333, 477)
       this.createCraftingWorkshopPavilion(1373, 432);
       const bench = zone.interactables.find(item => item.id === 'village_crafting_bench');
-      if (bench) this.createCraftingBench(bench.x, bench.y);
+      if (bench) this.createCraftingBench(bench, 40);
       this.createVillagePropCluster(1433, 452, 'firewood');
 
       // 7. Nhà Thảo Mộc Neris & Vườn Dược Sanctuary (Tây-Nam: tâm x=570, chân móng y=430; Neris đứng tại 570, 460)
       this.createBuilding(570, 430, 152, 136, 0x4a4335, 0x6e7845, 'Nhà Neris – Thảo Mộc');
       this.createChimneySmoke(616, 302);
       this.createApothecaryTables(500, 435, 615, 434);
-      const southSign = zone.interactables.find(item => item.id === 'bellhollow_farm_gate_sign');
-      if (southSign) this.createStoneSign(southSign.x, southSign.y);
       this.createSanctuaryHerbGarden(765, 477);
       this.createVillagePropCluster(510, 435, 'barrels');
 
@@ -2864,10 +3003,7 @@ export class WorldBuilder {
    * 4. Lớp sương mù dày đặc đa tầng cuộn trào che phủ hoàn toàn mép đen của bản đồ.
    * 5. Hộp va chạm vật lý chặn tuyệt đối nhân vật đi ngược vào hư vô.
    */
-  private createWestBarrierLandscape(): void {
-    const barrierX = 48;
-    const roadCenterY = 184;
-
+  private createWestBarrierLandscape(barrierX: number, roadCenterY: number): void {
     // 1. Hai cây cổ thụ phủ rêu rìa Tây Bắc - Tây Nam kẹp lấy lối mòn (split trunk/canopy)
     this.placeResurrectedSplitTree(32, 136, 'moss_gnarled', 0.85, 0xaab8aa, false, false);
     this.placeResurrectedSplitTree(30, 236, 'moss_broad', 0.84, 0xa6b4a6, false, true);
@@ -2989,17 +3125,17 @@ export class WorldBuilder {
     height: number,
     name?: string
   ): Phaser.Physics.Arcade.Sprite {
-    // V15-40: Chống trùng lặp Collider (Deduplication) - Tái sử dụng collider tĩnh nếu đã tồn tại vị trí và kích cỡ tương đương
+    // Reuse the same rectangle only. Nearby prop footprints can overlap without being duplicates.
     const children = this.colliderGroup.getChildren();
     for (let i = 0; i < children.length; i++) {
       const existing = children[i] as Phaser.Physics.Arcade.Sprite;
       const body = existing.body as Phaser.Physics.Arcade.StaticBody;
       if (
         body &&
-        Math.abs(body.x - minX) <= 6 &&
-        Math.abs(body.y - minY) <= 6 &&
-        Math.abs(body.width - width) <= 12 &&
-        Math.abs(body.height - height) <= 12
+        Math.abs(body.x - minX) < 0.001 &&
+        Math.abs(body.y - minY) < 0.001 &&
+        Math.abs(body.width - width) < 0.001 &&
+        Math.abs(body.height - height) < 0.001
       ) {
         if (name && !existing.name) {
           existing.setName(name);
@@ -3012,7 +3148,7 @@ export class WorldBuilder {
     sprite.setOrigin(0, 0);
     // Static groups refresh from the display box, including its size.
     sprite.setDisplaySize(width, height);
-    sprite.setVisible(false);
+    sprite.setVisible(false).setAlpha(0);
     sprite.refreshBody();
     if (name) {
       sprite.setName(name);
@@ -3102,11 +3238,26 @@ export class WorldBuilder {
     return this.scene.add.image(x, y, validKey);
   }
 
-  private placeFootAnchoredSprite(x: number, y: number, key: string, scale = 1): Phaser.GameObjects.Image {
+  private placeFootAnchoredSprite(x: number, y: number, key: string, scale = 1, originY = 1): Phaser.GameObjects.Image {
     const image = this.safeAddImage(x, y, key);
-    image.setOrigin(0.5, 1).setScale(scale).setDepth(y);
+    image.setOrigin(0.5, originY).setScale(scale).setDepth(y);
     this.registerCullable(image, x, y, Math.max(image.displayWidth, image.displayHeight));
     return image;
+  }
+
+  private placeGroundDecal(
+    x: number,
+    y: number,
+    textureKey: string,
+    scale: number = 0.8,
+    alpha: number = 0.82,
+    tint: number = 0xd6dfd2
+  ): void {
+    if (!this.scene.textures?.exists(textureKey)) return;
+    const decal = this.scene.add.image(x, y, textureKey);
+    decal.setOrigin(0.5, 0.5).setScale(scale).setAlpha(alpha).setTint(tint);
+    decal.setDepth(DEPTH_GROUND_FLORA + 4);
+    this.registerCullable(decal, x, y, 48);
   }
 
   /**
@@ -3121,6 +3272,7 @@ export class WorldBuilder {
     if (!this.scene.textures?.exists(ATLAS_RESURRECTED_PROPS)) return null;
     const scale = opts?.scale ?? 1.0;
     const img = this.scene.add.image(x, y, ATLAS_RESURRECTED_PROPS, frame);
+    if (opts?.label) img.setName(opts.label);
     img.setOrigin(0.5, 1.0);
     img.setScale(scale);
     if (opts?.tint) img.setTint(opts.tint);
@@ -3347,21 +3499,26 @@ export class WorldBuilder {
    * V15-12: Biển Chỉ Đường Gỗ Khắc Mũi Tên Cổ Điển (prop_signpost_wood.png 36×48 px)
    * Cọc gỗ sồi cắm đất, 2 thanh biển gỗ vát nhọn chỉ hướng có khắc ký hiệu cổ, chóp cọc phủ rêu xanh.
    */
-  private createStoneSign(x: number, y: number, _text?: string): void {
-    const sign = this.safeAddImage(x, y, SPRITE_PROP_SIGNPOST_WOOD_V15, SPRITE_SIGNPOST);
-    sign.setOrigin(0.5, 0.92);
-    sign.setDepth(y);
-    this.registerCullable(sign, x, y, 36);
+  private createSignpost(x: number, y: number, id = 'Biển Chỉ Dẫn', scale = 1): void {
+    const modern = this.scene.textures.exists(SPRITE_PROP_SIGNPOST_WOOD_V15);
+    const key = modern ? SPRITE_PROP_SIGNPOST_WOOD_V15 : SPRITE_SIGNPOST;
+    if (!this.scene.textures.exists(key)) return;
+    this.placeFootAnchoredSprite(x, y, key, scale, modern ? 45 / 48 : 1).setName(id);
+    this.createStaticBoxColliderCentered(x, y - 2 * scale, 14 * scale, 10 * scale, id);
+  }
 
-    // C4-13-17 & V15-12: Hộp va chạm chân biển chỉ đường chuẩn xác chống đi xuyên
-    this.createStaticBoxColliderCentered(x, y - 2, 14, 10, 'Biển Chỉ Dẫn');
+  private createZoneSignposts(zone: ZoneData, ...ids: string[]): void {
+    for (const id of ids) {
+      const item = zone.interactables.find(candidate => candidate.id === id);
+      if (item) this.createSignpost(item.x, item.y, item.id);
+    }
   }
 
   /**
    * C4-14-B04: Mẩu Nhật Ký Rách phát sáng hổ phách huyền ảo (Điểm hút 30-60 giây đầu)
    */
-  private createTornJournalScrapProp(x: number, y: number): void {
-    const g = this.scene.add.graphics();
+  private createTornJournalScrapProp(x: number, y: number, id: string): void {
+    const g = this.scene.add.graphics().setName(id);
     // Quầng sáng phát quang hổ phách nhẹ
     g.fillStyle(0xf39c12, 0.22);
     g.fillCircle(x, y, 14);
@@ -3455,14 +3612,17 @@ export class WorldBuilder {
     this.createStaticBoxCollider(x - colW / 2, y - colH, colW, colH, 'Tháp Chuông');
   }
 
-  private createVillageWell(x: number, y: number): void {
-    const wellY = y + 8;
-    // V15-10: Bóng đổ tròn mềm dưới chân giếng đá
+  private createVillageWellShadow(x: number, wellY: number): void {
     const wellFooting = this.scene.add.graphics();
     wellFooting.fillStyle(0x060907, 0.52);
     wellFooting.fillEllipse(x, wellY - 4, 54, 16);
     wellFooting.setDepth(DEPTH_GROUND_FOOTING);
     this.registerCullable(wellFooting, x, wellY, 40);
+  }
+
+  private createVillageWell(x: number, y: number): void {
+    const wellY = y + 8;
+    this.createVillageWellShadow(x, wellY);
 
     // V15-10: Giếng đá cổ chi tiết (SPRITE_VILLAGE_WELL_DETAILED_V15 64×72 px)
     const well = this.safeAddImage(x, wellY, SPRITE_VILLAGE_WELL_DETAILED_V15, SPRITE_VILLAGE_WELL);
@@ -3474,11 +3634,12 @@ export class WorldBuilder {
     this.createStaticBoxColliderCentered(x, wellY - 10, 38, 20, 'Giếng Nước Làng');
   }
 
-  private createCraftingBench(x: number, y: number): void {
-    const bench = this.safeAddImage(x, y, SPRITE_CRAFTING_BENCH);
-    bench.setOrigin(0.5, 0.85).setDepth(y);
-    this.registerCullable(bench, x, y, 50);
-    this.createStaticBoxColliderCentered(x, y, 40, 12, 'Bàn Chế Tạo');
+  private createCraftingBench(item: InteractableSpec, colliderWidth: number, scale = 1): void {
+    const { x, y, id } = item;
+    if (!this.scene.textures.exists(SPRITE_CRAFTING_BENCH)) return;
+    this.placeFootAnchoredSprite(x, y, SPRITE_CRAFTING_BENCH, scale, 35 / 36).setName(id);
+    const colliderHeight = 12 * scale;
+    this.createStaticBoxCollider(x - colliderWidth / 2, y - colliderHeight, colliderWidth, colliderHeight, id);
   }
 
   /**
@@ -3640,14 +3801,16 @@ export class WorldBuilder {
    * Thay thế hình khối đồ họa phẳng bằng sprite prop_lantern_post.png (32×64 px) pixel art sắc nét.
    */
   private createVillageLanternPost(x: number, y: number): void {
-    // 1. Quầng sáng ấm chuyển sắc tự nhiên ở đèn lồng (V15-54: Giảm 45% bán kính & alpha tạo áp lực bóng tối)
+    // 1. Quầng sáng ấm chuyển sắc tự nhiên ở đèn lồng & ánh phản chiếu hổ phách nhẹ trên mặt đất
     const halo = this.scene.add.graphics();
-    halo.fillStyle(0xf39c12, 0.028);
-    halo.fillCircle(x + 10, y - 38, 20);
-    halo.fillStyle(0xf39c12, 0.050);
-    halo.fillCircle(x + 10, y - 38, 13);
-    halo.fillStyle(0xffe082, 0.088);
+    halo.fillStyle(0xf39c12, 0.042);
+    halo.fillCircle(x + 10, y - 38, 25);
+    halo.fillStyle(0xf39c12, 0.075);
+    halo.fillCircle(x + 10, y - 38, 15);
+    halo.fillStyle(0xffe082, 0.13);
     halo.fillCircle(x + 10, y - 38, 7);
+    halo.fillStyle(0xf5b041, 0.045);
+    halo.fillEllipse(x + 8, y + 4, 34, 16);
     halo.setDepth(DEPTH_GROUND_DECALS);
     this.registerCullable(halo, x + 10, y - 38, 26);
 
@@ -3734,12 +3897,11 @@ export class WorldBuilder {
     // 3. V152-03: Đã giải phóng hoàn toàn lối đi Nam từ nhà Neris xuống Nông Trại Trú Ẩn (x: 610..710)
     // Xóa bỏ 2 lớp rào gỗ xếp chồng và collider chắn lối, mở thông hành lang rộng >= 80px
 
-    // 4. Hàng rào gỗ dọc lối ra Cổng Đông (x: 1050..1240, phía Bắc đường rừng Đông ở y=236)
-    addFenceSegment(1060, 236);
-    addFenceSegment(1108, 236);
-    addFenceSegment(1156, 236);
-    // V1.5: Gộp 3 đoạn rào thành 1 thanh collider liền mạch dài 142px, không đứt đoạn
-    this.createStaticBoxColliderCentered(1131, 232, 142, 12, 'Hàng Rào Cổng Đông');
+    // 4. Hàng rào gỗ dọc rìa Cổng Đông (chừa hành lang rộng 144px tại x: 1072..1216 dẫn thẳng lên nhà bà Edda)
+    addFenceSegment(1026, 236);
+    this.createStaticBoxColliderCentered(1049, 232, 46, 12, 'Hàng Rào Tây Cổng Đông');
+    addFenceSegment(1216, 236);
+    this.createStaticBoxColliderCentered(1239, 232, 46, 12, 'Hàng Rào Đông Cổng Đông');
 
     // 5. Hàng rào ranh giới Bắc (y = 26) & Nam (y = 532) của ngôi làng trong tầm nhìn camera
     for (let fx = 490; fx < 1540; fx += 92) {
@@ -3779,7 +3941,7 @@ export class WorldBuilder {
     this.createStaticBoxColliderCentered(gateX - 31, southPostY - 4, 46, 12, 'Rào Nam Cổng Đông');
 
     // 2. Biển chỉ đường gỗ cổ (SPRITE_SIGNPOST) trước Cổng Đông
-    this.createStoneSign(gateX - 62, southPostY + 4, 'RỪNG NGOẠI VI');
+    this.createSignpost(gateX - 62, southPostY + 4);
 
     // 3. Trụ cổng đá - gỗ phía Bắc (depth = northPostY = 240)
     const northPillar = this.scene.add.graphics();
@@ -4291,7 +4453,7 @@ export class WorldBuilder {
       { x: 958, y: 540, v: 'oak1', s: 1.12, t: 0xb0c4aa },
       { x: 1038, y: 556, v: 'oak3', s: 1.00, t: 0xbcccb4 },
       { x: 1118, y: 544, v: 'oak2', s: 1.08, t: 0xb2c6ac },
-      { x: 1198, y: 558, v: 'dead', s: 1.10, t: 0xb4bcb4 },
+      { x: 1308, y: 558, v: 'dead', s: 1.10, t: 0xb4bcb4 },
       { x: 1276, y: 542, v: 'oak1', s: 1.16, t: 0xa6ba9e },
       { x: 1358, y: 556, v: 'oak2', s: 1.10, t: 0xa2b69a },
       { x: 1436, y: 540, v: 'oak3', s: 1.04, t: 0x9eb296 },
@@ -4323,11 +4485,11 @@ export class WorldBuilder {
     for (const bp of bushPlacements) {
       placeBush(bp.x, bp.y, bp.s, bp.t);
     }
-    // HW-V16-C02: Bụi rậm & đá rêu Resurrected_RPG ở rìa Cổng Đông & góc tường (không chắn lối đi)
-    this.placeResurrectedProp(1450, 214, 'rock_moss_cluster_1', { scale: 0.72, tint: 0xaabaa8 });
-    this.placeResurrectedProp(1456, 352, 'rock_moss_cluster_2', { scale: 0.72, tint: 0xaabaa8 });
-    this.placeResurrectedProp(772, 200, 'bush_moss_5', { scale: 0.82, tint: 0xbfd0ba });
-    this.placeResurrectedProp(966, 364, 'bush_moss_1', { scale: 0.78, tint: 0xbacaba });
+    // HW-V16-C02: Bụi rậm & đá rêu đơn khối sạch tại rìa Cổng Đông & góc tường (không chắn lối đi)
+    this.placeResurrectedProp(1450, 214, 'rock_moss_outcrop_1', { scale: 0.62, tint: 0x9eb09e });
+    this.createRock(1456, 352, 28, 16);
+    this.placeResurrectedProp(772, 200, 'bush_moss_5', { scale: 0.84, tint: 0xbfd0ba });
+    this.placeResurrectedProp(966, 364, 'bush_moss_1', { scale: 0.84, tint: 0xbacaba });
 
     // 5. Cành cây khô, khúc gỗ mục phủ rêu & cụm hoa/cỏ ven rừng (1 đối tượng Graphics nhẹ duy nhất ở depth -90)
     const floorFlora = this.scene.add.graphics();
@@ -4535,55 +4697,30 @@ export class WorldBuilder {
    * Đồng bộ bóng đổ mờ mịn (alpha 0.25) và hitbox vật lý ẩn chuẩn xác.
    */
   private createRock(x: number, y: number, w: number, h: number): void {
-    // C4-132-03: Vùng cấm rải chướng ngại vật ngẫu nhiên (Exclusion Zone bán kính 220px quanh tâm Miếu Chuông Vỡ 4500, 250)
-    // đảm bảo tuyệt đối không có tảng đá lớn (rock_large) hay đá trung đè chồng lên giữa Miếu Chuông Vỡ
-    if (Math.hypot(x + w / 2 - 4500, y + h / 2 - 250) < 220) {
-      return;
-    }
+    this.createRockAtFoot(x + w / 2, y + h - 2, w, h);
+  }
 
-    // 1. Bóng đổ mặt đất mịn màng (alpha 0.25) ôm sát chân đá
-    const shadow = this.scene.add.graphics();
-    shadow.fillStyle(0x000000, 0.25);
-    shadow.fillEllipse(x + w / 2, y + h - 1, Math.max(w * 0.9, 20), Math.max(h * 0.42, 8));
-    shadow.setDepth(y + h - 2);
-    this.registerCullable(shadow, x + w / 2, y + h / 2, Math.max(w, h));
+  private createRockAtFoot(x: number, y: number, w: number, h: number, id = 'Tảng Đá'): void {
+    // Preserve the clear approach to the Broken Bell Shrine.
+    if (Math.hypot(x - 4500, y + 2 - h / 2 - 250) < 220) return;
 
-    // 2. Sprite tảng đá Pixel Art sắc nét
     const isLarge = w >= 48 || h >= 30;
     const spriteKey = isLarge ? SPRITE_ROCK_LARGE : SPRITE_ROCK_MEDIUM;
+    if (!this.scene.textures.exists(spriteKey)) return;
 
-    if (this.scene.textures && this.scene.textures.exists(spriteKey)) {
-      const rockImg = this.scene.add.image(x + w / 2, y + h - 2, spriteKey);
-      rockImg.setOrigin(0.5, 0.88);
-      // Cân đối scale theo kích thước mong muốn của ô (khớp tỷ lệ pixel art chuẩn 32x30 và 24x20)
-      const baseW = isLarge ? 32 : 24;
-      const baseH = isLarge ? 30 : 20;
-      const targetScale = Math.max(0.85, Math.min(1.4, Math.max(w / baseW, h / baseH) * 0.75));
-      rockImg.setScale(targetScale);
-      rockImg.setDepth(y + h);
-      this.registerCullable(rockImg, x + w / 2, y + h / 2, Math.max(w, h));
-    } else {
-      // Fallback đồ họa nhiều lớp vân đá pixel art (không dùng elip xám đơn sắc)
-      const rock = this.scene.add.graphics();
-      // Khối thân đá chính màu xám hoa cương
-      rock.fillStyle(0x384145, 1);
-      rock.fillRoundedRect(x + 2, y + 2, w - 4, h - 4, 6);
-      // Mảng vân sáng góc trên
-      rock.fillStyle(0x56656a, 1);
-      rock.fillRoundedRect(x + 4, y + 3, w * 0.6, h * 0.45, 4);
-      // Đốm rêu xanh tự nhiên trên lưng đá
-      rock.fillStyle(0x27ae60, 0.7);
-      rock.fillRect(x + 6, y + 4, Math.max(6, w * 0.25), 3);
-      rock.fillStyle(0x1e8449, 0.8);
-      rock.fillRect(x + 8, y + 7, Math.max(4, w * 0.2), 2);
-      rock.setDepth(y + h);
-      this.registerCullable(rock, x + w / 2, y + h / 2, Math.max(w, h));
-    }
-
-    // 3. Vật thể va chạm Arcade Physics hoàn toàn vô hình
-    const colW = Math.round(w * 0.75);
-    const colH = Math.round(Math.min(h * 0.5, 14));
-    this.createStaticBoxColliderCentered(x + w / 2, y + h - 2 - colH / 2, colW, colH, 'Tảng Đá');
+    const baseW = isLarge ? 32 : 24;
+    const baseH = isLarge ? 30 : 20;
+    const scale = Phaser.Math.Clamp(Math.max(w / baseW, h / baseH) * 0.75, 0.85, 1.4);
+    // Opaque contact widths and last opaque rows of the authored atlas frames.
+    const footWidth = Math.round((isLarge ? 22 : 14) * scale);
+    const footHeight = Math.round((isLarge ? 9 : 7) * scale);
+    this.placeFootAnchoredSprite(x, y, spriteKey, scale, isLarge ? 26 / 30 : 16 / 20).setName(id);
+    const shadow = this.scene.add.graphics();
+    shadow.fillStyle(0x000000, 0.25);
+    shadow.fillEllipse(x, y - 1, footWidth * 1.2, Math.max(5, footHeight));
+    shadow.setDepth(y - 1);
+    this.registerCullable(shadow, x, y, footWidth);
+    this.createStaticBoxCollider(x - footWidth / 2, y - footHeight, footWidth, footHeight, id);
   }
 
   private createMireWater(x: number, y: number, w: number, h: number): void {
@@ -5068,10 +5205,16 @@ export class WorldBuilder {
       return;
     }
 
-    for (const spec of zone.colliders) {
-      if (spec.type === 'boundary' || (spec.type as string) === 'hazard') {
-        const wall = this.createStaticBoxCollider(spec.x, spec.y, spec.width, spec.height, spec.id);
-        wall.setVisible(false);
+    const map = this.tiledMaps.get(zone.id);
+    if (map) {
+      for (const spec of map.collisions) {
+        this.createStaticBoxCollider(spec.x, spec.y, spec.width, spec.height, spec.name).setVisible(false);
+      }
+    } else {
+      for (const spec of zone.colliders) {
+        if (spec.type === 'boundary' || (spec.type as string) === 'hazard') {
+          this.createStaticBoxCollider(spec.x, spec.y, spec.width, spec.height, spec.id).setVisible(false);
+        }
       }
     }
 
@@ -5383,19 +5526,27 @@ export class WorldBuilder {
     const { bounds } = zone;
 
     // 1. Biển Đón Vào Nông Trại Trú Ẩn tại cửa ngõ phía Bắc (615, 590)
-    this.createStoneSign(615, 590, 'NÔNG TRẠI TRÚ ẨN');
+    this.createZoneSignposts(zone, 'farm_welcome_sign');
 
     // 2. Nhà Kho / Chuồng Trại Nông Trại (x=540, y=680, w=100, h=50)
     this.createFarmBarnStructure(540, 680, 100, 50);
 
     // 3. Mái Che & Bàn Sơ Chế Thảo Mộc (Herbalist Processing Shelter & Workbench: 685, 625)
-    this.createHerbalistProcessingShelter(685, 625);
+    const bench = zone.interactables.find(item => item.id === 'farm_processing_bench');
+    if (bench) {
+      this.placeFootAnchoredSprite(bench.x, bench.y + 4, SPRITE_PROP_WAYFARER_TENT_V15, 0.75);
+      this.createCraftingBench(bench, 32, 0.7);
+    }
 
     // 4. Giếng Nước Nông Trại & Nguồn nước tưới cây (920, 700)
     this.createVillageWell(920, 700);
 
     // 5. Khu Vườn Dược Sanctuary Terrace (Bờ đá, máng nước, biển đề danh: 730, 625)
-    this.createSanctuaryHerbTerrace(730, 625);
+    const terraceSign = zone.interactables.find(item => item.id === 'farm_herb_terrace_sign');
+    if (terraceSign) {
+      this.createSignpost(terraceSign.x, terraceSign.y, terraceSign.id, 0.6);
+      this.placeFootAnchoredSprite(terraceSign.x + 16, terraceSign.y + 3, 'prop_barrel_aged_v14', 0.6);
+    }
 
     // 6. Rương Trú Ẩn Nông Trại (680, 640)
     this.createChestProp(680, 640);
@@ -5433,10 +5584,10 @@ export class WorldBuilder {
    * đường mòn uốn lượn có tuyến chính và lối rẽ phụ tiếp cận nguồn tài nguyên đầu game (gỗ khô, đá lửa, nhựa cây, thảo mộc),
    * các cụm cây cổ thụ, thân cây đổ có nấm mọc, bụi rậm, đá tảng và lớp sương mù ranh giới nhẹ nhàng.
    */
-  private renderOuterWoodsDecorations(_zone: ZoneData): void {
+  private renderOuterWoodsDecorations(zone: ZoneData): void {
 
     // 1. Biển Chỉ Dẫn Mộc Mạc tại cửa rừng phía Bắc (1220, 640)
-    this.createStoneSign(1220, 640, 'RỪNG NGOẠI VI');
+    this.createZoneSignposts(zone, 'ow_signpost');
 
     // 2. Bãi Trại Thợ Săn (Hunter's Camp: 1320..1360, 700..740)
     this.createHunterLeanToShelter(1350, 690);
@@ -5518,7 +5669,7 @@ export class WorldBuilder {
     // HW-MAP-28: Cây viền Nam trung tâm đặt tại (1235, 1010) sát hàng rào boundary, loại bỏ tán cây che lấp tầm nhìn nhân vật tại (1283, 923)
     this.createTree(1235, 1010, 'Cây Cổ Thụ Viền Nam', true);
     // V152-04: Biển chỉ dẫn nối liền sang phân khu Xưởng Chuông Bỏ Hoang (sub_bell_workshop)
-    this.createStoneSign(1300, 985, 'XƯỞNG CHUÔNG BỎ HOANG ↓');
+    this.createZoneSignposts(zone, 'sign_sub_bell_workshop');
     this.createTree(1460, 985, 'Cây Cổ Thụ Viền Nam', true);
     this.createTree(1540, 980, 'Cây Cổ Thụ Viền Nam', true);
     this.createTree(1530, 630, 'Cây Cổ Thụ Viền Đông', true);
@@ -5591,12 +5742,13 @@ export class WorldBuilder {
   /**
    * V1.4 (V14-P3-01) & V15-13: Xây dựng cụm Sanctuary Camp Hub thống nhất trong làng Bellhollow
    */
-  private createSanctuaryCampHub(): void {
+  private createSanctuaryCampHub(zone: ZoneData): void {
     this.createCentralCampfire(860, 310);
     // W20-BUG-002: Dời Rương & Lều xuống cánh Nam Sanctuary (dưới lửa trại, cạnh giếng), giải phóng hoàn toàn trục đường chính
     this.createChestProp(856, 376);
     this.createShelterTent(798, 378);
-    this.createHerbalCauldron(630, 445);
+    const cauldron = zone.interactables.find(item => item.id === 'camp_herbal_cauldron');
+    if (cauldron) this.createHerbalCauldron(cauldron.x, cauldron.y);
   }
 
   /**
@@ -5908,23 +6060,6 @@ export class WorldBuilder {
   }
 
   /**
-   * C4-12-19: Tạo Mái Che & Bàn Sơ Chế Thảo Mộc (Herbalist Processing Shelter & Workbench).
-   */
-  private createHerbalistProcessingShelter(x: number, y: number): void {
-    this.placeFootAnchoredSprite(x + 17, y + 8, SPRITE_PROP_WAYFARER_TENT_V15, 0.75);
-    this.placeFootAnchoredSprite(x + 17, y + 4, SPRITE_CRAFTING_BENCH, 0.7);
-    this.createStaticBoxColliderCentered(x + 17, y + 4, 32, 10, 'Bàn Sơ Chế Thảo Mộc');
-  }
-
-  /**
-   * C4-12-19: Tạo khu vực Vườn Dược Sanctuary Terrace (Bờ đá, máng nước tưới, biển đề danh).
-   */
-  private createSanctuaryHerbTerrace(x: number, y: number): void {
-    this.placeFootAnchoredSprite(x - 10, y + 13, SPRITE_PROP_SIGNPOST_WOOD_V15, 0.6);
-    this.placeFootAnchoredSprite(x + 6, y + 16, 'prop_barrel_aged_v14', 0.6);
-  }
-
-  /**
    * V152-04: Lều Trại Thợ Săn Pixel Art (prop_wayfarer_tent.png 64x56 px)
    * Thay thế 100% hình vẽ code Phaser.Graphics bằng Sprite Pixel Art thật.
    */
@@ -6020,9 +6155,7 @@ export class WorldBuilder {
     const { bounds } = zone;
 
     // 1. Biển Báo & Cột Mốc Định Hướng (Signs & Landmark Totems)
-    this.createStoneSign(1660, 320, 'LỐI MÒN QUANH CO');
-    // HW-V16-C01: Dời biển báo ra mép Đông cổng Rừng Sâu để không đè lên triggerRect to_deep_forest (2000..2160, 10..45)
-    this.createStoneSign(2185, 58, 'NGUY HIỂM: RỪNG SÂU');
+    this.createZoneSignposts(zone, 'cp_frontier_sign', 'crooked_path_deep_forest_sign', 'sign_detour_winding');
     this.createStoneMarker(2760, 240); // Cột đá cổ Bắc ngưỡng cửa Đầm Lầy
     this.createStoneMarker(2760, 360); // Cột đá cổ Nam ngưỡng cửa Đầm Lầy
 
@@ -6048,11 +6181,19 @@ export class WorldBuilder {
     this.createDenseBush(2620, 360);
 
     // 5. Khối Đá Canh Gác Cổ Đại & Đá Tảng (Great Sentinel Rock & Boulders)
-    this.createRock(2100, 280, 58, 36); // Great Sentinel Rock
+    const sentinel = zone.interactables.find(item => item.id === 'cp_ancient_sentinel_rock');
+    if (sentinel) this.createRockAtFoot(sentinel.x, sentinel.y, 58, 36, sentinel.id);
     this.createRock(1790, 220, 38, 22);
     this.createRock(2220, 330, 42, 26);
     this.createRock(2440, 410, 36, 20);
     this.createRock(2720, 270, 40, 24);
+    // M3: Bụi dương xỉ, lá thu & cỏ rừng điểm xuyết hai bên đường mòn Crooked Path (phi va chạm)
+    this.placeGroundDecal(1865, 318, SPRITE_DECAL_FERN_CLUSTER_V15, 0.82, 0.84);
+    this.placeGroundDecal(2015, 225, SPRITE_DECAL_AUTUMN_LEAVES_V15, 0.86, 0.75);
+    this.placeGroundDecal(2082, 342, SPRITE_DECAL_FERN_CLUSTER_V15, 0.85, 0.86);
+    this.placeGroundDecal(2164, 245, SPRITE_DECAL_WILD_GRASS_V15, 0.82, 0.78);
+    this.placeGroundDecal(2385, 290, SPRITE_DECAL_PEBBLES_STONES_V15, 0.78, 0.75);
+    this.placeGroundDecal(2472, 365, SPRITE_DECAL_FERN_CLUSTER_V15, 0.82, 0.82);
 
     // 6. Bọc Hành Trang Người Đi Rừng (Hunter's Lost Cache)
     this.createHunterLostCache(2650, 260);
@@ -6065,7 +6206,6 @@ export class WorldBuilder {
     this.createDetourWoodenBridge(2740, 390, 68);
 
     // V14-P8-13: Biển Chỉ Dẫn Tuyến Đường Vòng Tại Ngã Rẽ Bìa Rừng Sâu
-    this.createStoneSign(2060, 170, 'LỐI VÒNG THÁP CHUÔNG');
 
     // V14-P8-13 & V15-14: Bố trí 5 Node Thu Thập Nguyên Liệu theo đúng Quy Luật Sinh Thái
     // 1. Nhựa Thông: Sát gốc thông già ngã rẽ Rừng Sâu
@@ -6451,9 +6591,9 @@ export class WorldBuilder {
 
     // 1. Biển Báo & Cột Mốc Định Hướng (Signs & Landmark Markers)
     // V15-43: Dời biển báo Rừng Sâu và Rương gỗ lùi sang trái 36px (từ 2010 về 1974, y=-70) vào khoảng đất trống
-    this.createStoneSign(1974, -70, 'RỪNG SÂU'); // Mép Tây hành lang cửa rừng
+    this.createSignpost(1974, -70); // Mép Tây hành lang cửa rừng
     this.createChestPropWithBaseHitbox(1984, -80); // Rương gỗ lùi sang trái 36px với hitbox gọn đáy
-    this.createStoneSign(2340, -490, 'LÃNH ĐỊA KẺ LẮNG NGHE');
+    this.createSignpost(2340, -490);
     this.createStoneMarker(2840, -220); // Cột đá cổ Bắc ranh giới Đầm Lầy
     this.createStoneMarker(2840, -320); // Cột đá cổ Nam ranh giới Đầm Lầy
     // V1.4 Blueprint: Cột Vật Tổ Thì Thầm (Whispering Totem Pillar - Landmark tại 2100, -320)
@@ -6592,7 +6732,9 @@ export class WorldBuilder {
     this.createStaticBoxCollider(bounds.x + 40, -610, 2190 - (bounds.x + 40), 36, 'Rặng Cây Viền Bắc Tây Deep Forest');
     this.createStaticBoxCollider(2290, -610, bounds.x + bounds.width - 40 - 2290, 36, 'Rặng Cây Viền Bắc Đông Deep Forest');
     this.createStaticBoxCollider(1620, -600, 35, 560, 'Rặng Cây Viền Tây Deep Forest');
-    this.createStaticBoxCollider(2845, -600, 35, 270, 'Rặng Cây Viền Đông Bắc Deep Forest');
+    if (!this.tiledMaps.has('deep_forest')) {
+      this.createStaticBoxCollider(2845, -600, 35, 270, 'Rặng Cây Viền Đông Bắc Deep Forest');
+    }
     this.createStaticBoxCollider(2845, -190, 35, 150, 'Rặng Cây Viền Đông Nam Deep Forest');
 
     // 8. C4-14-B03: Khóa kín 4 góc chu vi Rừng Sâu (Perimeter Corner Fortifications)
@@ -6622,32 +6764,10 @@ export class WorldBuilder {
     // 11. C4-14-B03: Lối vào Khoảng Trống Thì Thầm (1840, -40)
     this.createWhisperingClearingEntrance(1840, -40);
 
-    // V15-11: Rải thảm lá mục, dương xỉ rừng già và nấm phát sáng Rừng Sâu
-    const deepForestLeaves = [
-      { x: 1980, y: -220, s: 1.0 },
-      { x: 2150, y: -340, s: 1.1 },
-      { x: 2320, y: -260, s: 1.05 },
-      { x: 2540, y: -380, s: 1.0 }
-    ];
-    for (const lf of deepForestLeaves) {
-      this.createGroundDecal(lf.x, lf.y, SPRITE_DECAL_AUTUMN_LEAVES_V15, lf.s, 0.9);
-    }
-    const deepForestFerns = [
-      { x: 1880, y: -180, s: 1.05 },
-      { x: 2080, y: -420, s: 1.0 },
-      { x: 2420, y: -450, s: 1.1 },
-      { x: 2650, y: -210, s: 0.95 }
-    ];
-    for (const fn of deepForestFerns) {
-      this.createGroundDecal(fn.x, fn.y, SPRITE_DECAL_FERN_CLUSTER_V15, fn.s, 0.95);
-    }
-    const deepForestMushrooms = [
-      { x: 1920, y: -310, s: 1.0 },
-      { x: 2280, y: -480, s: 1.1 },
-      { x: 2490, y: -290, s: 0.95 }
-    ];
-    for (const gm of deepForestMushrooms) {
-      this.createGroundDecal(gm.x, gm.y, SPRITE_DECAL_GLOWING_MUSHROOMS_V15, gm.s, 1.0);
+    if (!this.tiledMaps.has('deep_forest')) {
+      this.createGroundDecal(1980, -220, SPRITE_DECAL_AUTUMN_LEAVES_V15, 1.0, 0.9);
+      this.createGroundDecal(2080, -420, SPRITE_DECAL_FERN_CLUSTER_V15, 1.0, 0.95);
+      this.createGroundDecal(2280, -480, SPRITE_DECAL_GLOWING_MUSHROOMS_V15, 1.1, 1.0);
     }
 
     // 12. Sương Mù Khí Quyển Rừng Sâu (Deep Forest Atmospheric Fog)
@@ -6922,7 +7042,7 @@ export class WorldBuilder {
     const { bounds } = zone;
 
     // 1. Biển Báo & Cột Mốc Định Hướng (Signs & Landmark Markers)
-    this.createStoneSign(2945, 374, 'ĐẦM LẦY TĨNH LẶNG');
+    this.createZoneSignposts(zone, 'sm_entry_sign');
     this.createStoneMarker(2900, 222); // Cột đá mốc Tây Bắc
     this.createStoneMarker(2900, 370); // Cột đá mốc Tây Nam
     this.createStoneMarker(3960, 230); // Cột đá mốc Đông Bắc
@@ -7510,10 +7630,10 @@ export class WorldBuilder {
     this.renderFogCrossingToVillageTransition(480);
 
     // 1. RANH GIỚI CROOKED PATH <-> SILENT MIRE (x = 2880, Dải tiếp giáp 200px: 2780..2980)
-    this.renderCrookedPathToMireTransition(2880);
+    this.renderCrookedPathToMireTransition(2880, this.tiledMaps.has('crooked_path') && this.tiledMaps.has('silent_mire'));
 
     // 2. RANH GIỚI SILENT MIRE <-> BROKEN BELL SHRINE (x = 4000, Dải tiếp giáp 200px: 3900..4100)
-    this.renderMireToShrineTransition(4000);
+    this.renderMireToShrineTransition(4000, this.tiledMaps.has('silent_mire') && this.tiledMaps.has('broken_bell_shrine'));
 
     // 3. RANH GIỚI BELLHOLLOW <-> CROOKED PATH (x = 1600, Dải tiếp giáp 180px: 1510..1690)
     this.renderVillageToForestTransition(1600);
@@ -7674,7 +7794,7 @@ export class WorldBuilder {
   /**
    * C4-13-20: Dải chuyển tiếp địa hình giữa Đường Mòn Quanh Co và Đầm Lầy Tĩnh Lặng tại x = 2880 (Dải rộng 200px: 2780..2980).
    */
-  private renderCrookedPathToMireTransition(seamX: number): void {
+  private renderCrookedPathToMireTransition(seamX: number, tiledRoad: boolean): void {
     // 1.1. Mảng cỏ sẫm, thảm rêu ẩm và bờ đất đan xen bắc cầu qua ranh giới (depth: -90)
     const turfGfx = this.scene.add.graphics();
     turfGfx.setDepth(DEPTH_GROUND_TURF);
@@ -7697,17 +7817,19 @@ export class WorldBuilder {
     turfGfx.fillStyle(0x1b2820, 0.70);
     turfGfx.fillEllipse(seamX - 15, 550, 150, 46);
 
-    // Mảng đất nén mờ mịn chuyển tiếp hai bên mép đường (y: 276..284 và y: 316..324)
-    turfGfx.fillStyle(0x383125, 0.75);
-    turfGfx.fillRect(seamX - 70, 276, 140, 7);
-    turfGfx.fillRect(seamX - 70, 317, 140, 7);
+    if (!tiledRoad) {
+      // Mảng đất nén mờ mịn chuyển tiếp hai bên mép đường (y: 276..284 và y: 316..324)
+      turfGfx.fillStyle(0x383125, 0.75);
+      turfGfx.fillRect(seamX - 70, 276, 140, 7);
+      turfGfx.fillRect(seamX - 70, 317, 140, 7);
 
-    // C4-132-06: Dải chuyển tiếp địa hình mặt đường Transition Blend Strip (rộng 200px: seamX - 100 .. seamX + 100)
-    // Nối liền mạch màu đất rừng sang bùn đầm lầy, xóa sạch đường cắt dọc
-    turfGfx.fillStyle(0x383023, 0.50);
-    turfGfx.fillRect(seamX - 100, 280, 200, 38);
-    turfGfx.fillStyle(0x272b25, 0.45);
-    turfGfx.fillRect(seamX - 35, 280, 85, 38);
+      // C4-132-06: Dải chuyển tiếp địa hình mặt đường Transition Blend Strip (rộng 200px: seamX - 100 .. seamX + 100)
+      // Nối liền mạch màu đất rừng sang bùn đầm lầy, xóa sạch đường cắt dọc
+      turfGfx.fillStyle(0x383023, 0.50);
+      turfGfx.fillRect(seamX - 100, 280, 200, 38);
+      turfGfx.fillStyle(0x272b25, 0.45);
+      turfGfx.fillRect(seamX - 35, 280, 85, 38);
+    }
 
     this.registerCullable(turfGfx, seamX, 300, 260);
 
@@ -7776,7 +7898,7 @@ export class WorldBuilder {
   /**
    * C4-13-20: Dải chuyển tiếp địa hình giữa Đầm Lầy Tĩnh Lặng và Miếu Chuông Phế Tích tại x = 4000 (Dải rộng 200px: 3900..4100).
    */
-  private renderMireToShrineTransition(seamX: number): void {
+  private renderMireToShrineTransition(seamX: number, tiledRoad: boolean): void {
     const turfGfx = this.scene.add.graphics();
     turfGfx.setDepth(DEPTH_GROUND_TURF);
 
@@ -7799,11 +7921,13 @@ export class WorldBuilder {
     turfGfx.fillRect(seamX - 35, 287, 24, 12);
     turfGfx.fillRect(seamX + 8, 285, 22, 11);
 
-    // C4-132-06: Dải chuyển tiếp bùn lầy sang sân đá phế tích miếu cổ (Transition Blend Strip 200px)
-    turfGfx.fillStyle(0x26302e, 0.55);
-    turfGfx.fillRect(seamX - 100, 270, 200, 36);
-    turfGfx.fillStyle(0x313d39, 0.40);
-    turfGfx.fillRect(seamX - 25, 270, 80, 36);
+    if (!tiledRoad) {
+      // C4-132-06: Dải chuyển tiếp bùn lầy sang sân đá phế tích miếu cổ (Transition Blend Strip 200px)
+      turfGfx.fillStyle(0x26302e, 0.55);
+      turfGfx.fillRect(seamX - 100, 270, 200, 36);
+      turfGfx.fillStyle(0x313d39, 0.40);
+      turfGfx.fillRect(seamX - 25, 270, 80, 36);
+    }
 
     this.registerCullable(turfGfx, seamX, 280, 260);
 
@@ -8002,8 +8126,8 @@ export class WorldBuilder {
 
         const cx = W / 2;
         const cy = H / 2;
-        ctx.strokeStyle = 'rgba(110, 90, 150, 0.45)';
-        ctx.lineWidth = 3;
+        ctx.strokeStyle = 'rgba(110, 90, 150, 0.26)';
+        ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.arc(cx, cy, 130, 0, Math.PI * 2);
         ctx.stroke();
@@ -8022,12 +8146,34 @@ export class WorldBuilder {
 
   private renderSubBellWorkshopDecorations(zone: ZoneData): void {
     const b = zone.bounds;
-    this.placeFootAnchoredSprite(b.x + 220, b.y + 177, SPRITE_CRAFTING_BENCH);
-    this.placeFootAnchoredSprite(b.x + 320, b.y + 193, 'rock_large_mossy_v14', 0.85);
-    const pickup = this.interactables.find(item => item.actionId === 'collect_runed_iron_part');
+    const bench = zone.interactables.find(item => item.id === 'inspect_ancient_workbench');
+    if (bench) this.createCraftingBench(bench, 60);
+
+    const debris = zone.colliders.find(spec => spec.id === 'bw_scrap_pile');
+    if (debris?.isSolid && this.scene.textures.exists(SPRITE_ROCK_LARGE_MOSSY_V14)) {
+      this.placeFootAnchoredSprite(debris.x + debris.width / 2, debris.y + debris.height,
+        SPRITE_ROCK_LARGE_MOSSY_V14, 0.85, 26 / 30).setName(debris.id).setTint(0xc2b7a4);
+      this.createStaticBoxCollider(debris.x, debris.y, debris.width, debris.height, debris.id);
+    }
+
+    const pickup = this.interactables.find(item => item.id === 'inspect_runed_iron_part');
     if (pickup) {
       this.runedIronPickup = this.scene.add.image(pickup.x, pickup.y, SPRITE_RES_RUNED_IRON)
-        .setOrigin(0.5, 1).setScale(1.5).setDepth(pickup.y);
+        .setOrigin(0.5, 18 / 24).setScale(1.5).setDepth(pickup.y).setName(pickup.id);
+    }
+
+    // The mold is stored in a crate. Keep the crate after the quest item is taken.
+    const mold = zone.interactables.find(item => item.id === 'inspect_bell_mold');
+    if (mold) {
+      this.placeFootAnchoredSprite(mold.x, mold.y, SPRITE_PROP_CRATE_WEATHERED_V14).setName(mold.id);
+      this.createStaticBoxCollider(mold.x - 8, mold.y - 7, 16, 7, mold.id);
+    }
+    const journal = zone.interactables.find(item => item.id === 'inspect_blacksmith_journal');
+    if (journal) this.createTornJournalScrapProp(journal.x, journal.y, journal.id);
+    const stele = zone.interactables.find(item => item.id === 'inspect_black_knight_stele');
+    if (stele) {
+      this.placeFootAnchoredSprite(stele.x, stele.y, SPRITE_PROP_ANCIENT_MONOLITH_V14, 0.7).setName(stele.id);
+      this.createStaticBoxCollider(stele.x - 9, stele.y - 8, 18, 8, stele.id);
     }
 
     // Quầng sáng đèn treo cổ
@@ -8111,17 +8257,13 @@ export class WorldBuilder {
     ];
 
     for (const p of pillarPositions) {
-      const pGfx = this.scene.add.graphics();
-      pGfx.fillStyle(0x31273f, 1);
-      pGfx.fillRoundedRect(p.x - 18, p.y - 24, 36, 48, 4);
-      pGfx.lineStyle(1.5, 0x9b59b6, 0.7);
-      pGfx.strokeRoundedRect(p.x - 18, p.y - 24, 36, 48, 4);
-
-      // Ký tự cổ ngữ phát sáng trên cột
-      pGfx.fillStyle(0xd2b4de, 0.8);
-      pGfx.fillCircle(p.x, p.y - 5, 5);
-      pGfx.setDepth(p.y + 10);
-      this.registerCullable(pGfx, p.x, p.y, 40);
+      // HW-AG-FIX-21: Thay thế khối chữ nhật tím placeholder bằng sprite Cột Đá Cổ Ngữ chính thức
+      const pillarSprite = this.safeAddImage(p.x, p.y + 22, SPRITE_PILLAR_EYE, SPRITE_PROP_ANCIENT_MONOLITH_V14);
+      pillarSprite.setOrigin(0.5, 1.0);
+      pillarSprite.setScale(0.95);
+      pillarSprite.setTint(0xd8c4f0);
+      pillarSprite.setDepth(p.y + 10);
+      this.registerCullable(pillarSprite, p.x, p.y, 48);
 
       // Quầng hào quang tím mờ ảo nhấp nháy
       const aura = this.scene.add.graphics();
@@ -8279,13 +8421,28 @@ export class WorldBuilder {
         }
       }
     }
+    CullingOptimizationModule.getInstance().markDirty();
   }
 
   /**
    * C4-13-02: Tự động giảm độ đậm (alpha = 0.35) khi nhân vật đi bên dưới tán cây
    * để người chơi luôn luôn nhìn thấy rõ nhân vật của mình.
    */
+  private lastCanopyPX: number = Number.NaN;
+  private lastCanopyPY: number = Number.NaN;
+  private canopyAlphaSettled: boolean = false;
+
   public updateCanopyTransparency(playerX: number, playerY: number): void {
+    if (
+      this.canopyAlphaSettled &&
+      Math.abs(playerX - this.lastCanopyPX) < 3 &&
+      Math.abs(playerY - this.lastCanopyPY) < 3
+    ) {
+      return;
+    }
+    this.lastCanopyPX = playerX;
+    this.lastCanopyPY = playerY;
+    let allSettled = true;
     const trees = this.treeCanopyGroup.getChildren() as Phaser.GameObjects.Image[];
     for (let i = 0; i < trees.length; i++) {
       const tree = trees[i];
@@ -8306,17 +8463,21 @@ export class WorldBuilder {
       const targetAlpha = isUnderCanopy ? 0.35 : 1.0;
       if (Math.abs(tree.alpha - targetAlpha) > 0.05) {
         tree.alpha = Phaser.Math.Linear(tree.alpha, targetAlpha, 0.2);
+        allSettled = false;
       } else if (tree.alpha !== targetAlpha) {
         tree.alpha = targetAlpha;
       }
     }
+    this.canopyAlphaSettled = allSettled;
   }
 
   /**
    * V1.4: Bảng Tin Dị Thường (The Anomaly Notice Board) tại Quảng Trường Làng Bellhollow (x: 750, y: 270)
    */
-  private createAnomalyNoticeBoard(x: number, y: number): void {
-    const g = this.scene.add.graphics();
+  private createAnomalyNoticeBoard(item: InteractableSpec): void {
+    const x = item.x - 14;
+    const y = item.y - 26;
+    const g = this.scene.add.graphics().setName(item.id);
     // Bóng chân bảng tin
     g.fillStyle(0x0a0e0c, 0.45);
     g.fillEllipse(x + 14, y + 26, 26, 8);
@@ -8350,11 +8511,11 @@ export class WorldBuilder {
     g.fillStyle(0xf39c12, 0.9);
     g.fillCircle(x + 14, y - 2, 2.5);
 
-    g.setDepth(y + 24);
-    this.registerCullable(g, x + 14, y + 12, 30);
+    g.setDepth(item.y);
+    this.registerCullable(g, item.x, item.y - 14, 36);
 
     // Hitbox chân đế chuẩn xác (25%-35% phần chân cọc)
-    this.createStaticBoxColliderCentered(x + 14, y + 22, 14, 8, 'Bảng Tin Dị Thường');
+    this.createStaticBoxColliderCentered(item.x, item.y - 4, 14, 8, item.id);
   }
 
   /**

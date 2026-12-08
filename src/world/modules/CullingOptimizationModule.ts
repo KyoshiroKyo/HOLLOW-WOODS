@@ -19,6 +19,12 @@ export class CullingOptimizationModule {
   private static instance: CullingOptimizationModule;
   private cullableList: CullableItem[] = [];
   private lastLogTime: number = 0;
+  private lastViewX: number = Number.NaN;
+  private lastViewY: number = Number.NaN;
+  private lastViewW: number = Number.NaN;
+  private lastViewH: number = Number.NaN;
+  private lastStats: { total: number; visible: number; culled: number } = { total: 0, visible: 0, culled: 0 };
+  private isDirty: boolean = true;
 
   public static getInstance(): CullingOptimizationModule {
     if (!CullingOptimizationModule.instance) {
@@ -42,6 +48,7 @@ export class CullingOptimizationModule {
       y: posY,
       radius
     });
+    this.isDirty = true;
   }
 
   /**
@@ -49,12 +56,23 @@ export class CullingOptimizationModule {
    */
   public clear(): void {
     this.cullableList = [];
+    this.lastViewX = Number.NaN;
+    this.lastViewY = Number.NaN;
+    this.lastViewW = Number.NaN;
+    this.lastViewH = Number.NaN;
+    this.lastStats = { total: 0, visible: 0, culled: 0 };
+    this.isDirty = true;
+  }
+
+  public markDirty(): void {
+    this.isDirty = true;
   }
 
   /**
    * Ép hiển thị toàn bộ đối tượng khi tắt Culling Optimization
    */
   public forceShowAll(): void {
+    this.isDirty = true;
     for (let i = 0; i < this.cullableList.length; i++) {
       const item = this.cullableList[i];
       if (item.gameObject) {
@@ -84,6 +102,21 @@ export class CullingOptimizationModule {
     }
 
     const view = camera.worldView;
+    if (
+      !this.isDirty &&
+      this.lastStats.total === total &&
+      Math.abs(view.x - this.lastViewX) < 6 &&
+      Math.abs(view.y - this.lastViewY) < 6 &&
+      Math.abs(view.width - this.lastViewW) < 2 &&
+      Math.abs(view.height - this.lastViewH) < 2
+    ) {
+      return this.lastStats;
+    }
+    this.lastViewX = view.x;
+    this.lastViewY = view.y;
+    this.lastViewW = view.width;
+    this.lastViewH = view.height;
+    this.isDirty = false;
     const minX = view.x - margin;
     const maxX = view.right + margin;
     const minY = view.y - margin;
@@ -132,11 +165,13 @@ export class CullingOptimizationModule {
       }
     }
 
-    return {
+    const res = {
       total,
       visible: visibleCount,
       culled: culledCount
     };
+    this.lastStats = res;
+    return res;
   }
 
   /**

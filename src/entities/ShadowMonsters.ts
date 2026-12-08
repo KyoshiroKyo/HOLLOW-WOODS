@@ -8,6 +8,7 @@
  */
 
 import * as Phaser from 'phaser';
+import { BALANCE_CONFIG } from '../config/BalanceConfig';
 import {
   SPRITE_SHADOW_CROW,
   SPRITE_SHADOW_EYES,
@@ -15,11 +16,13 @@ import {
 } from '../config/Constants';
 import { AudioManager } from '../audio/AudioManager';
 import { PlayerState } from '../state/PlayerState';
+import { EquipmentSystem } from '../systems/EquipmentSystem';
 
 export interface ShadowContext {
   playerX: number;
   playerY: number;
   isLanternLit: boolean;
+  isPlayerMakingNoise?: boolean;
   lightRadius: number;
   isPlayerInSafeZone: boolean;
   timePhase: 'DAY' | 'DUSK' | 'NIGHT';
@@ -33,7 +36,7 @@ export type ShadowCrowState = 'perch' | 'caw_alarm' | 'dive_attack' | 'hurt' | '
 
 export class ShadowCrowEntity extends Phaser.Physics.Arcade.Sprite {
   public crowState: ShadowCrowState = 'perch';
-  public hp: number = 1;
+  public hp: number = BALANCE_CONFIG.enemies.shadow_crow.maxHp;
   public isDefeated: boolean = false;
 
   private perchX: number;
@@ -169,7 +172,7 @@ export class ShadowCrowEntity extends Phaser.Physics.Arcade.Sprite {
     const diveDetectRadius = isNight ? Math.round(190 * 1.35) : 190;
 
     // 1. Kiểm tra báo động The Listener khi người chơi chạy ồn gần quạ
-    if (distToPlayer <= alertDetectRadius && this.alarmCooldown <= 0 && this.crowState === 'perch') {
+    if (ctx.isPlayerMakingNoise && distToPlayer <= alertDetectRadius && this.alarmCooldown <= 0 && this.crowState === 'perch') {
       this.alarmCooldown = 8000;
       this.crowState = 'caw_alarm';
       this.stateTimer = 1200;
@@ -233,6 +236,7 @@ export class ShadowCrowEntity extends Phaser.Physics.Arcade.Sprite {
       this.isDefeated = true;
       this.crowState = 'dissolve';
       this.setVelocity(0, 0);
+      this.emit('defeated');
       this.play('shadow_crow_death', true);
       PlayerState.getInstance().observeCreature('shadow_crow');
       PlayerState.getInstance().addItem('res_dry_wood', 1);
@@ -340,7 +344,7 @@ export class ShadowEyesEntity extends Phaser.Physics.Arcade.Sprite {
     // 2. Khi ở trong bóng tối và người chơi ở gần: nhìn chằm chằm và rút cạn Bình Tâm
     const isNight = ctx.timePhase === 'NIGHT';
     const gazeDistance = isNight ? 190 : 170;
-    if (!ctx.isLanternLit && distToPlayer <= gazeDistance && !ctx.isPlayerInSafeZone) {
+    if (!ctx.isLanternLit && distToPlayer <= gazeDistance && !ctx.isPlayerInSafeZone && !EquipmentSystem.getInstance().hasBossPanicImmunity()) {
       this.gazeDrainTimer += delta;
       // V1.5 - BƯỚC V15-08: Tốc độ rút Bình Tâm tăng thêm 40% vào ban đêm (8 * 1.40 = 11.2)
       if (this.gazeDrainTimer >= 1000) {
@@ -362,6 +366,7 @@ export class ShadowEyesEntity extends Phaser.Physics.Arcade.Sprite {
   public dissolveByLight(): void {
     if (this.isDissolving) return;
     this.isDissolving = true;
+    this.emit('defeated');
 
     AudioManager.getInstance().playShadowEyesDissolve();
     this.play('shadow_eyes_dissolve', true);
@@ -387,14 +392,18 @@ export type BehemothState = 'idle' | 'walk' | 'combo_slam' | 'vulnerable_miss' |
 
 export class ShadowBehemothBoss extends Phaser.Physics.Arcade.Sprite {
   public bossState: BehemothState = 'idle';
-  public maxHp: number = 8;
-  public currentHp: number = 8;
+  public maxHp: number = BALANCE_CONFIG.enemies.shadow_behemoth.maxHp;
+  public currentHp: number = this.maxHp;
   public isDefeated: boolean = false;
   public isVulnerable: boolean = false;
 
   private stateTimer: number = 0;
   private attackCooldown: number = 3000;
   private stepTimer: number = 0;
+  private footShadow: Phaser.GameObjects.Graphics;
+  public hasSlamHit = false;
+  private static readonly SLAM_DURATION = 2200;
+  private static readonly SLAM_PREP = 720;
 
   constructor(scene: Phaser.Scene, x: number, y: number) {
     super(scene, x, y, SPRITE_SHADOW_BIG_BOSS);
@@ -406,6 +415,13 @@ export class ShadowBehemothBoss extends Phaser.Physics.Arcade.Sprite {
     this.setOrigin(0.5, 1.0);
     this.setDepth(Math.floor(y));
     this.setScale(1.0);
+    this.setOrigin(0.5, 68 / 80);
+    const body = this.body as Phaser.Physics.Arcade.Body;
+    // Compensate the visual anchor change so the existing hitbox stays in world space.
+    body.setOffset(body.offset.x, body.offset.y - 12);
+    this.footShadow = scene.add.graphics().fillStyle(0x000000, 0.42);
+    this.footShadow.fillEllipse(0, 0, 38, 10);
+    this.footShadow.setPosition(x, y).setDepth(this.depth - 1);
     this.initAnims();
     this.play('behemoth_idle', true);
   }
@@ -487,6 +503,7 @@ export class ShadowBehemothBoss extends Phaser.Physics.Arcade.Sprite {
       this.setDepth(targetDepth);
     }
 
+    this.footShadow.setPosition(this.x, this.y).setDepth(targetDepth - 1);
     if (this.attackCooldown > 0) this.attackCooldown -= delta;
     if (this.stateTimer > 0) this.stateTimer -= delta;
 
@@ -518,6 +535,13 @@ export class ShadowBehemothBoss extends Phaser.Physics.Arcade.Sprite {
     }
 
     if (this.bossState === 'combo_slam') {
+      const elapsed = ShadowBehemothBoss.SLAM_DURATION - this.stateTimer;
+      if (elapsed >= ShadowBehemothBoss.SLAM_PREP && this.anims.currentAnim?.key === 'behemoth_combo_prep') {
+        this.play({ key: 'behemoth_combo_slam', duration: 690 });
+        AudioManager.getInstance().playBehemothSlam();
+      } else if (elapsed >= 1410 && this.anims.currentAnim?.key === 'behemoth_combo_slam') {
+        this.play({ key: 'behemoth_combo_fissure', duration: 790 });
+      }
       if (this.stateTimer <= 0) {
         // Đòn đánh hụt -> chuyển sang trạng thái khựng lộ sơ hở (Vulnerable Miss 2.5s)
         this.bossState = 'vulnerable_miss';
@@ -554,12 +578,13 @@ export class ShadowBehemothBoss extends Phaser.Physics.Arcade.Sprite {
     } else if (distToPlayer <= 130 && this.attackCooldown <= 0) {
       // Tung chuỗi đòn đập địa chấn
       this.bossState = 'combo_slam';
-      this.stateTimer = 2200;
+      this.stateTimer = ShadowBehemothBoss.SLAM_DURATION;
+      this.hasSlamHit = false;
+      this.setFlipX(ctx.playerX < this.x);
       this.setVelocity(0, 0);
 
       AudioManager.getInstance().playBehemothRoar();
-      this.scene.time.delayedCall(400, () => AudioManager.getInstance().playBehemothSlam());
-      this.play('behemoth_combo_fissure', true);
+      this.play({ key: 'behemoth_combo_prep', duration: ShadowBehemothBoss.SLAM_PREP });
 
       this.scene.events.emit('behemoth_slam_warning', {
         x: this.x,
@@ -574,11 +599,11 @@ export class ShadowBehemothBoss extends Phaser.Physics.Arcade.Sprite {
   }
 
   public takeDamage(amount: number = 1): void {
-    if (this.isDefeated || this.bossState === 'death') return;
+    if (!this.active || this.isDefeated || this.bossState === 'death' || !Number.isFinite(amount) || amount <= 0) return;
 
     // Nhận gấp đôi sát thương khi đang ở trạng thái sơ hở (Vulnerable Miss)
     const effectiveDamage = this.isVulnerable ? amount * 2 : amount;
-    this.currentHp -= effectiveDamage;
+    this.currentHp = Math.max(0, this.currentHp - effectiveDamage);
 
     this.bossState = 'hurt';
     this.stateTimer = 500;
@@ -594,12 +619,23 @@ export class ShadowBehemothBoss extends Phaser.Physics.Arcade.Sprite {
     }
   }
 
+  public isSlamActive(): boolean {
+    return this.bossState === 'combo_slam' && this.anims.currentAnim?.key === 'behemoth_combo_slam';
+  }
+
+  public destroy(fromScene?: boolean): void {
+    this.footShadow?.destroy();
+    super.destroy(fromScene);
+  }
+
   private defeatBoss(): void {
     this.isDefeated = true;
     this.bossState = 'death';
     this.setVelocity(0, 0);
+    this.emit('defeated');
     this.clearTint();
 
+    this.footShadow.setVisible(false);
     AudioManager.getInstance().playBehemothDefeat();
     this.play('behemoth_death', true);
 

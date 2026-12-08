@@ -2,6 +2,7 @@ import * as Phaser from 'phaser';
 import { DeveloperModeManager } from './DeveloperModeManager';
 import type { InspectorLayer } from '../utils/HitboxDebugInspector';
 import itemData from '../data/items.json';
+import { focusGameCanvasSafely } from '../utils/focusHelper';
 
 type DevAction = (...args: unknown[]) => unknown;
 export type DevPanelMode = 'full' | 'compact' | 'pill';
@@ -412,7 +413,7 @@ export class DevPanelOverlay {
       this.timer = null;
     }
     if (restoreFocus) {
-      document.getElementById('game-canvas')?.focus();
+      focusGameCanvasSafely();
     }
   }
 
@@ -660,7 +661,7 @@ export class DevPanelOverlay {
     return `<section class="dp-section"><h3>Nhiệm vụ & Môi trường</h3><button data-action="gates">Mở mọi Cổng & Phong Ấn</button><label>Xem chặng <select data-control="act"><option value="0">Tiến trình hiện tại</option>${[1,2,3,4,5,6,7].map(n=>`<option>${n}</option>`).join('')}</select></label><div class="dp-row">${['Ngày','Hoàng Hôn','Đêm'].map((n,i)=>`<button data-action="time" data-value="${i}">${n}</button>`).join('')}</div>${[['Đóng băng thời gian','timeFrozen'],['Sương mù','fog'],['Mưa','rain']].map(([n,id])=>`<label>${n}<input type="checkbox" data-control="${id}"></label>`).join('')}<div class="dp-row">${[['True','true'],['Sacrifice','sacrifice'],['Fog Loop','fog_loop']].map(([n,id])=>`<button data-action="ending" data-value="${id}">${n}</button>`).join('')}</div></section>`;
   }
   private entityTab(): string {
-    return `<section class="dp-section"><h3>Thực thể & AI</h3><label>Đóng băng AI <input type="checkbox" data-control="aiFrozen"></label><div class="dp-row">${['The Listener','Skull Wolf','Fallen Knight'].map(n=>`<button data-action="spawn" data-value="${n}">${n}</button>`).join('')}</div><div data-entities></div></section>`;
+    return `<section class="dp-section"><h3>Thực thể & AI</h3><label>Đóng băng AI <input type="checkbox" data-control="aiFrozen"></label><div class="dp-row" data-qa-spawn></div><div data-entities></div></section><section class="dp-section"><h3>Kiểm kê thực thể đang hoạt động</h3><input data-entity-filter placeholder="Lọc tên, loại, phân khu"><button data-action="entity-refresh">Cập nhật</button><button data-action="entity-export">Xuất JSON</button><div data-entity-snapshot style="white-space:pre-line"></div></section>`;
   }
 
   private syncControls(): void {
@@ -679,6 +680,17 @@ export class DevPanelOverlay {
     });
     this.refreshItems();
     this.refreshEntities();
+    this.refreshEntitySnapshot();
+    const spawnRow = this.body.querySelector('[data-qa-spawn]');
+    if (spawnRow) {
+      spawnRow.replaceChildren(...this.manager.getSpawnableCatalog().map(entry => {
+        const button = document.createElement('button');
+        button.dataset.action = 'spawn';
+        button.dataset.value = entry.runtimeKey;
+        button.textContent = entry.name;
+        return button;
+      }));
+    }
     this.syncSpeeds();
   }
 
@@ -771,6 +783,12 @@ export class DevPanelOverlay {
         this.renderTab();
         this.update();
         break;
+      case 'entity-export':
+        this.downloadEntitySnapshot();
+        break;
+      case 'entity-refresh':
+        this.refreshEntitySnapshot();
+        break;
       case 'copy-bug':
         this.copyBugInfo(target);
         break;
@@ -778,11 +796,14 @@ export class DevPanelOverlay {
         this.manager.clearLogs();
         this.update();
         break;
-      case 'copy-log':
-        void navigator.clipboard?.writeText(
-          this.manager.getLogs().map(e => `[${e.time}] ${e.level}: ${e.message}${e.count > 1 ? ` ×${e.count}` : ''}`).join('\n')
-        );
+      case 'copy-log': {
+        // SE-004: Không gọi navigator.clipboard (P2Game sandbox cấm clipboard-write)
+        const logText = this.manager.getLogs()
+          .map(e => `[${e.time}] ${e.level}: ${e.message}${e.count > 1 ? ` ×${e.count}` : ''}`)
+          .join('\n');
+        this.presentCopyTextarea('[data-log-summary]', 'Dev Logs', logText, target, 'Đã chọn log');
         break;
+      }
       case 'speed':
         this.manager.setSpeedMultiplier(Number(value) as 1 | 2 | 3);
         this.syncSpeeds();
@@ -816,13 +837,8 @@ export class DevPanelOverlay {
         this.manager.triggerEnding(value as 'true' | 'sacrifice' | 'fog_loop');
         break;
       case 'spawn':
-        this.manager.spawnTestMonster(
-          ({
-            'The Listener': 'listener',
-            'Skull Wolf': 'skull_wolf',
-            'Fallen Knight': 'fallen_knight'
-          } as Record<string, 'listener' | 'skull_wolf' | 'fallen_knight'>)[value || 'listener']
-        );
+        if (value) this.manager.spawnTestMonster(value);
+        this.refreshEntitySnapshot();
         break;
     }
   };
@@ -887,7 +903,7 @@ export class DevPanelOverlay {
       event.preventDefault();
       this.manager.setEnabled(false);
       this.hide();
-      document.getElementById('game-canvas')?.focus();
+      focusGameCanvasSafely();
       return;
     }
     if (event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement || event.target instanceof HTMLTextAreaElement) {
@@ -900,7 +916,7 @@ export class DevPanelOverlay {
       event.preventDefault();
       this.manager.setEnabled(false);
       this.hide();
-      document.getElementById('game-canvas')?.focus();
+      focusGameCanvasSafely();
     }
   };
 
@@ -908,25 +924,29 @@ export class DevPanelOverlay {
   public getBugInfo?: () => string;
   public getProfilerInfo?: () => string;
 
+  private presentCopyTextarea(
+    selector: string,
+    ariaLabel: string,
+    text: string,
+    target: HTMLElement,
+    label: string
+  ): void {
+    const area = this.body.querySelector<HTMLTextAreaElement>(selector) ?? document.createElement('textarea');
+    if (selector === '[data-bug-summary]') area.dataset.bugSummary = '';
+    else area.dataset.logSummary = '';
+    area.readOnly = true;
+    area.setAttribute('aria-label', ariaLabel);
+    area.value = text;
+    this.body.prepend(area);
+    area.select();
+    target.textContent = label;
+  }
+
   private copyBugInfo(target: HTMLElement): void {
     const summary = this.getBugInfo?.();
     if (!summary) return;
-    const fallback = () => {
-      const area = this.body.querySelector<HTMLTextAreaElement>('[data-bug-summary]') ?? document.createElement('textarea');
-      area.dataset.bugSummary = '';
-      area.readOnly = true;
-      area.setAttribute('aria-label', 'Bug Info');
-      area.value = summary;
-      this.body.prepend(area);
-      area.select();
-    };
-    if (!navigator.clipboard?.writeText) {
-      fallback();
-      return;
-    }
-    void navigator.clipboard.writeText(summary).then(() => {
-      target.textContent = 'Đã sao chép';
-    }, fallback);
+    // SE-004: Không gọi navigator.clipboard để tuân thủ P2Game static scan (không khai báo clipboard-write)
+    this.presentCopyTextarea('[data-bug-summary]', 'Bug Info', summary, target, 'Đã chọn thông tin');
   }
 
   private refreshItems(query = ''): void {
@@ -942,6 +962,38 @@ export class DevPanelOverlay {
         this.selectedItem = button.dataset.item || '';
       })
     );
+  }
+
+  private refreshEntitySnapshot(): void {
+    const output = this.body.querySelector<HTMLElement>('[data-entity-snapshot]');
+    if (!output) return;
+    const snapshot = this.manager.getEntitySnapshot();
+    const filter = this.body.querySelector<HTMLInputElement>('[data-entity-filter]')?.value.trim().toLowerCase() ?? '';
+    if (!snapshot) {
+      output.textContent = 'Chưa có dữ liệu thực thể.';
+      return;
+    }
+    const rows = snapshot.active
+      .filter(e => [e.type, e.zone, e.name, e.id, e.texture].some(v => v?.toLowerCase().includes(filter)))
+      .map(e => `[${e.type}] ${e.name} · ${e.zone} · ${e.x.toFixed(0)}, ${e.y.toFixed(0)}${e.issues.length ? ' · ' + e.issues.join(', ') : ''}`);
+    const registered = snapshot.catalog
+      .filter(e => [e.type, e.name, e.id, e.runtimeKey, ...e.assets.map(asset => asset.filePath)]
+        .some(value => value?.toLowerCase().includes(filter)))
+      .map(e => `[${e.type}] ${e.name} · ${e.runtimeKey} · ${e.qaSpawnable ? 'QA spawn' : 'Chỉ kiểm kê'}`);
+    output.textContent = [
+      'Đang hoạt động', ...rows, '', 'Đã đăng ký', ...registered
+    ].join('\n');
+  }
+
+  private downloadEntitySnapshot(): void {
+    const snapshot = this.manager.getEntitySnapshot();
+    if (!snapshot) return;
+    const url = URL.createObjectURL(new Blob([JSON.stringify(snapshot, null, 2)], { type: 'application/json' }));
+    const download = document.createElement('a');
+    download.href = url;
+    download.download = 'hollow-woods-qa-entities.json';
+    download.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   private refreshEntities(): void {

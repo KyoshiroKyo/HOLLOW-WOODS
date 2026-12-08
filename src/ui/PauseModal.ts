@@ -21,7 +21,7 @@ import { KeycapBadgeHelper } from './KeycapBadgeHelper';
 
 export interface PauseModalCallbacks {
   onResume: () => void;
-  onSaveManual: () => boolean;
+  onSaveManual: (onLocalSave?: (saved: boolean) => void) => boolean;
   onReloadCheckpoint: () => void;
   onEmergencyUnstuck?: () => void;
 }
@@ -167,14 +167,7 @@ export class PauseModal {
     btnY += 30;
     // Nút 2: Lưu thủ công
     const saveBtn = this.createButton(640, btnY, '💾 LƯU GAME THỦ CÔNG', '#f39c12', () => {
-      const success = this.callbacks.onSaveManual();
-      if (success) {
-        this.saveStatusText.setText('✔ Đã lưu tiến trình thành công vào bộ nhớ!');
-        this.saveStatusText.setColor('#2ecc71');
-      } else {
-        this.saveStatusText.setText('✖ Không thể lưu tiến trình!');
-        this.saveStatusText.setColor('#e74c3c');
-      }
+      this.saveManualWithFeedback();
     }, 380, 26);
 
     btnY += 30;
@@ -655,6 +648,18 @@ export class PauseModal {
     }
     if (this.panicIntensityControl) {
       this.panicIntensityControl.setValue(settings.getPanicIntensity());
+    }
+  }
+
+  private saveManualWithFeedback(): void {
+    let localSaved = false;
+    const accepted = this.callbacks.onSaveManual(saved => { localSaved = saved; });
+    if (accepted && localSaved) {
+      this.saveStatusText.setText('✔ Đã lưu tiến trình vào bộ nhớ cục bộ.');
+      this.saveStatusText.setColor('#2ecc71');
+    } else {
+      this.saveStatusText.setText('✖ Không thể lưu tiến trình vào bộ nhớ cục bộ.');
+      this.saveStatusText.setColor('#e74c3c');
     }
   }
 

@@ -1,0 +1,172 @@
+[
+  {
+    "id": "fog_crossing",
+    "name": "Lối Mòn Xuyên Sương",
+    "status": "active",
+    "fileName": "../../../public/assets/maps/world-reforge/fog_crossing.tmj",
+    "x": 0,
+    "y": 0,
+    "width": 480,
+    "height": 360
+  },
+  {
+    "id": "bellhollow",
+    "name": "Làng Chuông Cổ",
+    "status": "active",
+    "fileName": "../../../public/assets/maps/world-reforge/bellhollow.tmj",
+    "x": 480,
+    "y": -200,
+    "width": 1120,
+    "height": 760
+  },
+  {
+    "id": "crooked_path",
+    "name": "Đường Mòn Quanh Co",
+    "status": "active",
+    "fileName": "../../../public/assets/maps/world-reforge/crooked_path.tmj",
+    "x": 1600,
+    "y": 0,
+    "width": 1280,
+    "height": 640
+  },
+  {
+    "id": "silent_mire",
+    "name": "Đầm Lầy Tĩnh Lặng",
+    "status": "active",
+    "fileName": "../../../public/assets/maps/world-reforge/silent_mire.tmj",
+    "x": 2880,
+    "y": 100,
+    "width": 1120,
+    "height": 640
+  },
+  {
+    "id": "broken_bell_shrine",
+    "name": "Miếu Chuông Phế Tích",
+    "status": "active",
+    "fileName": "../../../public/assets/maps/world-reforge/broken_bell_shrine.tmj",
+    "x": 4000,
+    "y": 0,
+    "width": 960,
+    "height": 600
+  },
+  {
+    "id": "sanctuary_farm",
+    "name": "Nông Trại Trú Ẩn",
+    "status": "active",
+    "fileName": "../../../public/assets/maps/world-reforge/sanctuary_farm.tmj",
+    "x": 480,
+    "y": 560,
+    "width": 640,
+    "height": 480
+  },
+  {
+    "id": "outer_woods",
+    "name": "Rừng Ngoại Vi",
+    "status": "active",
+    "fileName": "../../../public/assets/maps/world-reforge/outer_woods.tmj",
+    "x": 1120,
+    "y": 560,
+    "width": 480,
+    "height": 480
+  },
+  {
+    "id": "deep_forest",
+    "name": "Rừng Sâu",
+    "status": "active",
+    "fileName": "../../../public/assets/maps/world-reforge/deep_forest.tmj",
+    "x": 1600,
+    "y": -640,
+    "width": 1728,
+    "height": 640
+  },
+  {
+    "id": "ancient_rune_puzzle",
+    "name": "Khu Vực Câu Đố Cổ Ngữ",
+    "status": "active",
+    "fileName": "../../../public/assets/maps/world-reforge/ancient_rune_puzzle.tmj",
+    "x": 3310,
+    "y": 150,
+    "width": 390,
+    "height": 280
+  },
+  {
+    "id": "sub_bell_workshop",
+    "name": "Xưởng Chuông Bỏ Hoang",
+    "status": "active",
+    "fileName": "../../../public/assets/maps/world-reforge/sub_bell_workshop.tmj",
+    "x": 1120,
+    "y": 1040,
+    "width": 480,
+    "height": 400
+  },
+  {
+    "id": "sub_root_cellar",
+    "name": "Hầm Rễ Cổ",
+    "status": "active",
+    "fileName": "../../../public/assets/maps/world-reforge/sub_root_cellar.tmj",
+    "x": 480,
+    "y": 1040,
+    "width": 640,
+    "height": 400
+  },
+  {
+    "id": "sub_whispering_clearing",
+    "name": "Khoảng Trống Thì Thầm",
+    "status": "active",
+    "fileName": "../../../public/assets/maps/world-reforge/sub_whispering_clearing.tmj",
+    "x": 1600,
+    "y": -360,
+    "width": 370,
+    "height": 360
+  },
+  {
+    "id": "abyssal_chasm",
+    "name": "Vực Sâu Bóng Tối",
+    "status": "draft-legacy-runtime",
+    "fileName": "drafts/abyssal_chasm.tmj",
+    "x": 1600,
+    "y": -1280,
+    "width": 1280,
+    "height": 640
+  },
+  {
+    "id": "drowned_mire_depths",
+    "name": "Đầm Lầy Chìm",
+    "status": "draft-legacy-runtime",
+    "fileName": "drafts/drowned_mire_depths.tmj",
+    "x": 2880,
+    "y": 740,
+    "width": 1120,
+    "height": 640
+  },
+  {
+    "id": "whispering_grove_sanctum",
+    "name": "Thánh Địa Cây Đại Ngàn",
+    "status": "draft-legacy-runtime",
+    "fileName": "drafts/whispering_grove_sanctum.tmj",
+    "x": 480,
+    "y": -800,
+    "width": 960,
+    "height": 440
+  },
+  {
+    "id": "sunken_crypt_ruins",
+    "name": "Hầm Mộ Cổ Ngữ",
+    "status": "draft-legacy-runtime",
+    "fileName": "drafts/sunken_crypt_ruins.tmj",
+    "x": 3350,
+    "y": -640,
+    "width": 1130,
+    "height": 640
+  },
+  {
+    "id": "veil_origin_cavern",
+    "name": "Hang Cội Rễ Hư Vô",
+    "status": "draft-legacy-runtime",
+    "fileName": "drafts/veil_origin_cavern.tmj",
+    "x": 480,
+    "y": 1440,
+    "width": 1120,
+    "height": 640
+  }
+]

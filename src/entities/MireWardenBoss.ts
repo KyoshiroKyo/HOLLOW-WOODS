@@ -1,5 +1,6 @@
 import * as Phaser from 'phaser';
 import { SPRITE_BOSS_WETLANDS_IDLE } from '../config/Constants';
+import { BALANCE_CONFIG } from '../config/BalanceConfig';
 
 export type MireWardenState =
   | 'DORMANT'
@@ -75,8 +76,8 @@ export class MireWardenBoss extends Phaser.GameObjects.Container {
 
   // V15-46: Lớp khiên phong ấn và Sinh Lực thực chiến của Boss
   public isShieldBroken: boolean = false;
-  public bossHp: number = 100;
-  public readonly maxBossHp: number = 100;
+  public bossHp: number = BALANCE_CONFIG.enemies.mire_warden.maxHp;
+  public readonly maxBossHp: number = BALANCE_CONFIG.enemies.mire_warden.maxHp;
 
   // V15-47: Bán kính vùng cộng hưởng bóng tối (Dark Resonance Aura)
   public darkResonanceRadius: number = 110;
@@ -107,8 +108,9 @@ export class MireWardenBoss extends Phaser.GameObjects.Container {
 
     // 3. V15-42: Thực thể Boss bóng tối thật từ gói SHADOW Series (The Shadowed Wetlands Boss)
     this.bossSprite = scene.add.sprite(0, 0, SPRITE_BOSS_WETLANDS_IDLE);
-    this.bossSprite.setOrigin(0.336, 0.988); // Tâm thân tại X=83 (0.336), chân chạm đất tại Y=86 (0.988)
+    this.bossSprite.setOrigin(0.5, 86 / 87);
     this.bossSprite.setScale(1.8);
+    this.faceWarden(false);
     if (this.bossSprite.texture) {
       this.bossSprite.texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
     }
@@ -242,6 +244,17 @@ export class MireWardenBoss extends Phaser.GameObjects.Container {
   /**
    * Kích hoạt cú lao húc (Charge) cuồng bạo
    */
+  private faceWarden(flip: boolean): void {
+    // Flip around the body rather than around the middle of the asymmetric sheet.
+    const frameOffset = (247 / 2 - 109) * this.bossSprite.scaleX;
+    this.bossSprite.setFlipX(flip).setX(flip ? -frameOffset : frameOffset);
+  }
+
+  private playWardenWalk(speed: number): void {
+    this.bossSprite.play('anim_boss_wetlands_walk', true);
+    this.bossSprite.anims.timeScale = Phaser.Math.Clamp(speed / this.stalkSpeed, 0.9, 1.65);
+  }
+
   public triggerCharge(targetX: number, targetY: number): void {
     if (this.isStaggered || this.currentState === 'DEFEATED') return;
 
@@ -260,11 +273,12 @@ export class MireWardenBoss extends Phaser.GameObjects.Container {
     }
 
     if (this.chargeDirection.x < -0.1) {
-      this.bossSprite.setFlipX(true);
+      this.faceWarden(true);
     } else if (this.chargeDirection.x > 0.1) {
-      this.bossSprite.setFlipX(false);
+      this.faceWarden(false);
     }
 
+    this.bossSprite.anims.timeScale = 1;
     this.bossSprite.play('anim_boss_wetlands_attack1', true);
   }
 
@@ -282,6 +296,7 @@ export class MireWardenBoss extends Phaser.GameObjects.Container {
     }
 
     this.staggerIndicatorContainer.setVisible(true);
+    this.bossSprite.anims.timeScale = 1;
     this.bossSprite.play('anim_boss_wetlands_hit', true);
     this.bossSprite.setTint(0xffffff);
     this.scene.time.delayedCall(150, () => {
@@ -395,6 +410,7 @@ export class MireWardenBoss extends Phaser.GameObjects.Container {
     }
 
     this.bossHp = Math.max(0, this.bossHp - amount);
+    this.bossSprite.anims.timeScale = 1;
     this.bossSprite.play('anim_boss_wetlands_hit', true);
     this.bossSprite.setTint(0xff5555);
     this.scene.time.delayedCall(150, () => {
@@ -653,11 +669,11 @@ export class MireWardenBoss extends Phaser.GameObjects.Container {
 
     // V15-42: Tự động lật hướng sprite (flipX) mượt mà theo chuyển động hoặc mục tiêu
     if (body.velocity.x < -8) {
-      this.bossSprite.setFlipX(true);
+      this.faceWarden(true);
     } else if (body.velocity.x > 8) {
-      this.bossSprite.setFlipX(false);
+      this.faceWarden(false);
     } else if (this.targetX !== this.x && Math.abs(this.targetX - this.x) > 20) {
-      this.bossSprite.setFlipX(this.targetX < this.x);
+      this.faceWarden(this.targetX < this.x);
     }
 
     // V15-47: Cập nhật vùng cộng hưởng bóng tối quanh Boss (Dark Resonance Aura)
@@ -701,6 +717,7 @@ export class MireWardenBoss extends Phaser.GameObjects.Container {
         this.chargeDirection.y * this.chargeSpeed
       );
 
+      if (!this.bossSprite.anims.isPlaying) this.playWardenWalk(this.chargeSpeed);
       if (this.chargeDurationTimer <= 0) {
         // Hết đà lao mà không va chạm trụ -> hồi lại STALK
         this.currentState = this.phase === 2 ? 'ENSHROUDED' : 'STALK';
@@ -713,7 +730,7 @@ export class MireWardenBoss extends Phaser.GameObjects.Container {
 
       if (dist > 30) {
         body.setVelocity((dx / dist) * 115, (dy / dist) * 115);
-        this.bossSprite.play('anim_boss_wetlands_walk', true);
+        this.playWardenWalk(115);
       } else {
         this.currentState = this.phase === 2 ? 'ENSHROUDED' : 'STALK';
       }
@@ -739,7 +756,7 @@ export class MireWardenBoss extends Phaser.GameObjects.Container {
         this.targetY = 180 + Math.random() * 200;
       } else {
         body.setVelocity((dx / dist) * this.stalkSpeed, (dy / dist) * this.stalkSpeed);
-        this.bossSprite.play('anim_boss_wetlands_walk', true);
+        this.playWardenWalk(this.stalkSpeed);
       }
     }
   }

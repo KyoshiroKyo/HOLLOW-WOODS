@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hollow Woods | Binary Motion Preview</title>
+<style>
+  :root { color-scheme: dark; font-family: Georgia, serif; background: #141712; color: #e8dfc8 }
+  body { margin: 0 auto; padding: 20px; max-width: 960px }
+  h1 { font-size: 1.5rem; margin-top: 0 }
+  fieldset { border: 1px solid #806337; padding: 12px; margin: 0 0 12px; display: flex; flex-wrap: wrap; gap: 12px }
+  label { display: inline-flex; align-items: center; gap: 6px }
+  select, button { color: inherit; background: #1f241b; border: 1px solid #8a714a; padding: 5px }
+  canvas { display: block; background: #0b1110; width: 100%; height: auto; image-rendering: pixelated; border: 1px solid #806337 }
+  #status { color: #c8cfc2; margin-top: 12px }
+</style>
+</head>
+<body>
+<h1>Shadow Behemoth · Binary Motion Preview</h1>
+<fieldset>
+  <legend>Hiển thị</legend>
+  <label>Chế độ
+    <select id="mode">
+      <option value="original">Original Sprite</option>
+      <option value="overlay">Binary Overlay</option>
+      <option value="silhouette">Binary Silhouette</option>
+    </select>
+  </label>
+  <label>Hoạt ảnh
+    <select id="clip">
+      <option value="walk">Di chuyển</option>
+      <option value="idle">Đứng</option>
+      <option value="encounter">Xuất hiện, chuyển pha và tan biến</option>
+    </select>
+  </label>
+  <label><input type="checkbox" id="reduced"> Giảm hiệu ứng</label>
+  <button id="restart" type="button">Phát lại</button>
+</fieldset>
+<canvas id="stage" width="960" height="500" aria-label="Khung xem trước Shadow Behemoth"></canvas>
+<p id="status" role="status">Đang nạp sprite…</p>
+<script type="module" src="./preview.js"></script>
+</body>
+</html>

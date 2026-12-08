@@ -32,3 +32,27 @@
 | **`MAP-BUG-010`** | **P1** | 5 Khu vực mở rộng (`abyssal_chasm`, `drowned_mire_depths`, `whispering_grove_sanctum`, `sunken_crypt_ruins`, `veil_origin_cavern`) | Thiếu hoàn toàn hàm `render*Terrain()` riêng và `renderDecorations()` trong `WorldBuilder.ts`: toàn vùng chỉ là thảm `tileSprite` trơn (`TILE_STONE_FLOOR`, `TILE_SWAMP_MUD`, `TILE_FOREST_GRASS`), không cây cối, không ánh sáng/sương mù, không vật cản môi trường. | `WorldBuilder.ts:345-350`; [abyssal_chasm_overview_A.png](file:///G:/HOLLOW%20WOODS/Read/V1.5/Reports/Visuals/HW-MAP-00/abyssal_chasm_overview_A.png), [drowned_mire_depths_overview_A.png](file:///G:/HOLLOW%20WOODS/Read/V1.5/Reports/Visuals/HW-MAP-00/drowned_mire_depths_overview_A.png), [sunken_crypt_ruins_overview_A.png](file:///G:/HOLLOW%20WOODS/Read/V1.5/Reports/Visuals/HW-MAP-00/sunken_crypt_ruins_overview_A.png), [veil_origin_cavern_overview_A.png](file:///G:/HOLLOW%20WOODS/Read/V1.5/Reports/Visuals/HW-MAP-00/veil_origin_cavern_overview_A.png) | `HW-MAP-03` |
 | **`MAP-BUG-011`** | **P2** | Biên ghép vùng & Lệch nền (`whispering_grove_sanctum`, `sub_whispering_clearing`, `sub_bell_workshop`, `outer_woods`) | Mảng cỏ `TILE_FOREST_GRASS` sáng của `whispering_grove_sanctum` đè cắt ngang tạo vết khâu vuông sắc lẹm giữa `deep_forest` & `sub_whispering_clearing`; vòng đá `sub_bell_workshop` đặt trên cỏ rừng; `outer_woods` cắt đường đá vuông góc cứng vào đường đất. | [deep_forest_to_abyssal_chasm_issue_D.png](file:///G:/HOLLOW%20WOODS/Read/V1.5/Reports/Visuals/HW-MAP-00/deep_forest_to_abyssal_chasm_issue_D.png), [sub_whispering_clearing_north_issue_D.png](file:///G:/HOLLOW%20WOODS/Read/V1.5/Reports/Visuals/HW-MAP-00/sub_whispering_clearing_north_issue_D.png), [sub_bell_workshop_overview_A.png](file:///G:/HOLLOW%20WOODS/Read/V1.5/Reports/Visuals/HW-MAP-00/sub_bell_workshop_overview_A.png) | `HW-MAP-04` |
 | **`MAP-BUG-012`** | **P2** | `sub_root_cellar` & Ao `sanctuary_farm` | `sub_root_cellar` dựng toàn bộ mặt sàn bằng các hình tròn xanh lơ phẳng (`Graphics` vector placeholder) và chữ nhật đánh dấu `X` thay vì gạch đá/rễ cây Pixel Art; ao nước `sanctuary_farm` là hình tròn vector phẳng viền răng cưa đều và không có collider. | [sub_root_cellar_overview_A.png](file:///G:/HOLLOW%20WOODS/Read/V1.5/Reports/Visuals/HW-MAP-00/sub_root_cellar_overview_A.png), [sanctuary_farm_overview_A.png](file:///G:/HOLLOW%20WOODS/Read/V1.5/Reports/Visuals/HW-MAP-00/sanctuary_farm_overview_A.png) | `HW-MAP-03` / `HW-MAP-04` |
+
+## HW-PHASER-DEV04 World Reforge Expansion
+
+| ID | Kết quả | Kiểm chứng |
+| --- | --- | --- |
+| H4-NEW-01 | Sửa tọa độ sinh cảnh từ gốc cục bộ sang hệ tọa độ thế giới. Điểm Behemoth được dò trong Silent Mire, ngoài phân khu Cổ Ngữ, tại khoảng (3708, 380). | Video trước và sau. Hạ boss ở vị trí sinh cảnh đã sửa, từ 160 về 0 HP, nhận 1 Tinh Chất Bóng Tối. |
+| MAP-BUG-011 | Ghép nền Whispering Clearing vào Deep Forest và Ancient Rune Puzzle vào Silent Mire. Lớp đường Tiled nối hai đầu biên Crooked Path, Silent Mire và Shrine. | Đi bộ qua vùng con và các đường nối. Các vùng khóa vẫn ở trạng thái bản nháp trong editor. |
+| MAP-BUG-009 | Kiểm tra lại biên Silent Mire và Broken Bell Shrine. Qua được hai chiều khi đấu trường đã hoàn tất. Rào chắn đóng khi đang đấu Warden theo thiết kế. | Video kiểm tra chuyển vùng, gồm lượt với cờ hoàn tất dựng sẵn. |
+| DEV04-ECO-01 | Hiệp sĩ thường canh vị trí ban ngày và phản ứng khi người chơi đến sát hoặc tấn công. Sinh vật về đêm rút khi sang DAY. Hộ vệ Mordric giữ hành vi bảo vệ. | Video cùng vị trí ở Crooked Path và Outer Woods. Kiểm tra vùng bảo hộ của Sir Vaelen vào đêm. |
+| MAP-BUG-010 | Năm vùng Pending có tệp Tiled và ảnh xem trước, vẫn giữ khóa truy cập. | Đọc dữ liệu và render Tiled. Gameplay trong năm vùng này chưa được kiểm thử. |
+
+Bằng chứng và giới hạn kiểm thử được tổng hợp trong HW_PHASER_DEV04_EXPANSION.md.
+
+## HW-BOSS-WORLD-REFORGE-02
+
+| ID | Kết quả | Chứng cứ |
+| --- | --- | --- |
+| MAP-BUG-011 | Whispering Clearing dùng mask alpha hữu cơ, chuyển dần nền tím về nền Deep Forest. Lớp nghi lễ, ba cột và cổng tiến trình giữ nguyên. | Ảnh render Tiled, video đi qua vùng con và viewport gameplay. |
+| BOSS-VIS-01 | Mordric idle frame 7 có 48 pixel trắng rời dưới chân. Runtime tiếp tục chạy frame 7 đã sửa. Chân từ hàng 142 về 158, khớp điểm bóng. | Đối chiếu PNG từng frame, sheet, telemetry 0 pixel trắng rời và video tại localhost:3000. |
+| BOSS-VIS-02 | Warden lật quanh thân. Behemoth có bóng neo chân và các clip báo đòn, đập và thu đòn riêng. Đã loại các chấm sáng rời ở hàng 67 khi Behemoth còn sống. | Video gameplay ba boss và contact sheet. |
+| BOSS-HUD-01 | HP người chơi và HP boss dùng giá trị số chung với thanh. Warden tách HP khỏi phong ấn, đồng hồ và thông báo. | Ảnh HUD khi vỡ khiên và video giao chiến. Ảnh Owner chưa có trong attachment để chốt biểu tượng cụ thể. |
+| BOSS-ART-01 | Sir Vaelen được chọn bằng ID. Fallen Knight dùng chung hình giáp Vaelen qua hai sheet khác nhau. | Preview tạm dùng frame Blind Huntress. Tình trạng artwork thay thế production là NEED_ARTWORK. |
+
+BOSS-VIS-01 đã quét toàn bộ 60 frame runtime của Mordric. Trong lượt tiếp tục, frame tấn công 35–38 được sửa để giữ mũi kiếm và bỏ phần thừa tại 36–38. Clip powerup giữ tín hiệu hình ảnh từ asset nguồn.

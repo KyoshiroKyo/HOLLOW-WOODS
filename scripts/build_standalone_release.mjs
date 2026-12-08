@@ -1,70 +1,13 @@
 #!/usr/bin/env node
+/** Add the existing offline launchers to an isolated production candidate. */
+import fs from 'node:fs';
+import path from 'node:path';
+import { runRelease } from './release_candidate.mjs';
 
-/**
- * ============================================================================
- * HOLLOW WOODS V1.5 — BUILD STANDALONE PLAYTEST PACKAGE FOR TEAMMATES
- * ============================================================================
- * Tự động đóng gói bản chơi độc lập cho đồng đội:
- * - Không cần mã nguồn hay môi trường lập trình (Node.js/npm)
- * - Tự động copy toàn bộ nội dung đã build từ dist/
- * - Tích hợp launcher 1-click CHƠI_GAME.bat & server.ps1 (chạy ngay trên mọi máy Windows)
- * - Tích hợp CHƠI_GAME.sh cho macOS / Linux
- * - Tích hợp HUONG_DAN_CHOI_GAME.txt chi tiết hướng dẫn phím và lộ trình V1.5
- * - Xuất tệp release/HOLLOW_WOODS_V1.5_STANDALONE.zip
- * ============================================================================
- */
-
-import fs from 'fs';
-import path from 'path';
-import { fileURLToPath } from 'url';
-import { execSync } from 'child_process';
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-const ROOT_DIR = path.resolve(__dirname, '..');
-const DIST_DIR = path.join(ROOT_DIR, 'dist');
-const RELEASE_DIR = path.join(ROOT_DIR, 'release');
-const STANDALONE_DIR = path.join(RELEASE_DIR, 'HOLLOW_WOODS_V1.5_STANDALONE');
-const STANDALONE_ZIP = path.join(RELEASE_DIR, 'HOLLOW_WOODS_V1.5_STANDALONE.zip');
-
-console.log('========================================================================');
-console.log('🎮 HOLLOW WOODS V1.5 — ĐÓNG GÓI BẢN CHƠI THỬ ĐỘC LẬP CHO ĐỒNG ĐỘI');
-console.log('========================================================================');
-
-// 1. Kiểm tra dist
-if (!fs.existsSync(DIST_DIR) || !fs.existsSync(path.join(DIST_DIR, 'index.html'))) {
-  console.log('Thư mục dist/ chưa được build. Đang tiến hành build tự động...');
-  execSync('npm run build', { cwd: ROOT_DIR, stdio: 'inherit' });
-}
-
-// 2. Chuẩn bị thư mục release/HOLLOW_WOODS_V1.5_STANDALONE
-console.log('\n--- 1. Chuẩn bị thư mục xuất bản độc lập ---');
-if (fs.existsSync(STANDALONE_DIR)) {
-  fs.rmSync(STANDALONE_DIR, { recursive: true, force: true });
-}
-fs.mkdirSync(STANDALONE_DIR, { recursive: true });
-
-// Copy đệ quy dist/ sang STANDALONE_DIR
-function copyDirRecursive(src, dest) {
-  fs.mkdirSync(dest, { recursive: true });
-  const entries = fs.readdirSync(src, { withFileTypes: true });
-  for (const entry of entries) {
-    const srcPath = path.join(src, entry.name);
-    const destPath = path.join(dest, entry.name);
-    if (entry.isDirectory()) {
-      copyDirRecursive(srcPath, destPath);
-    } else {
-      fs.copyFileSync(srcPath, destPath);
-    }
-  }
-}
-
-copyDirRecursive(DIST_DIR, STANDALONE_DIR);
-console.log(`  ✔ Đã sao chép toàn bộ nội dung web build từ dist/ -> release/HOLLOW_WOODS_V1.5_STANDALONE/`);
-
-// 3. Tạo CHƠI_GAME.bat
-console.log('\n--- 2. Tạo Launcher 1-Click CHƠI_GAME.bat ---');
-const batContent = `@echo off
+runRelease('standalone-production', (_source, dist) => {
+  // 3. Tạo CHƠI_GAME.bat
+  console.log('\n--- 2. Tạo Launcher 1-Click CHƠI_GAME.bat ---');
+  const batContent = `@echo off
 chcp 65001 >nul
 title HOLLOW WOODS V1.5 - The Fog That Remembers (Playtest Launcher)
 
@@ -109,12 +52,12 @@ echo [OK] Đang khởi động máy chủ tích hợp Windows PowerShell...
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0server.ps1" -Port 8080
 pause
 `;
-fs.writeFileSync(path.join(STANDALONE_DIR, 'CHƠI_GAME.bat'), batContent, 'utf8');
-console.log(`  ✔ [SAVED] CHƠI_GAME.bat`);
+  fs.writeFileSync(path.join(dist, 'CHƠI_GAME.bat'), batContent, 'utf8');
+  console.log(`  ✔ [SAVED] CHƠI_GAME.bat`);
 
-// 4. Tạo server.ps1
-console.log('\n--- 3. Tạo Native PowerShell Web Server (server.ps1) ---');
-const ps1Content = `param([int]$Port = 8080)
+  // 4. Tạo server.ps1
+  console.log('\n--- 3. Tạo Native PowerShell Web Server (server.ps1) ---');
+  const ps1Content = `param([int]$Port = 8080)
 
 $Root = $PSScriptRoot
 if (-not $Root) { $Root = Get-Location }
@@ -208,12 +151,12 @@ while ($listener.IsListening) {
     }
 }
 `;
-fs.writeFileSync(path.join(STANDALONE_DIR, 'server.ps1'), ps1Content, 'utf8');
-console.log(`  ✔ [SAVED] server.ps1`);
+  fs.writeFileSync(path.join(dist, 'server.ps1'), ps1Content, 'utf8');
+  console.log(`  ✔ [SAVED] server.ps1`);
 
-// 5. Tạo CHƠI_GAME.sh
-console.log('\n--- 4. Tạo Launcher cho macOS/Linux (CHƠI_GAME.sh) ---');
-const shContent = `#!/bin/bash
+  // 5. Tạo CHƠI_GAME.sh
+  console.log('\n--- 4. Tạo Launcher cho macOS/Linux (CHƠI_GAME.sh) ---');
+  const shContent = `#!/bin/bash
 cd "$(dirname "$0")"
 echo "========================================================================"
 echo "  🌲 HOLLOW WOODS V1.5 - THE FOG THAT REMEMBERS"
@@ -237,12 +180,12 @@ else
     read -p "Nhấn Enter để đóng..."
 fi
 `;
-fs.writeFileSync(path.join(STANDALONE_DIR, 'CHƠI_GAME.sh'), shContent, 'utf8');
-console.log(`  ✔ [SAVED] CHƠI_GAME.sh`);
+  fs.writeFileSync(path.join(dist, 'CHƠI_GAME.sh'), shContent, 'utf8');
+  console.log(`  ✔ [SAVED] CHƠI_GAME.sh`);
 
-// 6. Tạo HUONG_DAN_CHOI_GAME.txt
-console.log('\n--- 5. Tạo Sổ Tay Hướng Dẫn Chi Tiết (HUONG_DAN_CHOI_GAME.txt) ---');
-const readmeContent = `================================================================================
+  // 6. Tạo HUONG_DAN_CHOI_GAME.txt
+  console.log('\n--- 5. Tạo Sổ Tay Hướng Dẫn Chi Tiết (HUONG_DAN_CHOI_GAME.txt) ---');
+  const readmeContent = `================================================================================
            🌲 HOLLOW WOODS V1.5 — THE FOG THAT REMEMBERS 🌲
            🎮 BẢN CHƠI THỬ ĐỘC LẬP DÀNH CHO ĐỒNG ĐỘI (STANDALONE BUILD)
 ================================================================================
@@ -318,60 +261,6 @@ const readmeContent = `=========================================================
 Chúc bạn và đồng đội có những giờ phút sinh tồn nghẹt thở và đầy cảm xúc trong HOLLOW WOODS!
 ================================================================================
 `;
-fs.writeFileSync(path.join(STANDALONE_DIR, 'HUONG_DAN_CHOI_GAME.txt'), readmeContent, 'utf8');
-console.log(`  ✔ [SAVED] HUONG_DAN_CHOI_GAME.txt`);
-
-// 7. Nén thành file ZIP
-console.log('\n--- 6. Đóng gói tệp release/HOLLOW_WOODS_V1.5_STANDALONE.zip ---');
-if (fs.existsSync(STANDALONE_ZIP)) {
-  fs.unlinkSync(STANDALONE_ZIP);
-}
-
-const pyZipScript = `
-import zipfile
-import os
-
-src_dir = r'''${STANDALONE_DIR}'''
-zip_path = r'''${STANDALONE_ZIP}'''
-
-with zipfile.ZipFile(zip_path, 'w', compression=zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
-    for root, dirs, files in os.walk(src_dir):
-        dirs.sort()
-        files.sort()
-        for file in files:
-            full = os.path.join(root, file)
-            arc = os.path.relpath(full, src_dir).replace('\\\\', '/')
-            if arc.lower().endswith(('.bak', '.tmp', '.rar', '.zip', '.7z', '.tar', '.gz', '.psd', '.aseprite', '.log')):
-                continue
-            zf.write(full, arc)
-
-with zipfile.ZipFile(zip_path, 'r') as zf:
-    names = zf.namelist()
-    assert 'CHƠI_GAME.bat' in names, 'CHƠI_GAME.bat missing'
-    assert 'server.ps1' in names, 'server.ps1 missing'
-    assert 'CHƠI_GAME.sh' in names, 'CHƠI_GAME.sh missing'
-    assert 'HUONG_DAN_CHOI_GAME.txt' in names, 'HUONG_DAN_CHOI_GAME.txt missing'
-    assert 'index.html' in names, 'index.html missing'
-    print(f"VERIFY_OK: Standalone ZIP contains {len(names)} files.")
-`;
-
-const tmpPy = path.join(ROOT_DIR, 'scripts', `_temp_standalone_zip_${Date.now()}.py`);
-fs.writeFileSync(tmpPy, pyZipScript.trim(), 'utf8');
-try {
-  execSync(`python "${tmpPy}"`, { stdio: 'inherit' });
-} finally {
-  if (fs.existsSync(tmpPy)) fs.unlinkSync(tmpPy);
-}
-
-const zipStat = fs.statSync(STANDALONE_ZIP);
-console.log(`✅ Đã xuất gói chơi thử độc lập: ${STANDALONE_ZIP}`);
-console.log(`📦 Dung lượng Standalone ZIP: ${(zipStat.size / (1024 * 1024)).toFixed(2)} MB (${zipStat.size.toLocaleString()} bytes)`);
-
-// Tạo thêm alias với version v1.5.1
-const v151Zip = path.join(RELEASE_DIR, 'HOLLOW_WOODS_V1.5.1_STANDALONE.zip');
-fs.copyFileSync(STANDALONE_ZIP, v151Zip);
-console.log(`  ✔ [ALIAS V1.5.1] Đã xuất: ${v151Zip}`);
-
-console.log('========================================================================');
-console.log('🎉 ĐÃ HOÀN TẤT ĐÓNG GÓI BẢN CHƠI THỬ ĐỘC LẬP CHO ĐỒNG ĐỘI!');
-console.log('========================================================================\n');
+  fs.writeFileSync(path.join(dist, 'HUONG_DAN_CHOI_GAME.txt'), readmeContent, 'utf8');
+  console.log(`  ✔ [SAVED] HUONG_DAN_CHOI_GAME.txt`);
+});

@@ -307,8 +307,9 @@ export class VeilSystem {
       this.fogLayerHigh.alpha = Phaser.Math.Linear(this.fogLayerHigh.alpha, targetAlphaHigh, 0.04);
     }
 
-    // 3. Xử lý hiệu ứng Tâm Lý Kinh Dị khi Composure < 50 hoặc ở vùng sương sâu mà tắt đèn
-    const isMindUnstable = composure < 50 || (inDeepFogZone && !isLanternOn);
+    // 3. Xử lý hiệu ứng Tâm Lý Kinh Dị khi Composure < 50 hoặc ở vùng sương sâu mà tắt đèn (tắt trong vùng định cư an toàn)
+    const isProtectedSanctuary = zoneId === 'sanctuary_farm' || zoneId === 'fog_crossing' || (zoneId === 'bellhollow' && (playerX ?? 0) <= 1620);
+    const isMindUnstable = !isProtectedSanctuary && (composure < 50 || (inDeepFogZone && !isLanternOn));
     this.updatePsychologicalEffects(time, isMindUnstable, composure);
   }
 

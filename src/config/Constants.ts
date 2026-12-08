@@ -2,21 +2,23 @@
  * HOLLOW WOODS V3.0 – HẰNG SỐ TOÀN CỤC (GLOBAL CONSTANTS)
  */
 
+import { BALANCE_CONFIG } from './BalanceConfig';
+
 export const VIRTUAL_WIDTH = 640;
 export const VIRTUAL_HEIGHT = 360;
 
 export const TILE_SIZE = 16;
 
-// Tốc độ di chuyển của Satyr
-export const PLAYER_WALK_SPEED = 85;
-export const PLAYER_SPRINT_SPEED = 140;
-export const STAMINA_DRAIN_RATE = 22; // tốn thể lực mỗi giây khi chạy
-export const STAMINA_RECOVERY_RATE = 15; // hồi thể lực mỗi giây khi đi hoặc đứng
+// Tốc độ di chuyển của Meliodas (đồng bộ nhịp bước chân 6-frame Walk/Run)
+export const PLAYER_WALK_SPEED = BALANCE_CONFIG.player.walkSpeed;
+export const PLAYER_SPRINT_SPEED = BALANCE_CONFIG.player.sprintSpeed;
+export const STAMINA_DRAIN_RATE = BALANCE_CONFIG.player.staminaDrainPerSec; // tốn thể lực mỗi giây khi chạy
+export const STAMINA_RECOVERY_RATE = BALANCE_CONFIG.player.staminaRecoveryPerSec; // hồi thể lực mỗi giây khi đi hoặc đứng
 
 // Dầu đèn lồng (Lantern Oil)
-export const LANTERN_OIL_DRAIN_RATE = 0.8; // tiêu hao dầu mỗi giây khi bật
-export const LANTERN_RADIUS_NORMAL = 120; // bán kính ánh sáng
-export const LANTERN_RADIUS_DIM = 45; // bán kính khi tắt đèn (ánh sáng yếu ớt của bóng tối)
+export const LANTERN_OIL_DRAIN_RATE = BALANCE_CONFIG.survival.lanternOilDrainPerSec; // tiêu hao dầu mỗi giây khi bật
+export const LANTERN_RADIUS_NORMAL = BALANCE_CONFIG.survival.lanternRadiusNormal; // bán kính ánh sáng
+export const LANTERN_RADIUS_DIM = BALANCE_CONFIG.survival.lanternRadiusDim; // bán kính khi tắt đèn (ánh sáng yếu ớt của bóng tối)
 
 // Tọa độ tương đối của Đèn Lồng Hổ Phách trên cây gậy gỗ (gốc neo chân 32, 58 trong ô 64x64 - C4-13-04)
 export const LANTERN_OFFSET_DOWN = { x: -5, y: -16 };
@@ -25,8 +27,8 @@ export const LANTERN_OFFSET_LEFT = { x: -9, y: -16 };
 export const LANTERN_OFFSET_RIGHT = { x: 9, y: -16 };
 
 // Tâm lý bình tâm (Composure)
-export const COMPOSURE_DRAIN_IN_DARK = 1.2; // giảm bình tâm khi ở trong bóng tối không đèn
-export const COMPOSURE_RECOVERY_NEAR_LIGHT = 2.0;
+export const COMPOSURE_DRAIN_IN_DARK = BALANCE_CONFIG.survival.composureDrainDarkPerSec; // giảm bình tâm khi ở trong bóng tối không đèn
+export const COMPOSURE_RECOVERY_NEAR_LIGHT = BALANCE_CONFIG.survival.composureRecoveryLightPerSec;
 
 // Satyr / The Mossbound Wayfarer Sprite Sheet Specs
 export const SATYR_SHEET_KEY = 'satyr_sheet';
@@ -39,8 +41,9 @@ export const SATYR_ROWS = 4;
 // The Mossbound Wayfarer (Protagonist V1.2 & V1.5.2) Sprite Sheet & Portrait Keys
 // Apply verified artist-based atlases to the animation groups that have all four directions.
 export const WAYFARER_USE_PURE_ARTIST_SPRITES = true;
-export const BLACK_KNIGHT_ARMED_IDLE_KEY = 'black_knight_armed_idle';
-export const BLACK_KNIGHT_MOVEMENT_KEY = 'black_knight_movement';
+export const MELIODAS_LOCOMOTION_KEY = 'meliodas_locomotion';
+export const BLACK_KNIGHT_ARMED_IDLE_KEY = MELIODAS_LOCOMOTION_KEY;
+export const BLACK_KNIGHT_MOVEMENT_KEY = MELIODAS_LOCOMOTION_KEY;
 export const BLACK_KNIGHT_CORE_COMBAT_KEY = 'black_knight_core_combat';
 export const BLACK_KNIGHT_DEFENSE_KEY = 'black_knight_defense';
 export const BLACK_KNIGHT_EXTENDED_SKILLS_KEY = 'black_knight_extended_skills';
@@ -98,6 +101,7 @@ export const SATYR_BODY_OFFSET_Y = 56;
 export const SCENE_BOOT = 'BootScene';
 export const SCENE_PRELOAD = 'PreloadScene';
 export const SCENE_MAIN_MENU = 'MainMenuScene';
+export const SCENE_PROLOGUE = 'PrologueScene';
 export const SCENE_GAME = 'GameScene';
 export const SCENE_HUD = 'HUDScene';
 export const SCENE_ENDING = 'EndingScene';
@@ -195,6 +199,7 @@ export const SPRITE_ERRAND_BOY_WALK_SHEET = 'errand_boy_walk_sheet';
 // Khóa Texture NPC Hiệp Sĩ Canh Lửa (Campfire Knight — V14-P8-14A)
 export const SPRITE_CAMPFIRE_KNIGHT_PRAY = 'campfire_knight_pray_sheet';
 export const SPRITE_CAMPFIRE_KNIGHT_IDLE = 'campfire_knight_idle_sheet';
+export const SPRITE_VAELEN_ASSIST = 'vaelen_assist_sheet';
 export const PORTRAIT_CAMPFIRE_KNIGHT = 'portrait_campfire_knight';
 
 // Khóa Texture Quái Vật & Bóng Ma (Monster & Echo Sprite Keys - PASS T10)
@@ -206,11 +211,16 @@ export const SPRITE_SHADOW_CROW = 'shadow_crow_sheet';
 export const SPRITE_SHADOW_EYES = 'shadow_eyes_sheet';
 export const SPRITE_SHADOW_BIG_BOSS = 'shadow_big_boss_sheet';
 export const PORTRAIT_SHADOW_BIG_BOSS = 'portrait_shadow_big_boss';
+export const SPRITE_MORDRIC_GUARD = 'mordric_guard_sheet';
+export const SPRITE_LOREON_SENTRY = 'loreon_sentry_sheet';
+export const SPRITE_CRIMSON_KNIGHT = 'crimson_knight_sheet';
 export const SPRITE_FALLEN_KNIGHT = 'fallen_knight_sheet';
 export const PORTRAIT_FALLEN_KNIGHT = 'portrait_fallen_knight';
 export const SPRITE_DREAD_HORSEMAN = 'dread_horseman_sheet';
 export const PORTRAIT_DREAD_HORSEMAN = 'portrait_dread_horseman';
 export const SPRITE_HOODED_KNIGHT = 'hooded_knight_sheet';
+export const MORDRIC_NPC_ID = 'npc_mordric';
+export const MORDRIC_REST_FRAME = 71;
 export const PORTRAIT_HOODED_KNIGHT = 'portrait_hooded_knight';
 export const SPRITE_MIST_BAT = 'mist_bat_sheet';
 export const SPRITE_WANDERING_SHADE = 'wandering_shade_sheet';
@@ -313,6 +323,12 @@ export const SPRITE_BOSS_WETLANDS_ATTACK1 = 'boss_wetlands_attack1';
 export const SPRITE_BOSS_WETLANDS_ATTACK2 = 'boss_wetlands_attack2';
 export const SPRITE_BOSS_WETLANDS_HIT = 'boss_wetlands_hit';
 export const SPRITE_BOSS_WETLANDS_DEATH = 'boss_wetlands_death';
+
+// Khóa Chân Dung & Khung Thoại Điện Ảnh (HW-PHASER-DEV-03 CINEMATIC PILOT)
+export const PORTRAIT_PILOT_WAYFARER = 'pilot_wayfarer_bust';
+export const PORTRAIT_PILOT_EDDA = 'pilot_edda_bust';
+export const UI_PACK_PANEL_DIALOGUE = 'ui_pack_panel_dialogue';
+export const UI_GOTHIC_DIVIDER = 'ui_gothic_divider';
 
 
 

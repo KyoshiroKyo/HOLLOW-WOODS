@@ -69,7 +69,7 @@ console.log('\n4. Kiểm tra Thực thể MireWardenBoss.ts:');
 const bossPath = path.join(projectRoot, 'src/entities/MireWardenBoss.ts');
 const bossContent = fs.readFileSync(bossPath, 'utf8');
 assert(bossContent.includes('this.bossSprite = scene.add.sprite(0, 0, SPRITE_BOSS_WETLANDS_IDLE)'), 'MireWardenBoss khởi tạo bossSprite');
-assert(bossContent.includes('this.bossSprite.setOrigin(0.336, 0.988)'), 'MireWardenBoss căn chuẩn Origin (0.336, 0.988)');
+assert(bossContent.includes('this.bossSprite.setOrigin(0.5, 86 / 87)') && bossContent.includes('this.bossSprite.setFlipX(flip).setX(flip ? -frameOffset : frameOffset)'), 'MireWardenBoss mirrors around its visual foot anchor');
 assert(bossContent.includes('this.bossSprite.setScale(1.8)'), 'MireWardenBoss áp dụng scale 1.8');
 assert(bossContent.includes('body.setSize(84, 44)'), 'MireWardenBoss căn chỉnh hitbox chuẩn (84, 44)');
 assert(!bossContent.includes('this.bodyGfx ='), 'MireWardenBoss đã loại bỏ hoàn toàn procedural bodyGfx');

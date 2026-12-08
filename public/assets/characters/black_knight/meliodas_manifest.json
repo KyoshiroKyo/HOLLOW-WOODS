@@ -1,0 +1,135 @@
+{
+  "character": "Meliodas (Black Knight V2 — Fellor Steel Armor & Dark Crimson Plume)",
+  "standard": {
+    "frameWidth": 64,
+    "frameHeight": 64,
+    "origin": [
+      0.5,
+      1.0
+    ],
+    "footBaselineBottomPadPx": 1,
+    "torsoAnchorCenterX": 32,
+    "runtimeBaseScale": 1.5,
+    "pixelFilter": "NEAREST",
+    "exclusivePlayerEntity": "BlackKnightPlayer",
+    "animationNamespaces": {
+      "primary": "meliodas_*",
+      "compatibilityAliases": ["wayfarer_*", "satyr_*"],
+      "locomotionKeyCount": 72
+    },
+    "excludedCorruptedAssets": [
+      "black_knight_armed_idle.png#armed_idle_right (legacy hooded reaper cultist replaced by clean movement sheet armed_idle_right)",
+      "black_knight_conversion_motion.png#armed_run_sequence & unarmed_run_sequence (84x72 mixed-scale 2-pass artifacts replaced by crisp 64x64 locomotion sheet)"
+    ]
+  },
+  "atlases": {
+    "meliodas_locomotion": {
+      "image": "assets/characters/black_knight/meliodas_locomotion.png",
+      "data": "assets/characters/black_knight/meliodas_locomotion.json",
+      "dimensions": [
+        384,
+        1536
+      ],
+      "frameCount": 144,
+      "actions": {
+        "idle": {
+          "prefix": "armed_idle",
+          "framesPerDirection": 6,
+          "frameMs": 160,
+          "repeat": -1
+        },
+        "unarmed_idle": {
+          "prefix": "unarmed_idle",
+          "framesPerDirection": 6,
+          "frameMs": 160,
+          "repeat": -1
+        },
+        "walk": {
+          "prefix": "armed_walk",
+          "framesPerDirection": 6,
+          "frameMs": 150,
+          "repeat": -1
+        },
+        "unarmed_walk": {
+          "prefix": "unarmed_walk",
+          "framesPerDirection": 6,
+          "frameMs": 150,
+          "repeat": -1
+        },
+        "run": {
+          "prefix": "armed_run",
+          "framesPerDirection": 6,
+          "frameMs": 105,
+          "repeat": -1
+        },
+        "unarmed_run": {
+          "prefix": "unarmed_run",
+          "framesPerDirection": 6,
+          "frameMs": 105,
+          "repeat": -1
+        }
+      }
+    },
+    "black_knight_core_combat": {
+      "image": "assets/characters/black_knight/black_knight_core_combat.png",
+      "data": "assets/characters/black_knight/black_knight_core_combat.json",
+      "frameSize": [
+        64,
+        64
+      ],
+      "actions": [
+        "attack",
+        "heavy_attack",
+        "attack_combo"
+      ]
+    },
+    "black_knight_defense": {
+      "image": "assets/characters/black_knight/black_knight_defense.png",
+      "data": "assets/characters/black_knight/black_knight_defense.json",
+      "frameSize": [
+        64,
+        64
+      ],
+      "actions": [
+        "parry",
+        "parry_success",
+        "roll",
+        "unarmed_roll",
+        "weapon_on",
+        "weapon_off",
+        "hurt",
+        "unarmed_hurt",
+        "death"
+      ]
+    },
+    "black_knight_extended_skills": {
+      "image": "assets/characters/black_knight/black_knight_extended_skills.png",
+      "data": "assets/characters/black_knight/black_knight_extended_skills.json",
+      "frameSize": [
+        64,
+        64
+      ],
+      "actions": [
+        "armed_buff",
+        "unarmed_buff",
+        "weapon_art"
+      ]
+    },
+    "black_knight_conversion_actions": {
+      "image": "assets/characters/black_knight/black_knight_conversion_actions.png",
+      "data": "assets/characters/black_knight/black_knight_conversion_actions.json",
+      "frameSize": [
+        64,
+        64
+      ],
+      "actions": [
+        "armed_interact",
+        "unarmed_interact",
+        "armed_gather",
+        "unarmed_gather",
+        "armed_use_item",
+        "unarmed_use_item"
+      ]
+    }
+  }
+}

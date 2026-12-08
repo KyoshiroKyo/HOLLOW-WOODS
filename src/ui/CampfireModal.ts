@@ -21,6 +21,7 @@ export class CampfireModal {
 
   public onOpen?: () => void;
   public onClose?: () => void;
+  public onContemplate?: () => void;
 
   private levelText!: Phaser.GameObjects.Text;
   private fuelText!: Phaser.GameObjects.Text;
@@ -62,7 +63,7 @@ export class CampfireModal {
     const cx = 640;
     const cy = 360;
     const w = 620;
-    const h = 420;
+    const h = 468;
 
     // 1. Nền mờ
     const overlay = this.scene.add.graphics();
@@ -221,11 +222,50 @@ export class CampfireModal {
     });
     this.container.add(resinHit);
 
-    // 7. Thông báo trạng thái
+    // 7. Nút Ngồi Lặng Bên Ánh Lửa (M1 — Khoảnh Khắc Bình Yên)
+    const restBtnBg = this.scene.add.graphics();
+    const rx = cx - 240;
+    const ry = cy + 106;
+    const rw = 480;
+    const rh = 42;
+    const drawRestBtn = (hover: boolean) => {
+      restBtnBg.clear();
+      restBtnBg.fillStyle(hover ? 0x2c2920 : 0x1e1d17, 0.96);
+      restBtnBg.fillRoundedRect(rx, ry, rw, rh, 6);
+      restBtnBg.lineStyle(1, hover ? 0xe6d3a7 : 0x8f8062, hover ? 0.95 : 0.72);
+      restBtnBg.strokeRoundedRect(rx, ry, rw, rh, 6);
+    };
+    drawRestBtn(false);
+    this.container.add(restBtnBg);
+
+    const restBtnText = HDTextHelper.createText(
+      this.scene,
+      cx,
+      ry + rh / 2,
+      '🕊️ Ngồi Lặng Bên Ánh Lửa (Hồi phục tinh thần trong yên bình)',
+      {
+        fontSize: '13px',
+        color: '#e8dfc9',
+        fontStyle: 'bold',
+      }
+    ).setOrigin(0.5);
+    this.container.add(restBtnText);
+
+    const restHit = this.scene.add.zone(cx, ry + rh / 2, rw, rh).setInteractive({ useHandCursor: true });
+    restHit.on('pointerover', () => drawRestBtn(true));
+    restHit.on('pointerout', () => drawRestBtn(false));
+    restHit.on('pointerdown', () => {
+      const cb = this.onContemplate;
+      this.close();
+      cb?.();
+    });
+    this.container.add(restHit);
+
+    // 8. Thông báo trạng thái
     this.statusText = HDTextHelper.createText(
       this.scene,
       cx,
-      cy + 130,
+      cy + 168,
       'Duy trì ngọn lửa để sưởi ấm thân nhiệt và giữ an toàn cho làng.',
       {
         fontSize: '13px',
@@ -235,14 +275,17 @@ export class CampfireModal {
     ).setOrigin(0.5);
     this.container.add(this.statusText);
 
-    // 8. Nút đóng [X]
-    const closeBtn = this.scene.add.text(cx + w / 2 - 25, cy - h / 2 + 25, '✖', {
-      fontSize: '18px',
-      color: '#e2e8f0'
+    // 8. Nút đóng [ESC] ✖ rõ ràng (QA01-INT-001)
+    const closeBtn = HDTextHelper.createText(this.scene, cx + w / 2 - 44, cy - h / 2 + 25, '[ESC] ✖', {
+      fontSize: '13px',
+      fontStyle: 'bold',
+      color: '#f6ad55',
+      backgroundColor: '#2d221c',
+      padding: { x: 8, y: 4 }
     }).setOrigin(0.5).setInteractive({ useHandCursor: true });
     closeBtn.on('pointerdown', () => this.close());
-    closeBtn.on('pointerover', () => closeBtn.setColor('#e53e3e'));
-    closeBtn.on('pointerout', () => closeBtn.setColor('#e2e8f0'));
+    closeBtn.on('pointerover', () => closeBtn.setColor('#ff7675'));
+    closeBtn.on('pointerout', () => closeBtn.setColor('#f6ad55'));
     this.container.add(closeBtn);
   }
 

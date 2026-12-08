@@ -38,9 +38,8 @@
       "portrait": "portrait_garth",
       "opensEastGate": true,
       "lines": [
-        "Ta đã bảo mau đến gặp bà Edda tại Tháp Chuông ở quảng trường làng rồi cơ mà!",
-        "Bà lão là người duy nhất nắm giữ Ba Quy Tắc Bằng Máu để sống sót trong khu rừng này!",
-        "Ta sẽ mở Cổng Đông cho ngươi. Hãy ghé Tháp Chuông gặp bà Edda nếu ngươi muốn học Ba Quy Tắc Bằng Máu."
+        "Cổng Đông ta đã cho mở lối rồi, nhưng đừng vội bước vào sương mù tay không!",
+        "Hãy ghé Tháp Chuông ngay phía Đông Bắc quảng trường gặp bà Edda để khắc ghi Ba Quy Tắc Bằng Máu sống sót trong rừng!"
       ]
     },
     "garth_reminder_gate_locked": {
@@ -145,7 +144,7 @@
       "opensEastGate": true,
       "lines": [
         "Khuôn mặt này... ánh nhìn này... Đã bao nhiêu mùa trôi qua kể từ khi có một kẻ sống sót bước ra từ Màn Sương Rừng Sâu?",
-        "Chiếc áo choàng vương rêu xanh... Ngươi là Lữ Khách Rêu Phong vừa bước ra từ màn sương sao? Dáng vẻ ngươi giống như một dư âm còn sót lại giữa ranh giới sương mù.",
+        "Chiếc áo choàng vương rêu xanh... Ngươi là The Nameless Wayfarer vừa bước ra từ màn sương sao? Dáng vẻ ngươi giống như một dư âm còn sót lại giữa ranh giới sương mù.",
         "Ở làng Bellhollow này, nếu ngươi muốn sống sót qua đêm nay, hãy khắc cốt ghi tâm BA QUY TẮC BẰNG MÁU:",
         "QUY TẮC 1: Đừng bao giờ trả lời khi khu rừng cất tiếng gọi đúng họ tên mình. Đó không phải người quen, mà là Kẻ Lắng Nghe đang mượn giọng.",
         "QUY TẮC 2: Đừng đi theo chiếc đèn thứ hai xuất hiện trong sương mù. Chiếc đèn đó không có người cầm.",
@@ -213,7 +212,7 @@
       "speaker": "Edda – Người Giữ Chuông",
       "portrait": "portrait_edda",
       "lines": [
-        "(Bà lão Edda ngước nhìn đỉnh Tháp Chuông cổ kính, ánh mắt u hoài xa xăm)...",
+        "(Bà Edda ngước nhìn đỉnh Tháp Chuông cổ kính, ánh mắt u hoài xa xăm)...",
         "Đó là đêm kinh hoàng nhất trong lịch sử Bellhollow... Màn Sương The Veil đen đặc tràn qua hàng rào làng, và những nhánh Mạch Rễ khổng lồ bò ngoằn ngoèo trồi lên bóp nghẹt giếng nước trung tâm.",
         "Dân làng gào khóc trong tuyệt vọng. Trước bờ vực diệt vong, vị Giữ Chuông tiền nhiệm đã trèo lên đỉnh tháp, gióng liên tiếp 7 hồi chuông cực đại vượt quá ngưỡng chịu đựng của khối đồng cổ.",
         "Tiếng ngân vang rền trời đất tạo nên làn sóng xung kích xua tan sương mù và chấn động đẩy lùi Mạch Rễ... Nhưng cái giá phải trả quá đắt: Đại Hồng Chung nứt toác làm đôi, và Lưỡi Chuông Đồng rơi xuống bị dòng bùn đen cuốn sâu vào Đầm Lầy.",
@@ -273,7 +272,7 @@
         "Cầm lấy nắm Thuốc Đắp Thảo Mộc này. Nó sẽ giúp vết thương khép miệng và xoa dịu nỗi sợ hãi trong đầu ngươi.",
         "Khu rừng Hollow Woods chứa đầy thảo dược bạc và nhựa cây thông. Hãy thu thập chúng bên các bờ suối và thân cây cổ thụ.",
         "Dùng bàn chế tạo [Phím I]: Nhựa thông và Gỗ khô sẽ luyện ra Hương Trầm Tinh Thần. Hai nắm Thảo dược sẽ giã thành Thuốc Đắp. Còn Đá lửa ghép với Gỗ sẽ tạo thành Mồi Tiếng Động để ném đánh lạc hướng quái vật.",
-        "Ta đã phục hồi sinh lực cho ngươi. Hãy giữ vững ngọn lửa tinh thần luôn cháy sáng, hỡi Lữ Khách Rêu Phong!",
+        "Ta đã phục hồi sinh lực cho ngươi. Hãy giữ vững ngọn lửa tinh thần luôn cháy sáng, hỡi người lữ khách!",
         "Khi chữa xong cho ngươi, ta sẽ báo cho Garth mở Cổng Đông."
       ],
       "choices": [
@@ -496,7 +495,7 @@
       "lines": [
         "Chào anh Lữ Khách! Anh vừa từ trong sương mù bước ra thật sao?!",
         "Em là Finn, người chuyển tin tức và chạy việc quanh quảng trường làng Bellhollow.",
-        "Bà lão Edda dặn đừng đi lang thang ra Cổng Đông khi trời tối, sương mù ngoài đó nuốt chửng mọi thanh âm đấy!"
+        "Bà Edda dặn đừng đi lang thang ra Cổng Đông khi trời tối, sương mù ngoài đó nuốt chửng mọi thanh âm đấy!"
       ],
       "choices": [
         {
@@ -512,6 +511,28 @@
         {
           "text": "[Hỏi về kho báu bí mật] \"Em có biết nơi nào quanh làng cất giấu rương đồ hay lối đi bí mật không?\"",
           "nextDialogueKey": "finn_secret_caches"
+        },
+        {
+          "text": "[Hỏi về bức vẽ bụi than] \"Finn, tờ giấy vẽ nguệch ngoạc trong túi áo em là vẽ cảnh gì thế?\"",
+          "nextDialogueKey": "finn_village_sketch_story"
+        }
+      ]
+    },
+    "finn_village_sketch_story": {
+      "speaker": "Finn – Cậu Bé Đưa Tin",
+      "portrait": "portrait_finn",
+      "lines": [
+        "(Finn khẽ rút tờ giấy sờn mép ra, vuốt phẳng nếp gấp bằng đôi tay lem bụi than)...",
+        "Đây là quảng trường Bellhollow vào ngày hội chuông năm ngoái đấy anh ạ! Chú Bram đứng cạnh lò rèn đỏ rực, cô Neris treo đầy hoa cỏ trước hiên, còn bà Edda thì ngồi lau chuông đồng từ sáng sớm...",
+        "Em vẽ lại hết vì sợ nếu sương mù kéo dài thêm nữa, tụi nhỏ sau này sẽ quên mất tiếng cười dưới mái tháp chuông từng ấm áp thế nào."
+      ],
+      "onCompleteFlag": "finn_sketch_story_heard",
+      "choices": [
+        {
+          "text": "[Trân trọng] \"Giữ bức vẽ đó thật kỹ nhé, Finn. Tiếng chuông rồi sẽ ngân vang trở lại.\"",
+          "responseLine": "Dạ! Chừng nào còn có người giữ lời hứa trước tháp chuông, ngọn lửa giữa làng sẽ không bao giờ tắt đâu anh ạ!",
+          "trustDelta": 2,
+          "setFlag": "choice_finn_sketch_treasured"
         }
       ]
     },
@@ -733,7 +754,7 @@
         "Phôi Sắt Cổ Ngữ này... và cả nét chữ trên mảnh nhật ký cháy sém này nữa! Đúng là nét bút của trung úy kỵ sĩ rồi!",
         "(Hiệp sĩ nghẹn ngào đọc trang nhật ký)... 'Bóng tối The Veil quá mạnh... Sir Mordric đã bị tà khí nuốt chửng lý trí, trở thành bóng ma trùm mũ canh giữ phế tích rừng sâu... Ai tìm thấy di ngôn này, xin hãy giải thoát cho người bạn cũ của ta...'",
         "Trời ơi... Ta từng có một người bạn, chúng ta đã cùng gìn giữ một lời thề — vậy mà nay Mordric lại bị màn sương đen sai khiến dưới lớp mũ trùm kia sao!",
-        "Hỡi lữ khách! Xin ngươi hãy giúp ta hoàn thành tâm nguyện đau đớn này: Tiến sâu vào cấm địa Rừng Sâu, ngăn chặn Kỵ Sĩ Trùm Mũ đang giam giữ Sir Mordric trong bóng tối, và mang 'Huy Hiệu Hiệp Sĩ Tha Hóa' về đây để ta thanh tẩy bên ngọn lửa!"
+        "Ở Rừng Sâu, hãy theo đường đất đi về phía đông rồi rẽ lên lối đá trước ngả vào đầm lầy. Mordric vẫn canh phế tích nơi chúng ta từng thề bảo vệ Bellhollow. Nếu tìm được hắn, mang huy hiệu về đây. Ta sẽ chờ bên lửa."
       ],
       "onCompleteFlag": "campfire_knight_q3_accepted",
       "nextQuestId": "SQ08_PURIFY_FALLEN",
@@ -745,7 +766,7 @@
       "portrait": "portrait_campfire_knight",
       "lines": [
         "Kỵ Sĩ Trùm Mũ — người bạn cũ Sir Mordric của ta — đang mang sức mạnh hắc ám khủng khiếp. Khi hắn tụ năng lượng tà khí màu xanh thẫm, hãy nhanh tay bật Vòng Sáng Hộ Tâm [F] hoặc tấn công [Chuột trái / Space] để ngắt chiêu khiến hắn bị choáng váng!",
-        "Hãy cẩn trọng từng nhịp thở, và mang Huy Hiệu Hiệp Sĩ Tha Hóa trở về an toàn nhé!"
+        "Theo đường đất về phía đông Rừng Sâu, rồi rẽ lên lối đá dẫn qua trạm gác. Khi gặp Mordric, nhắc hắn đến Bellhollow. Mang huy hiệu về đây khi mọi chuyện kết thúc."
       ],
       "choices": [
         {
@@ -787,12 +808,37 @@
       "rewardCount": 1,
       "healPlayer": true
     },
+    "mordric_oath_inscription": {
+      "speaker": "Bia Lời Thề",
+      "portrait": "",
+      "lines": [
+        "Rễ giữ đất. Lửa dẫn người lạc. Chuông gọi người trở về. Hãy đánh thức ba ấn theo lời thề này.",
+        "Vaelen, nếu ván cờ còn dang dở, hãy để nguyên quân cuối. Khi tiếng chuông gọi, ta sẽ tìm đường về. — M.",
+        "Dòng khắc bên dưới cảnh báo rằng phiến đá có khe nứt sẽ sáng lên trước khi phóng gai."
+      ]
+    },
+    "mordric_watch_warning": {
+      "speaker": "Hiệp sĩ Trắng",
+      "portrait": "portrait_mordric_white",
+      "lines": [
+        "Dừng lại. Ngài Mordric đã lệnh giữ lối vào phế tích. Không ai được vượt qua cột mốc.",
+        "Khoan. Vết chém trên bao kiếm kia… Ta từng thấy ngài Mordric khắc nó trên bàn cờ của hai người. Gọi người ở lối đá!"
+      ]
+    },
+    "mordric_pass_warning": {
+      "speaker": "Hiệp sĩ Đỏ",
+      "portrait": "portrait_mordric_red",
+      "lines": [
+        "Trạm gác đã thất thủ. Kỵ binh, giữ lối đá! Đừng để người mang dấu Hắc Lang tới gần ngài Mordric."
+      ]
+    },
     "hooded_knight_encounter_intro": {
       "speaker": "Kỵ Sĩ Trùm Mũ",
       "portrait": "portrait_hooded_knight",
+      "onCompleteFlag": "mordric_intro_seen",
       "lines": [
         "(Thanh đại kiếm phủ tà khí cắm phập xuống nền đất rêu, đôi mắt đỏ rực dưới lớp mũ trùm khẽ rung lên khi nhìn vào bạn)...",
-        "Kẻ nào dám bước vào cấm địa tử linh... Khoan đã... Bộ giáp ấy… thật quen thuộc. Vết chém chéo trên bao kiếm gỗ…",
+        "Lính của ta báo có người mang dấu Hắc Lang đi qua trạm gác… Khoan đã. Bộ giáp ấy… vết chém chéo trên bao kiếm gỗ… Ta đã nhìn nó suốt những năm còn tập kiếm cùng Vaelen.",
         "Nhưng ngươi thực sự là ai?... KHÔNG! Màn sương đen... nó đang siết chặt tim ta!... Lưỡi kiếm này không nghe theo ta nữa!",
         "Mau lùi lại! Đừng để thanh kiếm này phải nhuốm máu thêm một lần nữa!"
       ],
@@ -811,27 +857,60 @@
         }
       ]
     },
+    "hooded_knight_vaelen_assist": {
+      "speaker": "Sir Vaelen — Kỵ Sĩ Trầm Mặc",
+      "portrait": "portrait_campfire_knight",
+      "lines": [
+        "Mordric! Là Vaelen đây. Cậu còn nhớ ván cờ mình bỏ dở trước khi lên đường chứ?",
+        "Lữ khách, ta sẽ giữ chân hộ vệ. Hãy đến chỗ Mordric."
+      ]
+    },
     "hooded_knight_encounter_defeat": {
       "speaker": "Sir Mordric — Kỵ Sĩ Bóng Tối",
       "portrait": "portrait_hooded_knight",
       "lines": [
-        "(Lưỡi kiếm nặng nề buông xuống, luồng tà khí quanh chiếc mũ trùm khẽ giãn ra trong khoảnh khắc ngắn ngủi)...",
-        "Cảm ơn người... Dấu ấn Hắc Lang trên giáp và thế kiếm ấy... quả thực không thể nhầm lẫn...",
-        "Năm xưa, khi ngài bước vào màn sương rồi biệt tích... ta vẫn tự hỏi lời thề năm ấy rốt cuộc còn giữ được bao nhiêu nghĩa giữa cảnh hoang tàn này...",
-        "Ta — Sir Mordric — đã kẹt giữa oán trách và lời thề rạn vỡ suốt bao mùa sương... Sức lực này đã cạn, nhưng màn sương vẫn chưa tan...",
-        "Huy Hiệu Kỵ Sĩ Tha Hóa... xin trao lại... Hãy mang nó về bên ngọn lửa của Sir Vaelen... và giữ lấy lời thề cho Bellhollow..."
+        "Vaelen... cậu còn nhớ thật à? Đến tên mình có lúc ta cũng quên. Vậy mà tiếng cậu gõ quân cờ xuống bàn, ta vẫn nhớ.",
+        "Khi nghe chuông ngân trong sương, ta cứ tưởng Bellhollow còn chờ mình về. Mỗi lần quay lưng, ta lại thấy như mình bỏ họ thêm một lần nữa.",
+        "Dấu ấn Hắc Lang trên giáp ngài... Ta từng nghĩ lời thề của chúng ta đã mất cùng những người không trở về.",
+        "Xin mang huy hiệu này về bên lửa. Nếu có ai hỏi, hãy nói rằng Mordric vẫn nhớ đường về nhà."
       ],
       "choices": [
         {
-          "text": "[Khắc ghi] \"Hãy giữ lại chút bình tĩnh trong sương, Sir Mordric. Ta sẽ mang lời thề với Bellhollow đi đến cùng.\"",
-          "responseLine": "Vậy thì hãy bước tiếp đi... Kẻ mang dấu ấn Hắc Lang... Đừng để ánh lửa tàn...",
+          "text": "[Giữ lời] Ta sẽ mang huy hiệu về bên ngọn lửa của Vaelen.",
+          "responseLine": "Cảm ơn ngài... Vaelen, nếu cậu còn ở đó, ngồi với ta một lát được không?",
+          "nextDialogueKey": "hooded_knight_vaelen_farewell",
           "trustDelta": 3,
           "setFlag": "choice_hooded_knight_farewell"
         }
       ],
-      "onCompleteFlag": "boss_hooded_knight_defeated",
       "rewardItem": "quest_corrupted_crest",
       "rewardCount": 1
+    },
+    "hooded_knight_vaelen_farewell": {
+      "speaker": "Sir Vaelen — Kỵ Sĩ Trầm Mặc",
+      "portrait": "portrait_campfire_knight",
+      "lines": [
+        "Ta đây, Mordric. Ta giận cậu lâu đến mức quên mất mình nhớ cậu thế nào.",
+        "Ván cờ vẫn còn nguyên. Ta chưa nỡ cất quân nào.",
+        "Cậu nghỉ đi. Đêm nay đến lượt ta gác."
+      ],
+      "onCompleteFlag": "boss_hooded_knight_defeated"
+    },
+    "mordric_memory_intro": {
+      "speaker": "Sir Mordric — Hiệp sĩ của Bellhollow",
+      "portrait": "portrait_hooded_knight",
+      "lines": [
+        "Lúc ngài hạ kiếm, ta chợt nhận ra thế đứng ấy. Ta đã từng thấy nó trước khi sương phủ lên Bellhollow.",
+        "Nếu ngài muốn biết mình từng là ai, ta sẽ kể những gì ta còn nhớ. Cho ta một lát để nhớ xem câu chuyện bắt đầu từ đâu."
+      ],
+      "onCompleteFlag": "mordric_memory_intro_heard"
+    },
+    "mordric_memory_wait": {
+      "speaker": "Sir Mordric — Hiệp sĩ của Bellhollow",
+      "portrait": "portrait_hooded_knight",
+      "lines": [
+        "Ta sẽ ở đây. Khi nhớ ra được đầu đuôi, ta sẽ kể cho ngài nghe."
+      ]
     },
     "campfire_knight_idle_talk": {
       "speaker": "Sir Vaelen — Kỵ Sĩ Trầm Mặc",
@@ -886,16 +965,16 @@
       "speaker": "Garth – Người Gác Cổng",
       "portrait": "portrait_garth",
       "lines": [
-        "Trời đất ơi... Lữ Khách Rêu Phong mà tôi từng nghi ngờ khi ngài bước ra từ màn sương... lại chính là Lord Meliodas Blackwood — The Wolf Lord trong truyền thuyết sao?!",
+        "Trời đất ơi... The Nameless Wayfarer mà tôi từng nghi ngờ khi ngài bước ra từ màn sương... lại chính là Lord Meliodas Blackwood — The Wolf Lord trong truyền thuyết sao?!",
         "Xin tha thứ cho sự lỗ mãng trước đây của tôi! Cổng làng Bellhollow từ nay sẽ luôn mở rộng cung nghênh bước chân ngài. Ngài chính là niềm hy vọng lớn nhất để xua tan màn sương The Veil này!"
       ]
     },
     "edda_black_knight_reverence": {
-      "speaker": "Bà Edda – Người Giữ Chuông",
+      "speaker": "Edda – Người Giữ Chuông",
       "portrait": "portrait_edda",
       "lines": [
         "Ta đã cảm nhận được điều quen thuộc ấy ngay từ khi ngài bước qua làn sương với Vòng Sáng Hộ Tâm... Khí phách kiên định không hề khuất phục trước bóng tối.",
-        "Hỡi Lord Meliodas Blackwood, màn sương lạnh bao mùa qua đang dần tan biến dưới từng nhát kiếm và lời thề của ngài. Nguyện ánh sáng Đại Hồng Chung luôn soi lối cho ngài!"
+        "Hỡi Lord Meliodas Blackwood — The Wolf Lord, màn sương lạnh bao mùa qua đang dần tan biến dưới từng nhát kiếm và lời thề của ngài. Nguyện ánh sáng Đại Hồng Chung luôn soi lối cho ngài!"
       ]
     },
     "neris_black_knight_reverence": {
@@ -918,7 +997,7 @@
       "speaker": "Finn – Cậu Bé Tinh Nghịch",
       "portrait": "portrait_finn",
       "lines": [
-        "Oa! Anh Wayfarer... không phải, ngài chính là Ngài Meliodas Blackwood — Lang Chủ trong những câu chuyện mà chú Garth hay kể sao?! Tuyệt vời quá đi mất!",
+        "Oa! Anh Wayfarer... không phải, ngài chính là Lord Meliodas Blackwood — The Wolf Lord trong những câu chuyện mà chú Garth hay kể sao?! Tuyệt vời quá đi mất!",
         "Sau này lớn lên, em nhất định cũng sẽ rèn luyện thật giỏi để cùng bảo vệ tháp chuông làng Bellhollow!"
       ]
     },
@@ -931,18 +1010,29 @@
       ]
     },
     "edda_guide_to_mire": {
-      "speaker": "Bà Edda – Người Giữ Chuông",
+      "speaker": "Edda – Người Giữ Chuông",
       "portrait": "portrait_edda",
       "lines": [
         "Lữ khách hãy hướng về phía Đông, tiến vào Đầm Lầy Tĩnh Lặng (E).",
         "Tiếng vọng của quả chuông cổ đang hướng về phía đầm lầy u tối. Hãy tìm kiếm dấu vết của Lưỡi Chuông Đồng bị cướp đoạt!"
+      ],
+      "choices": [
+        {
+          "text": "[Lên đường] \"Ta sẽ tiến về phía Đông hướng tới Đầm Lầy Tĩnh Lặng.\"",
+          "responseLine": "Hãy giữ vững Vòng Sáng Hộ Tâm [F] trong màn sương!",
+          "trustDelta": 1
+        },
+        {
+          "text": "[Hỏi về Cổ Ngữ Runes] \"Ý nghĩa của 3 Cột Đá Cổ Ngữ phong ấn ngoài Đầm Lầy là gì?\"",
+          "nextDialogueKey": "edda_rune_guide"
+        }
       ]
     },
     "vaelen_examine_crest_and_seek_mold": {
       "speaker": "Sir Vaelen — Kỵ Sĩ Trầm Mặc",
       "portrait": "portrait_campfire_knight",
       "lines": [
-        "(Sir Vaelen đón lấy chiếc Huy Hiệu Kỵ Sĩ Sa Ngã, tay run rẩy chạm vào vết nứt đen)... Huy hiệu này... ngươi tìm thấy nó ở bờ Đầm Lầy Tĩnh Lặng (E) ư?!",
+        "(Sir Vaelen đón lấy chiếc Huy Hiệu Kỵ Sĩ Sa Ngã, tay run rẩy chạm vào vết nứt đen)... Huy hiệu này… dấu Hắc Lang đã nứt vì màn sương. Hãy kể cho ta nghe ngươi đã tìm thấy nó ở đâu.",
         "Đây chính là ấn chương của Đoàn Kỵ Sĩ Hắc Lang năm xưa... Nhìn dấu ấn này bên ngọn lửa, trong ta chợt dâng lên cảm giác quen thuộc khó tả. Nhưng trước hết, Phong Ấn Rễ Cổ ở đầm lầy chính là kết giới ngăn tà khí tràn vào Miếu Chuông.",
         "Để phá vỡ phong ấn ấy và hạ thân cây làm cầu thông sang Miếu Chuông (C), ngươi cần 'Chìa Khóa Thanh Tẩy'. Nhưng chiếc chìa khóa gốc đã thất lạc khi xưởng rèn sụp đổ.",
         "Hãy tiến về hướng Nam vào Xưởng Chuông Bỏ Hoang & Hầm Rễ Cổ (D). Ở đó có cất giữ 'Khuôn Đúc Đồng Cổ'. Sau khi tìm thấy khuôn đúc, hãy tiến lên Rừng Sâu tìm Mảnh Cổ Ngữ rồi mang về đây, ta sẽ luyện thành Chìa Khóa Thanh Tẩy cho ngươi!"
@@ -990,6 +1080,32 @@
       "rewardItem": "quest_purification_key",
       "rewardCount": 1,
       "onCompleteFlag": "purification_key_received"
+    },
+    "hw_narrative_002_comrade_ember": {
+      "speaker": "Sir Vaelen — Kỵ Sĩ Trầm Mặc",
+      "portrait": "portrait_campfire_knight",
+      "lines": [
+        "Lại đây hơ tay một lát đi, người anh em. Ngọn lửa này không hỏi tên thật của kẻ tìm đến nó.",
+        "Ngoài kia lớp sương mù càng lúc càng đặc. Nhiều người tưởng hiệp sĩ không biết mỏi mệt...",
+        "Nhưng ta thấy cách cậu siết cán giáo mỗi khi tiếng chuông gãy vọng về từ phía Đầm Lầy."
+      ],
+      "onCompleteFlag": "narrative_seen:hw_narrative_002",
+      "choices": [
+        {
+          "choiceId": "narrative_002_doubt",
+          "text": "\"Tôi chỉ sợ một ngày sương mù sẽ xóa sạch cả lý do tôi cầm kiếm.\"",
+          "setFlag": "narrative_002_confession_doubt",
+          "trustDelta": 3,
+          "responseLine": "Vậy hãy nhớ lấy ngọn lửa này. Chừng nào cậu còn quay về Bellhollow để bảo vệ ai đó, màn sương không bao giờ thắng nổi cậu."
+        },
+        {
+          "choiceId": "narrative_002_steady",
+          "text": "\"Dù ký ức có vỡ vụn, tay tôi vẫn nhớ cách đứng trước ngọn lửa này.\"",
+          "setFlag": "narrative_002_vow_steady",
+          "trustDelta": 3,
+          "responseLine": "Khá lắm. Tiếng kim loại va vào nhau không làm nên một kỵ sĩ — chính lời thề giữ gìn ánh sáng mới làm nên điều đó."
+        }
+      ]
     }
   }
 }

@@ -1,0 +1,111 @@
+[
+  {
+    "id": "bellhollow",
+    "images": [
+      "bellhollow-ground.png",
+      "../../environment/remastered/resurrected_dirt_path.png",
+      "../../buildings/village_well_detailed.png"
+    ]
+  },
+  {
+    "id": "fog_crossing",
+    "images": [
+      "fog_crossing-ground.png",
+      "../../environment/remastered/resurrected_dirt_path.png",
+      "../../environment/foliage/decal_fern_cluster.png",
+      "../../environment/foliage/decal_wild_grass.png",
+      "../../environment/foliage/decal_pebbles_stones.png"
+    ]
+  },
+  {
+    "id": "outer_woods",
+    "images": [
+      "outer_woods-ground.png",
+      "../../environment/remastered/resurrected_dirt_path.png",
+      "../../environment/foliage/decal_pebbles_stones.png",
+      "../../environment/foliage/decal_wild_grass.png",
+      "../../environment/foliage/decal_fern_cluster.png"
+    ]
+  },
+  {
+    "id": "crooked_path",
+    "images": [
+      "crooked_path-ground.png",
+      "../../environment/remastered/resurrected_dirt_path.png",
+      "../../environment/foliage/decal_pebbles_stones.png",
+      "../../environment/foliage/decal_fern_cluster.png",
+      "../../environment/foliage/decal_wild_grass.png"
+    ]
+  },
+  {
+    "id": "sanctuary_farm",
+    "images": [
+      "sanctuary_farm-ground.png",
+      "../../environment/remastered/resurrected_dirt_path.png"
+    ]
+  },
+  {
+    "id": "deep_forest",
+    "images": [
+      "deep_forest-ground.png",
+      "../../environment/v14/tiles/tile_stone_floor_v14.png",
+      "../../environment/v14/props/prop_ancient_monolith_v14.png",
+      "../../environment/foliage/decal_fern_cluster.png",
+      "../../environment/foliage/decal_pebbles_stones.png",
+      "../../environment/foliage/decal_wild_grass.png",
+      "../../environment/foliage/decal_glowing_mushrooms.png",
+      "../../environment/foliage/decal_autumn_leaves.png",
+      "../../environment/trees/tree_mist_pine.png",
+      "../../environment/v14/props/rock_mossy_forest_01_v14.png"
+    ]
+  },
+  {
+    "id": "sub_whispering_clearing",
+    "images": [
+      "sub_whispering_clearing-ground.png"
+    ]
+  },
+  {
+    "id": "silent_mire",
+    "images": [
+      "silent_mire-ground.png",
+      "../../environment/remastered/resurrected_dirt_path.png",
+      "../../environment/v14/tiles/tile_stone_floor_v14.png",
+      "../../environment/foliage/decal_fern_cluster.png",
+      "../../environment/foliage/decal_wild_grass.png",
+      "../../environment/foliage/decal_swamp_puddle.png",
+      "../../environment/foliage/decal_glowing_mushrooms.png",
+      "../../environment/foliage/decal_pebbles_stones.png"
+    ]
+  },
+  {
+    "id": "ancient_rune_puzzle",
+    "images": [
+      "ancient_rune_puzzle-ground.png"
+    ]
+  },
+  {
+    "id": "broken_bell_shrine",
+    "images": [
+      "broken_bell_shrine-ground.png",
+      "../../environment/remastered/resurrected_dirt_path.png",
+      "../../environment/v14/tiles/tile_stone_floor_v14.png",
+      "../../environment/foliage/decal_pebbles_stones.png",
+      "../../environment/foliage/decal_wild_grass.png",
+      "../../environment/v14/props/prop_ancient_monolith_v14.png",
+      "../../environment/foliage/decal_fern_cluster.png"
+    ]
+  },
+  {
+    "id": "sub_bell_workshop",
+    "images": [
+      "sub_bell_workshop-ground.png"
+    ]
+  },
+  {
+    "id": "sub_root_cellar",
+    "images": [
+      "sub_root_cellar-ground.png"
+    ]
+  }
+]

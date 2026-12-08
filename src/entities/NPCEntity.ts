@@ -1,5 +1,6 @@
 import * as Phaser from 'phaser';
 import { HDTextHelper } from '../utils/HDTextHelper';
+import { MORDRIC_NPC_ID, MORDRIC_REST_FRAME, SPRITE_HOODED_KNIGHT } from '../config/Constants';
 
 import type { NPCSpec } from '../types';
 
@@ -16,6 +17,7 @@ export class NPCEntity extends Phaser.GameObjects.Container {
   private isPlayerNearby: boolean = false;
   private isShowingNamePlate: boolean = false;
   private isNamePlateSuppressed: boolean = false;
+  private isCinematicSuppressed: boolean = false;
   private titleText?: Phaser.GameObjects.Text;
   private currentDirection: NPCDirection = 'down';
   private baseId: string = 'garth';
@@ -32,6 +34,14 @@ export class NPCEntity extends Phaser.GameObjects.Container {
   private indicatorTween?: Phaser.Tweens.Tween;
   private headOffsetY: number = 52;
   private namePlateWidth = 100;
+  private baseRoleTitle: string = '';
+  private currentBondSuffix: string = '';
+  private whisperContainer?: Phaser.GameObjects.Container;
+  private whisperBg?: Phaser.GameObjects.Graphics;
+  private whisperText?: Phaser.GameObjects.Text;
+  private whisperTween?: Phaser.Tweens.Tween;
+  private whisperHideTimer?: Phaser.Time.TimerEvent;
+  private lastAmbientWhisperAt: number = 0;
 
   constructor(scene: Phaser.Scene, spec: NPCSpec) {
     super(scene, spec.x, spec.y);
@@ -61,7 +71,9 @@ export class NPCEntity extends Phaser.GameObjects.Container {
       this.baseId = 'bram';
     } else if (lowerId.includes('finn') || lowerName.includes('finn') || lowerId.includes('errand')) {
       this.baseId = 'finn';
-    } else if (lowerId.includes('knight') || lowerId.includes('vaelen') || lowerName.includes('vaelen') || lowerName.includes('knight') || lowerName.includes('kỵ sĩ')) {
+    } else if (lowerId === MORDRIC_NPC_ID) {
+      this.baseId = 'mordric';
+    } else if (lowerId === 'npc_campfire_knight' || lowerId === 'npc_campfire_knight_legacy') {
       this.baseId = 'campfire_knight';
     } else if (lowerId.includes('garth') || lowerName.includes('garth')) {
       this.baseId = 'garth';
@@ -73,6 +85,8 @@ export class NPCEntity extends Phaser.GameObjects.Container {
       this.headOffsetY = 42;
     } else if (this.baseId === 'bram') {
       this.headOffsetY = 56;
+    } else if (this.baseId === 'mordric') {
+      this.headOffsetY = 82;
     } else if (this.baseId === 'campfire_knight') {
       this.headOffsetY = 46;
     } else if (this.baseId === 'edda' || this.baseId === 'neris') {
@@ -85,7 +99,9 @@ export class NPCEntity extends Phaser.GameObjects.Container {
     const shadow = scene.add.graphics();
     shadow.fillStyle(0x000000, 0.28);
     let shadowW = 18, shadowH = 5.5;
-    if (this.baseId === 'bram') {
+    if (this.baseId === 'mordric') {
+      shadowW = 52; shadowH = 14;
+    } else if (this.baseId === 'bram') {
       shadowW = 24; shadowH = 7.5;
     } else if (this.baseId === 'garth' || this.baseId === 'campfire_knight') {
       shadowW = 22; shadowH = 7.0;
@@ -109,6 +125,8 @@ export class NPCEntity extends Phaser.GameObjects.Container {
       initialSheet = scene.textures.exists('blacksmith_sheet') ? 'blacksmith_sheet' : 'potter_walk_sheet';
     } else if (this.baseId === 'finn') {
       initialSheet = 'errand_boy_walk_sheet';
+    } else if (this.baseId === 'mordric') {
+      initialSheet = SPRITE_HOODED_KNIGHT;
     } else if (this.baseId === 'campfire_knight') {
       // V15-31: Bắt buộc dùng texture riêng biệt từ gói 2D_SL_Knight_v1.0_3, tuyệt đối không fallback về Garth
       if (scene.textures.exists('campfire_knight_pray_sheet')) {
@@ -124,7 +142,7 @@ export class NPCEntity extends Phaser.GameObjects.Container {
       initialSheet = scene.textures.exists('garth_walk_sheet') ? 'garth_walk_sheet' : 'garth_walk';
     }
 
-    this.npcSprite = scene.add.sprite(0, 0, initialSheet);
+    this.npcSprite = scene.add.sprite(0, 0, initialSheet, this.baseId === 'mordric' ? MORDRIC_REST_FRAME : undefined);
     this.npcSprite.setOrigin(0.5, 1.0);
     // BUG-042: Cân chỉnh Visual Scale dựa trên Black Knight reference (scale 1.0):
     // Finn cậu bé thấp hơn (0.85), Bram thợ rèn lực lưỡng to khỏe (1.08), Garth / Vaelen (1.0), Edda / Neris (0.95)
@@ -406,6 +424,7 @@ export class NPCEntity extends Phaser.GameObjects.Container {
     }).setOrigin(0.5, 0.5);
 
     // Dòng 2: Chức danh / Vai trò (ngà ấm áp). Không hardcode [E] để tránh cạnh tranh 2 nhãn tương tác (BUG-043)
+    this.baseRoleTitle = spec.title;
     const titleText = HDTextHelper.createText(scene, 0, 8, spec.title, {
       fontSize: '9px',
       color: '#d8ccb8',
@@ -490,8 +509,8 @@ export class NPCEntity extends Phaser.GameObjects.Container {
     this.questIndicatorText.setText(char);
     this.questIndicatorText.setColor(colorHex);
 
-    // Chỉ hiển thị biểu tượng nếu nhãn tên chưa mở và không bị tạm ẩn do khung nhắc [E]
-    if (!this.isShowingNamePlate && !this.isNamePlateSuppressed) {
+    // Chỉ hiển thị biểu tượng nếu nhãn tên chưa mở và không bị tạm ẩn do khung nhắc [E] hoặc cảnh điện ảnh
+    if (!this.isShowingNamePlate && !this.isNamePlateSuppressed && !this.isCinematicSuppressed) {
       this.questIndicator.setVisible(true);
     }
   }
@@ -502,6 +521,10 @@ export class NPCEntity extends Phaser.GameObjects.Container {
   public playDirectionalAnim(state: 'idle' | 'walk', dir: NPCDirection): void {
     this.currentDirection = dir;
 
+    if (this.baseId === 'mordric') {
+      if (dir === 'left' || dir === 'right') this.npcSprite.setFlipX(dir === 'left');
+      return;
+    }
     if (this.baseId === 'campfire_knight') {
       const animKey = this.scene.anims.exists('anim_campfire_knight_pray')
         ? 'anim_campfire_knight_pray'
@@ -625,7 +648,7 @@ export class NPCEntity extends Phaser.GameObjects.Container {
           ease: 'Quad.easeIn',
           onComplete: () => {
             this.namePlate.setVisible(false);
-            if (this.questStatus !== 'none' && !this.isShowingNamePlate && !this.isNamePlateSuppressed) {
+            if (this.questStatus !== 'none' && !this.isShowingNamePlate && !this.isNamePlateSuppressed && !this.isCinematicSuppressed) {
               this.questIndicator.setVisible(true);
             }
           }
@@ -698,6 +721,10 @@ export class NPCEntity extends Phaser.GameObjects.Container {
         this.questIndicator.y = this.y - this.headOffsetY - 12;
       }
     }
+    if (this.whisperContainer && this.whisperContainer.visible) {
+      const yClear = this.questIndicator?.visible ? 36 : 16;
+      this.whisperContainer.setPosition(this.x, this.y - this.headOffsetY - yClear);
+    }
 
     // Nếu người chơi đang đứng trong tầm trò chuyện, dừng di chuyển
     if (this.isPlayerNearby) {
@@ -741,10 +768,25 @@ export class NPCEntity extends Phaser.GameObjects.Container {
     }
   }
 
+  public setCinematicSuppressed(suppressed: boolean): void {
+    this.isCinematicSuppressed = suppressed;
+    if (suppressed) {
+      this.isShowingNamePlate = false;
+      if (this.namePlate) {
+        this.namePlate.setAlpha(0);
+        this.namePlate.setVisible(false);
+      }
+      if (this.questIndicator) this.questIndicator.setVisible(false);
+      this.hideAmbientWhisper();
+    } else if (this.questIndicator) {
+      this.questIndicator.setVisible(this.visible && !this.isShowingNamePlate && !this.isNamePlateSuppressed && this.questStatus !== 'none');
+    }
+  }
+
   public override setVisible(value: boolean): this {
     super.setVisible(value);
-    if (this.namePlate) this.namePlate.setVisible(value && this.isShowingNamePlate);
-    if (this.questIndicator) this.questIndicator.setVisible(value && !this.isShowingNamePlate && this.questStatus !== 'none');
+    if (this.namePlate) this.namePlate.setVisible(value && this.isShowingNamePlate && !this.isCinematicSuppressed);
+    if (this.questIndicator) this.questIndicator.setVisible(value && !this.isShowingNamePlate && !this.isCinematicSuppressed && this.questStatus !== 'none');
     return this;
   }
 
@@ -765,7 +807,95 @@ export class NPCEntity extends Phaser.GameObjects.Container {
     if (this.questIndicator) {
       this.questIndicator.destroy();
     }
+    this.hideAmbientWhisper(true);
+    if (this.whisperContainer) {
+      this.whisperContainer.destroy();
+      this.whisperContainer = undefined;
+    }
     super.destroy(fromScene);
+  }
+
+  public updateBondLabel(bondLabel: string): void {
+    const nextSuffix = bondLabel ? ` · ${bondLabel}` : '';
+    if (this.currentBondSuffix === nextSuffix || !this.titleText) return;
+    this.currentBondSuffix = nextSuffix;
+    this.titleText.setText(`${this.baseRoleTitle}${nextSuffix}`);
+  }
+
+  public canShowAmbientWhisper(nowMs: number, cooldownMs: number = 32000): boolean {
+    if (this.isCinematicSuppressed || this.isShowingNamePlate) return false;
+    return nowMs - this.lastAmbientWhisperAt >= cooldownMs;
+  }
+
+  public showAmbientWhisper(text: string, durationMs: number = 3400): void {
+    if (this.isCinematicSuppressed || !this.scene || !this.active) return;
+    this.lastAmbientWhisperAt = Date.now();
+    this.hideAmbientWhisper();
+
+    const yClearance = this.questIndicator?.visible ? 36 : 16;
+    if (!this.whisperContainer) {
+      this.whisperContainer = this.scene.add.container(this.x, this.y - this.headOffsetY - yClearance);
+      this.whisperContainer.setDepth(5010);
+      this.whisperBg = this.scene.add.graphics();
+      this.whisperText = HDTextHelper.createText(this.scene, 0, 0, '', {
+        fontFamily: "'Palatino Linotype', 'Book Antiqua', Georgia, 'Hollow Woods UI', serif",
+        fontSize: '11px',
+        fontStyle: 'italic',
+        color: '#ece4cf',
+        stroke: '#050605',
+        strokeThickness: 2,
+      }).setOrigin(0.5, 0.5);
+      this.whisperContainer.add([this.whisperBg, this.whisperText]);
+    }
+
+    if (!this.whisperText || !this.whisperBg || !this.whisperContainer) return;
+    this.whisperText.setText(text);
+    const padW = Math.max(96, Math.ceil(this.whisperText.width) + 20);
+    const padH = 22;
+    this.whisperBg.clear();
+    this.whisperBg.fillStyle(0x0b0e0c, 0.84);
+    this.whisperBg.fillRoundedRect(-padW / 2, -padH / 2, padW, padH, 5);
+    this.whisperBg.lineStyle(1, 0x8f8062, 0.72);
+    this.whisperBg.strokeRoundedRect(-padW / 2, -padH / 2, padW, padH, 5);
+
+    this.whisperContainer.setPosition(this.x, this.y - this.headOffsetY - yClearance);
+    this.whisperContainer.setAlpha(0);
+    this.whisperContainer.setVisible(true);
+    this.whisperTween = this.scene.tweens.add({
+      targets: this.whisperContainer,
+      alpha: 1,
+      duration: 260,
+      ease: 'Sine.easeOut',
+    });
+    this.whisperHideTimer = this.scene.time.delayedCall(durationMs, () => {
+      if (!this.whisperContainer) return;
+      this.whisperTween = this.scene.tweens.add({
+        targets: this.whisperContainer,
+        alpha: 0,
+        duration: 380,
+        ease: 'Sine.easeIn',
+        onComplete: () => this.whisperContainer?.setVisible(false),
+      });
+    });
+  }
+
+  public hideAmbientWhisper(immediate: boolean = false): void {
+    if (this.whisperHideTimer) {
+      this.whisperHideTimer.remove(false);
+      this.whisperHideTimer = undefined;
+    }
+    if (this.whisperTween) {
+      this.whisperTween.stop();
+      this.whisperTween.remove();
+      this.whisperTween = undefined;
+    }
+    if (this.whisperContainer) {
+      if (immediate) this.whisperContainer.setVisible(false);
+      else {
+        this.whisperContainer.setAlpha(0);
+        this.whisperContainer.setVisible(false);
+      }
+    }
   }
 
   public getNearby(): boolean {

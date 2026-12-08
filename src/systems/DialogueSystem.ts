@@ -58,6 +58,10 @@ export class DialogueSystem {
 
   public state: DialogueState = 'CLOSED';
   private currentDialogueKey: string = '';
+
+  public get activeDialogueKey(): string {
+    return this.currentDialogueKey;
+  }
   private currentPayload: DialoguePayload | null = null;
   private currentLineIndex: number = 0;
   private isTyping: boolean = false;
@@ -73,7 +77,7 @@ export class DialogueSystem {
   private isShowingChoices: boolean = false;
   private isShowingResponseLine: boolean = false;
   private pendingChoice: DialogueChoice | null = null;
-  private keyboardBindings: Array<{ event: string; fn: () => void }> = [];
+  private keyboardBindings: Array<{ event: string; fn: (event: KeyboardEvent) => void }> = [];
 
   public isActive: boolean = false;
   public onDialogueStart?: () => void;
@@ -98,10 +102,15 @@ export class DialogueSystem {
     }
 
     // Lắng nghe phím bấm kèm danh sách hủy đăng ký sạch khi scene shutdown
-    if (scene.input && scene.input.keyboard) {
-      const bindKey = (event: string, fn: () => void) => {
+    const keyboard = scene.input?.keyboard;
+    if (keyboard) {
+      const bindKey = (event: string, action: () => void, allowRepeat = false) => {
+        const fn = (key: KeyboardEvent) => {
+          if (!allowRepeat && key.repeat) return;
+          action();
+        };
         this.keyboardBindings.push({ event, fn });
-        scene.input.keyboard!.on(event, fn);
+        keyboard.on(event, fn);
       };
 
       bindKey('keydown-SPACE', () => {
@@ -125,10 +134,10 @@ export class DialogueSystem {
       bindKey('keydown-NUMPAD_FIVE', () => this.handleNumberKey(4));
 
       // Điều hướng lựa chọn bằng mũi tên / W-S
-      bindKey('keydown-UP', () => this.moveChoiceHighlight(-1));
-      bindKey('keydown-W', () => this.moveChoiceHighlight(-1));
-      bindKey('keydown-DOWN', () => this.moveChoiceHighlight(1));
-      bindKey('keydown-S', () => this.moveChoiceHighlight(1));
+      bindKey('keydown-UP', () => this.moveChoiceHighlight(-1), true);
+      bindKey('keydown-W', () => this.moveChoiceHighlight(-1), true);
+      bindKey('keydown-DOWN', () => this.moveChoiceHighlight(1), true);
+      bindKey('keydown-S', () => this.moveChoiceHighlight(1), true);
     }
 
     scene.events.once('shutdown', () => this.destroy());
@@ -142,6 +151,12 @@ export class DialogueSystem {
   }
 
   public startDialogue(dialogueKey: string, preserveChain: boolean = false): void {
+    const gs = this.scene as any;
+    const ui = this.view as any;
+    if (gs?.isCinematicPilotActive || ui?.cinematicPilot?.isActive?.()) {
+      return;
+    }
+
     // C4-132-02: Khóa cứng sự kiện tua thoại trong 260ms đầu tiên để cú nhấn [E] mở thoại không bao giờ nuốt mất câu số 1
     this.lastAdvanceTime = Date.now();
 
@@ -431,8 +446,8 @@ export class DialogueSystem {
 
     this.state = 'APPLY_EFFECTS_ONCE';
     const state = PlayerState.getInstance();
-    const rootPayload = this.sessionChain[this.sessionChain.length - 1].payload;
-    const hadRuneCharmBeforePass = state.hasFlag('edda_rune_charm_granted');
+    const finalEntry = this.sessionChain[this.sessionChain.length - 1];
+    const hadRuneCharmBeforePass = state.hasFlag('edda_rune_charm_granted') || state.hasStoryFlag('edda_rune_charm_granted');
     let shouldHealService = false;
 
     for (const entry of this.sessionChain) {
@@ -457,13 +472,18 @@ export class DialogueSystem {
         state.setFlag(payload.onCompleteFlag);
       }
 
-      // 4. Chuyển quest kế tiếp đúng 1 lần theo dialogueKey
+      // 4. Chuyển quest kế tiếp đúng 1 lần theo dialogueKey (không đẩy ngược chuỗi nhiệm vụ nếu người chơi đã vượt qua)
       if (payload.nextQuestId) {
         const questMarker = `dlg_quest:${dialogueKey}`;
-        if (!state.hasFlag(questMarker) && !state.hasStoryFlag(questMarker)) {
+        const mainOrder = ['Q00_ENTER_BELLHOLLOW', 'Q01_MEET_EDDA', 'Q02_MEET_NERIS', 'Q03_PREPARE_RESOURCES', 'Q04_ANCIENT_RUNES', 'Q05_SOLVE_MIRE', 'Q06_BELL_CLAPPER', 'Q07_RING_THE_BELL'];
+        const targetIdx = mainOrder.indexOf(payload.nextQuestId);
+        const curIdx = mainOrder.indexOf(state.currentQuestId);
+        const qObj = state.quests.get(payload.nextQuestId);
+        const isAheadOrDone = Boolean(qObj && qObj.tasks.length > 0 && qObj.tasks.every(t => t.done)) || (targetIdx >= 0 && curIdx > targetIdx);
+        if (!state.hasFlag(questMarker) && !state.hasStoryFlag(questMarker) && !isAheadOrDone) {
           state.setCurrentQuest(payload.nextQuestId);
-          state.setStoryFlag(questMarker);
         }
+        state.setStoryFlag(questMarker);
       }
 
       // 5. Mở Cổng Đông Bellhollow (tính trạng thái qua WorldGatingSystem + flag)
@@ -475,6 +495,8 @@ export class DialogueSystem {
       if (payload.rewardItem) {
         const rewardMarker = `dlg_reward:${dialogueKey}`;
         const questAlreadyOwned = payload.rewardItem.startsWith('quest_') && state.getItemCount(payload.rewardItem) > 0;
+        // FIX HW-AG-FIX-23: Chỉ dùng snapshot trước vòng lặp để tránh false-positive
+        // khi selectedChoice.setFlag đã set 'edda_rune_charm_granted' trong cùng pass.
         const runeCharmAlreadyGranted = dialogueKey === 'edda_rune_guide' && hadRuneCharmBeforePass;
         if (
           !state.hasFlag(rewardMarker) &&
@@ -483,12 +505,39 @@ export class DialogueSystem {
           !runeCharmAlreadyGranted
         ) {
           state.addItem(payload.rewardItem, payload.rewardCount || 1);
-          state.setStoryFlag(rewardMarker);
         }
+        state.setStoryFlag(rewardMarker);
       }
 
       if (payload.healPlayer) {
         shouldHealService = true;
+      }
+
+      // M2: Cập nhật mức độ gắn bó NPC (lưu an toàn trong storyFlags — bảo toàn Save Schema 3)
+      const npcIdFromKey =
+        dialogueKey.startsWith('edda_') ? 'npc_edda' :
+        dialogueKey.startsWith('garth_') ? 'npc_garth' :
+        dialogueKey.startsWith('neris_') ? 'npc_neris' :
+        dialogueKey.startsWith('bram_') ? 'npc_bram' :
+        dialogueKey.startsWith('finn_') ? 'npc_finn' :
+        (dialogueKey.startsWith('campfire_knight_') || dialogueKey.startsWith('vaelen_')) ? 'npc_campfire_knight' :
+        null;
+      if (npcIdFromKey) {
+        const isDeepBond =
+          dialogueKey.includes('_bell_shatter_secret') ||
+          dialogueKey.includes('_guilt_story') ||
+          dialogueKey.includes('_brother_story') ||
+          dialogueKey.includes('_fog_sickness_story') ||
+          dialogueKey.includes('_q3_complete') ||
+          dialogueKey.includes('_forge_purification_key') ||
+          dialogueKey.includes('_black_knight_reverence');
+        const isQuestBond =
+          Boolean(payload.rewardItem) ||
+          dialogueKey.includes('_complete') ||
+          dialogueKey.includes('_quest_') ||
+          Boolean(selectedChoice?.trustDelta && selectedChoice.trustDelta > 0);
+        const targetTier = isDeepBond ? 3 : isQuestBond ? 2 : 1;
+        state.promoteNpcBond(npcIdFromKey, targetTier);
       }
 
       // 7. V15-38: Hiệu ứng Lời Chúc Bên Đốm Lửa của Sir Vaelen (cooldown theo ngày vẫn giữ nguyên)
@@ -528,7 +577,7 @@ export class DialogueSystem {
 
     this.state = 'COMPLETE';
     this.closeInternal();
-    this.scene.events.emit('dialogue_completed', rootPayload);
+    this.scene.events.emit('dialogue_completed', { ...finalEntry.payload, dialogueKey: finalEntry.dialogueKey });
   }
 
   /** Close an interrupted conversation without applying the completion effects. */

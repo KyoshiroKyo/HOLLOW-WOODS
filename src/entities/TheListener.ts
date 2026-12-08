@@ -1,7 +1,8 @@
 import * as Phaser from 'phaser';
 import { Monster } from './monsters/Monster';
 import { ListenerAI, Waypoint } from '../systems/ListenerAI';
-import { SPRITE_THE_LISTENER } from '../config/Constants';
+import { SPRITE_FOG_SMOOTH, SPRITE_THE_LISTENER } from '../config/Constants';
+import { BALANCE_CONFIG } from '../config/BalanceConfig';
 import { TimePhase } from '../systems/DayNightSystem';
 
 export class TheListener extends Monster {
@@ -11,6 +12,10 @@ export class TheListener extends Monster {
   private alertText!: Phaser.GameObjects.Text;
   private visualGfx!: Phaser.GameObjects.Graphics;
   private eyesGfx!: Phaser.GameObjects.Graphics;
+  private daylightRetreatUntil = 0;
+  private daylightFade?: Phaser.Tweens.Tween;
+  private daylightMist?: Phaser.GameObjects.Image;
+  private daylightAmbush?: { angle: number; elapsedMs: number };
 
   constructor(scene: Phaser.Scene, x: number, y: number, waypoints: Waypoint[]) {
     // Sử dụng spritesheet thật của The Listener (64×64 px, 4 frames) từ Pixel_Art (GATE 2B)
@@ -96,13 +101,17 @@ export class TheListener extends Monster {
   public setTimePhase(phase: TimePhase): void {
     this.ai.setTimePhase(phase);
     this.hearingRadius = this.ai.getAggressionConfig().listenerHearingRadius;
+    if (phase === 'NIGHT') {
+      this.cancelDaylightAmbush();
+      this.endDaylightRetreat();
+    }
 
     if (this.eyesGfx) {
       if (phase === 'NIGHT') {
-        this.eyesGfx.setVisible(true);
+        this.eyesGfx.setVisible(this.visible);
         this.eyesGfx.setAlpha(0.95);
       } else if (phase === 'DUSK') {
-        this.eyesGfx.setVisible(true);
+        this.eyesGfx.setVisible(this.visible);
         this.eyesGfx.setAlpha(0.45);
       } else {
         this.eyesGfx.setVisible(false);
@@ -200,7 +209,113 @@ export class TheListener extends Monster {
   }
 
   public canAttack(): boolean {
-    return this.ai.canAttack();
+    return !this.isDaylightRetreating() && this.ai.canAttack();
+  }
+
+  public isDaylightRetreating(): boolean {
+    return this.daylightRetreatUntil > 0;
+  }
+
+  public shouldRenderDuringRetreat(): boolean {
+    return !this.isDaylightRetreating() || Boolean(this.daylightFade);
+  }
+
+  public isDaylightAmbushing(): boolean {
+    return this.daylightAmbush !== undefined;
+  }
+
+  public isDaylightStrikeActive(): boolean {
+    return this.daylightAmbush !== undefined &&
+      this.daylightAmbush.elapsedMs >= BALANCE_CONFIG.enemies.listener_daylight.ambushWindupMs;
+  }
+
+  public beginDaylightAmbush(targetX: number, targetY: number): void {
+    const angle = Math.atan2(targetY - this.y, targetX - this.x);
+    this.ai.resetToPatrol(this.x, this.y);
+    this.daylightAmbush = { angle, elapsedMs: 0 };
+    this.setFlipX(Math.cos(angle) > 0);
+    this.setAlertVisual(true, 'chase');
+  }
+
+  private cancelDaylightAmbush(): void {
+    if (!this.daylightAmbush) return;
+    this.daylightAmbush = undefined;
+    this.setVelocity(0, 0);
+    this.setAlertVisual(false);
+  }
+
+  private updateDaylightAmbush(delta: number): void {
+    const ambush = this.daylightAmbush;
+    if (!ambush) return;
+    const balance = BALANCE_CONFIG.enemies.listener_daylight;
+    const wasWindingUp = ambush.elapsedMs < balance.ambushWindupMs;
+    ambush.elapsedMs += delta;
+    if (ambush.elapsedMs >= balance.ambushWindupMs + balance.ambushDashMs) {
+      this.retreatInDaylight(true);
+    } else if (ambush.elapsedMs >= balance.ambushWindupMs) {
+      if (wasWindingUp) this.setAlertVisual(false);
+      this.setVelocity(Math.cos(ambush.angle) * balance.ambushSpeed, Math.sin(ambush.angle) * balance.ambushSpeed);
+    }
+  }
+
+  public retreatInDaylight(untilNight = false, animate = true): void {
+    this.cancelDaylightAmbush();
+    this.daylightRetreatUntil = untilNight ? Infinity : this.scene.time.now + 8000;
+    this.onChaseEnded();
+    this.ai.resetToPatrol(this.x, this.y);
+    if (this.body) this.body.enable = false;
+    if (!animate) {
+      this.setWorldVisibility(false);
+      return;
+    }
+
+    this.visualGfx.setPosition(this.x, this.y);
+    this.daylightMist = this.scene.add.image(this.x, this.y - 17, SPRITE_FOG_SMOOTH)
+      .setDisplaySize(65, 44).setTint(0xb6c1b9).setTintMode(Phaser.TintModes.FILL).setAlpha(0.85).setDepth(this.y + 1);
+    const mist = this.daylightMist;
+    this.scene.tweens.add({
+      targets: mist, alpha: 0, scaleX: mist.scaleX * 2, scaleY: mist.scaleY * 1.25,
+      y: mist.y - 12, duration: 690, ease: 'Sine.easeOut',
+      onComplete: () => {
+        mist.destroy();
+        this.daylightMist = undefined;
+      }
+    });
+    this.daylightFade = this.scene.tweens.add({
+      targets: [this, this.visualGfx], alpha: 0, duration: 520, ease: 'Cubic.easeIn',
+      onComplete: () => {
+        this.daylightFade = undefined;
+        this.setWorldVisibility(false);
+      }
+    });
+    this.eyesGfx.setVisible(false);
+  }
+
+  private clearDaylightMist(): void {
+    if (!this.daylightMist) return;
+    this.scene.tweens.killTweensOf(this.daylightMist);
+    this.daylightMist.destroy();
+    this.daylightMist = undefined;
+  }
+
+  private endDaylightRetreat(): void {
+    if (!this.isDaylightRetreating()) return;
+    this.daylightRetreatUntil = 0;
+    this.daylightFade?.stop();
+    this.daylightFade = undefined;
+    this.clearDaylightMist();
+    this.setAlpha(1);
+    this.visualGfx.setAlpha(1);
+    if (this.body) {
+      this.body.reset(this.x, this.y);
+      this.body.enable = true;
+    }
+  }
+
+  public setWorldVisibility(visible: boolean): void {
+    this.setVisible(visible && this.shouldRenderDuringRetreat());
+    this.visualGfx.setVisible(this.visible);
+    this.eyesGfx.setVisible(this.visible && !this.isDaylightRetreating() && this.ai.getTimePhase() !== 'DAY');
   }
 
   public triggerAttackCooldown(ms: number = 1500): void {
@@ -208,6 +323,7 @@ export class TheListener extends Monster {
   }
 
   public hearSound(x: number, y: number, volume: number = 1.0, originX?: number, originY?: number, isLanternLit: boolean = false): void {
+    if (this.isDaylightRetreating()) return;
     const dist = Math.hypot(this.x - x, this.y - y);
     // V15-58B: Nghịch lý ánh sáng [F] - Khi bật đèn lồng: tăng +30% độ nhạy cảm nhận thính giác
     const lanternMod = isLanternLit ? 1.3 : 1.0;
@@ -216,8 +332,12 @@ export class TheListener extends Monster {
     }
   }
 
-  public forceChase(): void {
-    this.ai.forceChase();
+  public forceChase(scripted = false): void {
+    if (scripted) {
+      this.cancelDaylightAmbush();
+      this.endDaylightRetreat();
+    }
+    this.ai.forceChase(scripted);
   }
 
   public repelByFlare(flareX: number, flareY: number, durationMs: number = 15000): void {
@@ -225,6 +345,7 @@ export class TheListener extends Monster {
   }
 
   public triggerFlareRepel(flareX: number, flareY: number, durationMs: number = 3500): void {
+    if (this.isDaylightRetreating()) return;
     this.ai.triggerFlareRepel(flareX, flareY, durationMs);
     this.setTint(0xffbb77);
     this.scene.time.delayedCall(Math.min(1500, durationMs), () => {
@@ -237,7 +358,16 @@ export class TheListener extends Monster {
   }
 
   public update(delta: number, playerX: number, playerY: number, isPlayerHiding: boolean, isPlayerDead: boolean = false, timePhase?: TimePhase, isLanternLit: boolean = false): void {
-    this.ai.update(delta, playerX, playerY, isPlayerHiding, isPlayerDead, timePhase, isLanternLit);
+    if (timePhase && timePhase !== this.ai.getTimePhase()) this.setTimePhase(timePhase);
+    if (this.isDaylightRetreating()) {
+      if (this.scene.time.now < this.daylightRetreatUntil || Math.hypot(this.x - playerX, this.y - playerY) < 145) return;
+      this.endDaylightRetreat();
+    }
+    if (this.isDaylightAmbushing()) {
+      this.updateDaylightAmbush(delta);
+    } else {
+      this.ai.update(delta, playerX, playerY, isPlayerHiding, isPlayerDead, timePhase, isLanternLit);
+    }
 
     // Cập nhật hướng mặt theo vận tốc di chuyển
     if (this.body && Math.abs(this.body.velocity.x) > 5) {
@@ -261,7 +391,9 @@ export class TheListener extends Monster {
    * C4-13-09: Dọn dẹp triệt để Graphics, Containers và Tweens khi quái vật bị hủy hoặc chuyển scene
    */
   public destroy(fromScene?: boolean): void {
+    this.daylightFade?.stop();
     if (this.scene) {
+      this.clearDaylightMist();
       this.scene.tweens.killTweensOf(this.alertIcon);
       if (this.eyesGfx) {
         this.scene.tweens.killTweensOf(this.eyesGfx);

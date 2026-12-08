@@ -16,6 +16,7 @@ export class ListenerAI {
 
   // V1.5 - BƯỚC V15-07: Hệ Số Hung Hãn Ban Đêm (Night Aggression Multiplier)
   private currentPhase: TimePhase = 'DAY';
+  private scriptedChase = false;
   private aggressionConfig: NightAggressionConfig = DayNightSystem.getNightAggressionConfig('DAY');
 
   // V1.4: Trí nhớ ngắn hạn và Cơ chế Chống lặp mồi nhử (Anti-Repeat Lure Memory)
@@ -90,6 +91,10 @@ export class ListenerAI {
     if (this.currentPhase !== phase) {
       this.currentPhase = phase;
       this.aggressionConfig = DayNightSystem.getNightAggressionConfig(phase);
+      if (phase !== 'NIGHT' && !this.scriptedChase && this.state !== 'PATROL') {
+        this.listener.onChaseEnded();
+        this.resetToPatrol(this.listener.x, this.listener.y);
+      }
     }
   }
 
@@ -102,7 +107,7 @@ export class ListenerAI {
   }
 
   public canAttack(): boolean {
-    return this.attackCooldown <= 0;
+    return this.currentPhase === 'NIGHT' && this.attackCooldown <= 0;
   }
 
   public triggerAttackCooldown(ms: number = 1500): void {
@@ -114,6 +119,7 @@ export class ListenerAI {
    */
   public resetToPatrol(initialX?: number, initialY?: number): void {
     this.state = 'PATROL';
+    this.scriptedChase = false;
     this.alertTimer = 0;
     this.searchTimer = 0;
     this.lostSightTimer = 0;
@@ -279,7 +285,7 @@ export class ListenerAI {
     if (this.waypoints.length === 0) return;
 
     // 1. Kiểm tra tầm nhìn phát hiện người chơi (Line of Sight Check)
-    if (!isPlayerHiding && this.detectionCooldown <= 0) {
+    if (this.currentPhase === 'NIGHT' && !isPlayerHiding && this.detectionCooldown <= 0) {
       // Nếu người chơi ở ngoài làng Bellhollow
       if (!this.isInsideSafeZone(playerX)) {
         const distToPlayer = Math.hypot(this.listener.x - playerX, this.listener.y - playerY);
@@ -335,7 +341,7 @@ export class ListenerAI {
     }
 
     // 2. Kiểm tra nếu thấy người chơi trên đường đi tới nguồn âm thanh
-    if (!isPlayerHiding && this.detectionCooldown <= 0 && !this.isInsideSafeZone(playerX)) {
+    if (this.currentPhase === 'NIGHT' && !isPlayerHiding && this.detectionCooldown <= 0 && !this.isInsideSafeZone(playerX)) {
       const distToPlayer = Math.hypot(this.listener.x - playerX, this.listener.y - playerY);
       // V15-58B: Nghịch lý ánh sáng [F] - Khi bật đèn lồng: tăng +30% tầm phát hiện thị giác (125 -> 163px)
       const detectRange = isLanternLit ? Math.round(125 * 1.3) : 125;
@@ -550,6 +556,7 @@ export class ListenerAI {
    * V1.4: Tích hợp Trí nhớ ngắn hạn và Cơ chế chống lặp mồi nhử (Anti-Repeat Memory)
    */
   public triggerSoundAlert(soundX: number, soundY: number, volume: number, originX?: number, originY?: number): void {
+    if (this.currentPhase !== 'NIGHT' || this.listener.isDaylightRetreating()) return;
     // Nếu âm thanh phát ra trong làng an toàn (Bellhollow) và Entity đang ở rừng, bỏ qua không tràn vào làng
     if (this.isInsideSafeZone(soundX) && soundX < ListenerAI.SAFE_ZONE_BORDER_X - 40) {
       return;
@@ -632,11 +639,13 @@ export class ListenerAI {
     }
   }
 
-  public forceChase(): void {
+  public forceChase(scripted = false): void {
+    if (!scripted && this.currentPhase !== 'NIGHT') return;
     // Không bao giờ cho phép kích hoạt rượt đuổi nếu người chơi đang ở trong làng an toàn
     if (this.listener.x <= ListenerAI.SAFE_ZONE_BORDER_X) return;
 
     // C4-13-08: Chỉ kích hoạt chuông báo và nhịp tim dồn dập khi chuyển trạng thái sang CHASE
+    if (scripted) this.scriptedChase = true;
     if (this.state === 'CHASE') return;
 
     this.state = 'CHASE';

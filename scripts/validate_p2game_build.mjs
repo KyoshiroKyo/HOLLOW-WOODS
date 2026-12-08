@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const ROOT_DIR = process.cwd();
-const DIST_DIR = path.join(ROOT_DIR, 'dist');
+const DIST_DIR = process.argv[3] ? path.resolve(process.argv[3]) : path.join(ROOT_DIR, 'dist');
 const PUBLIC_DIR = path.join(ROOT_DIR, 'public');
 const FORBIDDEN_EXTENSIONS = new Set(['.rar', '.zip', '.7z', '.tar', '.gz', '.bak', '.tmp', '.psd', '.aseprite']);
 
@@ -20,7 +20,8 @@ const pkg = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'package.json'), 'utf
 const rootManifest = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'p2game.json'), 'utf8'));
 const pubManifest = JSON.parse(fs.readFileSync(path.join(PUBLIC_DIR, 'p2game.json'), 'utf8'));
 
-check(pkg.version === '1.5.5', 'package.json baseline version is 1.5.5', `got ${pkg.version}`);
+const expectedVersion = process.argv[2] ?? '1.6.1';
+check(pkg.version === expectedVersion, `package.json baseline version is ${expectedVersion}`, `got ${pkg.version}`);
 check(rootManifest.version === pkg.version, 'root p2game.json version matches package.json', `${rootManifest.version} vs ${pkg.version}`);
 check(pubManifest.version === pkg.version, 'public/p2game.json version matches package.json', `${pubManifest.version} vs ${pkg.version}`);
 check(rootManifest.schemaVersion === 1 && rootManifest.id === 'hollow-woods', 'p2game.json identity metadata valid');

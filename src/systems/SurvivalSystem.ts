@@ -1,5 +1,6 @@
 import { isVillageSanctuary } from '../world/ZoneSafety';
 import { DeveloperModeManager } from '../debug/DeveloperModeManager';
+import { BALANCE_CONFIG } from '../config/BalanceConfig';
 import { PlayerState } from '../state/PlayerState';
 import { EquipmentSystem } from './EquipmentSystem';
 import { CampSanctuarySystem } from './CampSanctuarySystem';
@@ -93,7 +94,7 @@ export class SurvivalSystem {
     if (infiniteStamina) {
       stats.stamina = stats.maxStamina;
     } else if (stats.isSprinting) {
-      this.sprintCooldownTimer = 1.0;
+      this.sprintCooldownTimer = BALANCE_CONFIG.player.sprintRecoveryDelaySec;
       const staminaDrainMod = equipSys.getStaminaDrainMultiplier();
       if (staminaDrainMod === 1.0) {
         stats.stamina = Math.max(0, stats.stamina - STAMINA_DRAIN_RATE * dt);
@@ -109,24 +110,23 @@ export class SurvivalSystem {
       if (this.sprintCooldownTimer > 0) {
         this.sprintCooldownTimer = Math.max(0, this.sprintCooldownTimer - dt);
       } else {
-        // V1.4: Khi bị ướt sũng (SOAKED >= 70%), tốc độ hồi phục thể lực giảm nhẹ 25%
         const isSoaked = stats.moisture !== undefined && stats.moisture >= 70;
-        let recoveryRate = isSoaked ? STAMINA_RECOVERY_RATE * 0.75 : STAMINA_RECOVERY_RATE;
+        let recoveryRate = isSoaked
+          ? STAMINA_RECOVERY_RATE * BALANCE_CONFIG.player.soakedStaminaRecoveryMult
+          : STAMINA_RECOVERY_RATE;
 
-        // V1.5 (BƯỚC V15-05): Ngưỡng Bất An (Tinh Thần từ 25 đến 40/100) và các ngưỡng thấp hơn:
-        // Tốc độ hồi Thể Lực giảm 15% do áp lực tâm lý
-        if (stats.composure <= 40) {
-          recoveryRate *= 0.85;
+        if (stats.composure <= BALANCE_CONFIG.survival.composureUneasyThreshold) {
+          recoveryRate *= BALANCE_CONFIG.player.uneasyStaminaRecoveryMult;
         }
 
         stats.stamina = Math.min(stats.maxStamina, stats.stamina + recoveryRate * dt);
       }
     }
 
-    // 2. V15-54: Vòng sáng ấm dịu [F] tiêu hao nhẹ 1.2 Thể Lực / giây trong lúc duy trì sáng
+    // 2. V15-54: Vòng sáng ấm dịu [F] tiêu hao nhẹ Thể Lực trong lúc duy trì sáng
     if (stats.isLanternOn && !infiniteStamina) {
-      stats.stamina = Math.max(0, stats.stamina - 1.2 * dt);
-      if (stats.stamina < 5) {
+      stats.stamina = Math.max(0, stats.stamina - BALANCE_CONFIG.player.lanternWarmthStaminaDrainPerSec * dt);
+      if (stats.stamina < BALANCE_CONFIG.player.lanternTurnOffMinStamina) {
         stats.isLanternOn = false;
         this.playerState.emit('lantern_exhausted');
         this.playerState.emit('stats_changed', stats);
@@ -160,14 +160,11 @@ export class SurvivalSystem {
       const campSanctuary = CampSanctuarySystem.getInstance();
       const inSanctuary = campSanctuary.isPlayerInSanctuary(playerX, playerY, zoneId);
       const composureMult = inSanctuary ? campSanctuary.getComposureRecoveryMultiplier() : 1.0;
-      // V1.5 (BƯỚC V15-05): Hồi máu nhẹ (+4 HP/s) và hồi phục Tinh Thần (+4.0/s) khi đứng cạnh nguồn nhiệt / lửa trại đang cháy
-      stats.health = Math.min(stats.maxHealth, stats.health + 4 * dt);
-      stats.composure = Math.min(stats.maxComposure, stats.composure + (4.0 * composureMult) * dt);
+      stats.health = Math.min(stats.maxHealth, stats.health + BALANCE_CONFIG.survival.campfireHpRecoveryPerSec * dt);
+      stats.composure = Math.min(stats.maxComposure, stats.composure + (BALANCE_CONFIG.survival.campfireComposureBasePerSec * composureMult) * dt);
       composureSource = inSanctuary ? 'trại an toàn' : 'nguồn nhiệt';
     } else if (isProtected) {
-      // V1.5 (BƯỚC V15-05): Khi là BAN NGÀY (DAY) hoặc đứng trong vùng an toàn Làng Bellhollow:
-      // Tinh Thần không tự tụt mà được hồi phục chậm tự nhiên (+1.5 mỗi giây)
-      stats.composure = Math.min(stats.maxComposure, stats.composure + 1.5 * dt);
+      stats.composure = Math.min(stats.maxComposure, stats.composure + BALANCE_CONFIG.survival.safeZoneComposureRecoveryPerSec * dt);
       composureSource = isSafeSettlement ? 'vùng định cư an toàn' : 'ban ngày';
     } else {
       if (!stats.isLanternOn) {
@@ -177,7 +174,9 @@ export class SurvivalSystem {
           const phaseCfg = TIME_CONFIG.phases[timePhase];
           drain = inDeepFog ? phaseCfg.composureDrainDeepFog : phaseCfg.composureDrainNormal;
         } else {
-          drain = inDeepFog ? COMPOSURE_DRAIN_IN_DARK * 2.2 : COMPOSURE_DRAIN_IN_DARK;
+          drain = inDeepFog
+            ? COMPOSURE_DRAIN_IN_DARK * BALANCE_CONFIG.survival.deepFogComposureMultiplier
+            : COMPOSURE_DRAIN_IN_DARK;
         }
 
         const blessingDrainMod = CampSanctuarySystem.getInstance().getBlessingDrainMultiplier();
@@ -198,24 +197,20 @@ export class SurvivalSystem {
     if (stats.composure === composureBeforeUpdate) composureSource = '—';
 
     // V15-47: Thiết lập cơ chế rút Sinh Lực (HP) mạnh dần khi Tinh thần suy sụp
+    const surv = BALANCE_CONFIG.survival;
     if (isBossArena) {
-      if (stats.composure < 50) {
-        // V15-47: Trong phòng Boss Miếu Chuông, khi Tinh Thần < 50/100, tốc độ tụt Sinh Lực do hoảng loạn tăng nhanh:
-        // Rút 3.5 HP mỗi 1.5 giây (~2.333 HP/s) để tạo áp lực sinh tồn buộc người chơi phải phá 3 Trụ Phong Ấn hoặc dùng Trà An Thần
-        const drainHp = (3.5 / 1.5) * dt;
+      if (stats.composure < surv.composureBossCurseThreshold) {
+        const drainHp = surv.bossCurseHpDrainPerSec * dt;
         stats.health = Math.max(0, stats.health - drainHp);
       }
     } else if (!nearCampfire && !isProtected && !stats.isLanternOn) {
-      if (stats.composure < 10) {
-        // Ngưỡng Hoảng Loạn Cực Độ (dưới 10/100 và chạm 0/100): Rút Sinh Lực -3.5 HP mỗi 1.5 giây (-2.333 HP/s)
-        const drainHp = (3.5 / 1.5) * dt;
+      if (stats.composure < surv.composurePanicThreshold) {
+        const drainHp = surv.panicHpDrainPerSec * dt;
         stats.health = Math.max(0, stats.health - drainHp);
-      } else if (stats.composure < 25) {
-        // Ngưỡng Sợ Hãi (10 đến 24/100): Bắt đầu rút Sinh Lực ở mức -1.5 HP mỗi 2 giây (-0.75 HP/s)
-        const drainHp = (1.5 / 2.0) * dt;
+      } else if (stats.composure < surv.composureFearThreshold) {
+        const drainHp = surv.fearHpDrainPerSec * dt;
         stats.health = Math.max(0, stats.health - drainHp);
       }
-      // Ngưỡng Bất An (25 đến 40/100): Chưa mất máu!
     }
 
     // 4. V1.4: Quản lý Độ Ẩm (Moisture) & Thân Nhiệt (Temperature)
@@ -265,7 +260,7 @@ export class SurvivalSystem {
       // Khi bị cóng lạnh (FREEZING <= 34%): gây áp lực nhẹ lên Bình Tâm (-0.4/s)
       if (stats.temperature <= 34) {
         coldDrain = stats.composure > 0;
-        stats.composure = Math.max(0, stats.composure - 0.4 * dt);
+        stats.composure = Math.max(0, stats.composure - BALANCE_CONFIG.survival.hypothermiaColdComposureDrainPerSec * dt);
       }
     }
 

@@ -1,7 +1,9 @@
 import { PlayerState } from '../state/PlayerState';
 import type { CropType, HerbPlotData, HerbPlotStage, ZoneId } from '../types';
-import { QA_BUILD, QA_SAVE_KEY } from '../debug/DevSessionPolicy';
+import { QA_BUILD, QA_SAVE_KEY, PILOT_SAVE_KEY, isPilotPreviewSession } from '../debug/DevSessionPolicy';
 import { saveGameNow, loadGameProgress, cancelPendingGameSave, LOCAL_PREFIX } from '../services/CloudSaveService';
+import { collectLegacyExtraData, isSaveRecord } from '../services/LegacySaveData';
+import { hydrateStandaloneSaveToLocalStorage, pushStandaloneSave } from '../services/standaloneSaveBridge';
 import { SafeSpawnResolver } from './SafeSpawnResolver';
 import type { SafeSpawnResult } from './SafeSpawnResolver';
 export { SafeSpawnResolver };
@@ -83,15 +85,21 @@ export class SaveManager {
     'food_calming_tea', 'food_roasted_mushroom', 'food_root_soup', 'item_resin_flare',
     'wpn_walking_staff', 'wpn_iron_spear', 'wpn_hunting_hatchet',
     'eqp_moss_cloak', 'eqp_trail_boots', 'eqp_field_backpack', 'eqp_bell_ward_charm',
-    'quest_corrupted_crest', 'item_knight_journal_page'
+    'quest_corrupted_crest', 'item_knight_journal_page',
+    'food_forest_root_soup', 'res_forest_roots', 'res_forest_mushroom', 'res_tough_fiber',
+    'seed_roots', 'seed_mushroom', 'seed_fiber',
+    'mat_skull_fang', 'mat_shadow_essence',
+    'quest_rune_fragment', 'quest_purification_key',
+    'eqp_skull_fang_charm', 'eqp_abyssal_ward_charm'
   ]);
 
   /**
    * Đọc dữ liệu thô từ localStorage với cơ chế tự động chuyển dữ liệu tương thích ngược
    */
-  public static getRawSaveData(): string | null {
+  public static getRawSaveData({ promoteLegacy = true } = {}): string | null {
     try {
       if (QA_BUILD) return localStorage.getItem(QA_SAVE_KEY);
+      if (isPilotPreviewSession()) return localStorage.getItem(PILOT_SAVE_KEY);
       let raw = localStorage.getItem(`${LOCAL_PREFIX}slot_1`) || localStorage.getItem(SaveManager.SAVE_KEY);
       if (!raw) {
         // Tương thích ngược: kiểm tra khóa lưu cũ v3
@@ -100,7 +108,7 @@ export class SaveManager {
           try {
             JSON.parse(legacyRaw);
             raw = legacyRaw;
-            localStorage.setItem(SaveManager.SAVE_KEY, legacyRaw);
+            if (promoteLegacy) localStorage.setItem(SaveManager.SAVE_KEY, legacyRaw);
           } catch {
             // legacy save bị hỏng
           }
@@ -155,7 +163,7 @@ export class SaveManager {
    * giữ nguyên vẹn item có runtimeKey lạ và đảm bảo tính Idempotent (chạy lặp lại không làm biến đổi dữ liệu).
    */
   public static sanitizeAndMigrateSaveData(rawObj: any): SaveData | null {
-    if (!rawObj || typeof rawObj !== 'object') {
+    if (!isSaveRecord(rawObj)) {
       return null;
     }
 
@@ -400,21 +408,7 @@ export class SaveManager {
         ? rawWeapon.trim()
         : 'wpn_walking_staff';
 
-      // Giữ nguyên các trường không xác định vào legacyExtraData
-      const knownKeys = new Set([
-        'saveVersion', 'saveSchemaVersion', 'version', 'timestamp', 'checkpointName', 'zoneId',
-        'playerPos', 'stats', 'inventory', 'flags', 'questFlags', 'currentQuestId', 'quests',
-        'unlockedLoreIds', 'visitedZones', 'unlockedZones', 'herbPlots',
-        'dayCount', 'timeOfDay', 'equippedSlots', 'storageChest', 'storageChestInventory',
-        'campfireLevel', 'campfireFuel', 'observedCreatures', 'unlockedBestiary',
-        'memoryAwakeningStage', 'villageTrustScore', 'storyFlags', 'activeWeapon', 'legacyExtraData'
-      ]);
-      const legacyExtraData: Record<string, any> = rawObj.legacyExtraData ? { ...rawObj.legacyExtraData } : {};
-      for (const [k, v] of Object.entries(rawObj)) {
-        if (!knownKeys.has(k)) {
-          legacyExtraData[k] = v;
-        }
-      }
+      const legacyExtraData = collectLegacyExtraData(rawObj, 'sync');
 
       return {
         saveVersion,
@@ -460,12 +454,12 @@ export class SaveManager {
   }
 
   public static hasSave(): boolean {
-    return SaveManager.getRawSaveData() !== null;
+    return SaveManager.getRawSaveData({ promoteLegacy: false }) !== null;
   }
 
   public static getSaveSummary(): { checkpoint: string; date: string } | null {
     try {
-      const raw = SaveManager.getRawSaveData();
+      const raw = SaveManager.getRawSaveData({ promoteLegacy: false });
       if (!raw) return null;
       const parsed = JSON.parse(raw);
       const data = SaveManager.sanitizeAndMigrateSaveData(parsed);
@@ -505,7 +499,7 @@ export class SaveManager {
     return {
       saveVersion: SaveManager.CURRENT_SCHEMA_VERSION,
       saveSchemaVersion: SaveManager.CURRENT_SCHEMA_VERSION,
-      version: '1.5.5',
+      version: '1.6.0',
       timestamp: Date.now(),
       checkpointName,
       zoneId,
@@ -564,9 +558,10 @@ export class SaveManager {
   }
 
   /**
-   * Lưu game với bước kiểm tra tính hợp lệ trước khi ghi đè (Đồng bộ CloudSaveService)
+   * Returns whether the save was accepted for dispatch.
+   * onLocalSave reports whether the primary local checkpoint was written.
    */
-  public static saveGame(checkpointName: string, zoneId: string, playerX: number, playerY: number): boolean {
+  public static saveGame(checkpointName: string, zoneId: string, playerX: number, playerY: number, onLocalSave?: (saved: boolean) => void): boolean {
     try {
       const candidateSaveData = SaveManager.buildSaveData(checkpointName, zoneId, playerX, playerY);
 
@@ -584,7 +579,7 @@ export class SaveManager {
       }
 
       // Lưu qua CloudSaveService (Lưu kép: LocalStorage + p2.storage đám mây)
-      saveGameNow(validated);
+      saveGameNow(validated, onLocalSave);
       return true;
     } catch (e) {
       console.error('[SaveManager] Lỗi lưu game:', e);
@@ -771,9 +766,18 @@ export class SaveManager {
     }
   }
 
+  public static async syncFromStandaloneBridge(): Promise<boolean> {
+    return hydrateStandaloneSaveToLocalStorage((rawObj) => SaveManager.sanitizeAndMigrateSaveData(rawObj));
+  }
+
   public static clearSave(): void {
     try {
       cancelPendingGameSave();
+      if (isPilotPreviewSession()) {
+        localStorage.removeItem(PILOT_SAVE_KEY);
+        void pushStandaloneSave(null);
+        return;
+      }
       if (QA_BUILD) {
         localStorage.removeItem(QA_SAVE_KEY);
         return;
@@ -781,6 +785,7 @@ export class SaveManager {
       localStorage.removeItem(SaveManager.SAVE_KEY);
       localStorage.removeItem(SaveManager.LEGACY_SAVE_KEY);
       localStorage.removeItem(`${LOCAL_PREFIX}slot_1`);
+      void pushStandaloneSave(null);
       if (typeof window !== 'undefined' && (window as any).p2?.storage) {
         (window as any).p2.storage.set('hw_save_slot_1', null).catch(() => {});
         (window as any).p2.storage.set('hw_save_meta', null).catch(() => {});

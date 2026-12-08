@@ -1,8 +1,10 @@
 import { isVillageSanctuary } from '../world/ZoneSafety';
 import * as Phaser from 'phaser';
+import { BALANCE_CONFIG } from '../config/BalanceConfig';
 import { PlayerState } from '../state/PlayerState';
 import { ZoneAtmosphere, ZoneData, TransitionZone } from '../types';
 import { HDTextHelper } from '../utils/HDTextHelper';
+import { focusGameCanvasSafely } from '../utils/focusHelper';
 import { IDialogueView } from '../systems/DialogueSystem';
 import { CraftingModal } from '../ui/CraftingModal';
 import { JournalModal } from '../ui/JournalModal';
@@ -29,6 +31,7 @@ import { QuickCraftSidebar } from '../ui/QuickCraftSidebar';
 import { CampSanctuarySystem } from '../systems/CampSanctuarySystem';
 import { QuestSystem } from '../systems/QuestSystem';
 import { SettingsManager } from '../systems/SettingsManager';
+import { CinematicDialoguePlayer, type CinematicDialogueConfig } from '../ui/CinematicDialoguePlayer';
 import { lerpColor } from '../systems/TimeSystem';
 import type { GameScene } from './GameScene';
 import { BlackKnightPlayer } from '../entities/BlackKnightPlayer';
@@ -39,8 +42,6 @@ const RUNNING_LABELS = {
   low_stamina: { text: 'Sắp hụt sức', color: '#feca57' },
   exhausted: { text: 'Hồi sức', color: '#ff9f75' },
 } as const;
-const DIALOGUE_BOTTOM = 685;
-const DIALOGUE_HEIGHT = 240;
 
 export interface QuickSlotRef {
   id: string;
@@ -115,6 +116,7 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
   private debugToastBg?: Phaser.GameObjects.Graphics;
   private debugToastText?: Phaser.GameObjects.Text;
   private debugToastTween?: Phaser.Tweens.Tween;
+  public cinematicPilot?: CinematicDialoguePlayer;
   private lastRenderedMoisture: number = -1;
   private lastRenderedTemperature: number = -1;
 
@@ -181,16 +183,19 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
   private promptText!: Phaser.GameObjects.Text;
   private promptWorldTarget: { x: number; y: number } | null = null;
 
-  // Khung hộp thoại chuẩn HD 1280×720 (GATE 1A - Presentation in UIScene at Zoom 1.0)
+  // Khung hộp thoại chuẩn HD 1280×720 (GATE 1A + DEV03 PILOT-R3 Unified Gothic Presentation)
   private dialogueContainer!: Phaser.GameObjects.Container;
+  private dialogueGradientBg?: Phaser.GameObjects.Image;
+  private dialogueHitZone?: Phaser.GameObjects.Zone;
+  private dialogueWayfarerPortrait?: Phaser.GameObjects.Image;
   private dialogueSpeakerText!: Phaser.GameObjects.Text;
   private dialogueSpeakerTitleText?: Phaser.GameObjects.Text;
-  private dialogueSpeakerBadgeGfx?: Phaser.GameObjects.Graphics;
-  private dialogueNameDivider?: Phaser.GameObjects.Graphics;
+  private dialogueNameDivider?: Phaser.GameObjects.Container;
   private dialogueContentText!: Phaser.GameObjects.Text;
   private dialogueContinuePrompt!: Phaser.GameObjects.Text;
   private dialoguePortraitSprite!: Phaser.GameObjects.Image;
   private dialogueAdvanceHandler?: () => void;
+  private dialogueFadeTween?: Phaser.Tweens.Tween;
   // V1.5 - V15-16: Hộp hiển thị Lựa Chọn Hội Thoại Tương Tác
   private dialogueChoicesContainer?: Phaser.GameObjects.Container;
 
@@ -209,6 +214,10 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
   public lastModalCloseTime: number = 0;
 
   // V1.4 - P6: Thanh Độ Ổn Định Phong Ấn (Boss Seal Bar)
+  private bossHealthContainer!: Phaser.GameObjects.Container;
+  private bossHealthFill!: Phaser.GameObjects.Rectangle;
+  private bossHealthText!: Phaser.GameObjects.Text;
+  private bossHealthDisplay = '';
   private bossSealContainer!: Phaser.GameObjects.Container;
   private bossSealTitleText!: Phaser.GameObjects.Text;
   private bossSealBg!: Phaser.GameObjects.Graphics;
@@ -238,8 +247,10 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
   private lastPromptAlpha: number = -1;
 
   // Quản lý Popup duy nhất tránh tích tụ Tween và cấp phát rác (GATE 3B, C4-13-09)
-  private activePopup?: Phaser.GameObjects.Text;
+  private activePopup?: Phaser.GameObjects.Container;
   private activePopupTween?: Phaser.Tweens.Tween;
+  private pooledPopupContainer?: Phaser.GameObjects.Container;
+  private pooledPopupBg?: Phaser.GameObjects.Graphics;
   private pooledPopupText?: Phaser.GameObjects.Text;
   private lastPoulticeTime: number = 0;
   private lastOilTime: number = 0;
@@ -320,10 +331,10 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
       this.statCardSprite.setAlpha(0.65);
     }
 
-    const statCardTexKey = this.ensureBakedUITexture('ui_hw_stat_card_bg_v1', 376, 80, (g, pad) => {
-      g.fillStyle(0x140f0c, 0.88);
+    const statCardTexKey = this.ensureBakedUITexture('ui_hw_stat_card_bg_v2', 376, 80, (g, pad) => {
+      g.fillStyle(0x141712, 0.91);
       g.fillRoundedRect(pad, pad, 376, 80, 6);
-      g.lineStyle(1.5, 0x6e5228, 0.85);
+      g.lineStyle(1.5, 0xc8963e, 0.82);
       g.strokeRoundedRect(pad, pad, 376, 80, 6);
       g.lineStyle(1, 0x8c6d3b, 0.35);
       g.strokeRoundedRect(pad + 2, pad + 2, 372, 76, 5);
@@ -374,6 +385,7 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
       fontStyle: 'bold',
       color: RUNNING_LABELS.normal.color
     }).setOrigin(1, 0).setDepth(8053);
+    this.fitPlayerNameText();
 
     this.oilValText = HDTextHelper.createText(this, -999, -999, '', {
       fontSize: '10px',
@@ -454,7 +466,7 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
     const initQuestKey = this.ensureBakedUITexture(`ui_hw_quest_bg_${questBoxW}x86_v1`, questBoxW, 86, (g, pad) => {
       g.fillStyle(0x0e1118, 0.85);
       g.fillRoundedRect(pad, pad, questBoxW, 86, 6);
-      g.lineStyle(1.5, 0x6e5228, 0.85);
+      g.lineStyle(1.5, 0xc8963e, 0.82);
       g.strokeRoundedRect(pad, pad, questBoxW, 86, 6);
       g.lineStyle(1, 0x8a6d3b, 0.3);
       g.strokeRoundedRect(pad + 2, pad + 2, questBoxW - 4, 82, 5);
@@ -463,7 +475,7 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
     });
     this.questBg = this.add.image(questBoxX - 2, questBoxY - 2, initQuestKey).setOrigin(0, 0).setDepth(8000);
 
-    this.questHeaderText = HDTextHelper.createText(this, questBoxX + 12, questBoxY + 8, '📜 NHIỆM VỤ HIỆN TẠI [J]:', {
+    this.questHeaderText = HDTextHelper.createText(this, questBoxX + 12, questBoxY + 8, 'NHIỆM VỤ HIỆN TẠI [J]', {
       fontSize: '11px',
       fontStyle: 'bold',
       color: '#e5a93c',
@@ -627,7 +639,7 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
     this.updateTimeWidget(1, 0, 'DAY', 0);
 
     // 4. Banner tên phân khu có nền gỗ tối viền đồng xỉn co giãn động (BUG-028: Tâm tại 640, 138 - hoàn toàn nằm dưới HUD đồng hồ Y:16-94 và tách biệt khỏi popup toast Y:205)
-    this.zoneBannerContainer = this.add.container(640, 138);
+    this.zoneBannerContainer = this.add.container(640, 108);
     this.zoneBannerContainer.setDepth(8500);
     this.zoneBannerBg = this.add.graphics();
 
@@ -651,6 +663,7 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
     this.zoneBannerContainer.setAlpha(0);
 
     // V1.4 - P6: Dựng Thanh Độ Ổn Định Phong Ấn tại đỉnh màn hình (640, 42)
+    this.buildBossHealthBar();
     this.buildBossSealBar();
 
     // 5. Thanh vật phẩm nhanh dưới đáy màn hình đặt tại (640, 688)
@@ -703,6 +716,9 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
     };
     const onInventoryChanged = () => this.updateQuickSlotCounts();
     const onEquipmentChanged = () => this.updateBottomBarEquipment();
+    const onLoreUnlocked = () => {
+      if (this.journalModal?.isOpen) this.journalModal.refresh();
+    };
     const onMemoryAwakened = () => {
       this.redrawStats();
       if (this.journalModal?.isOpen) this.journalModal.refresh();
@@ -710,7 +726,7 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
     const onIdentityRevealed = () => {
       this.redrawStats();
       if (this.journalModal?.isOpen) this.journalModal.refresh();
-      this.showPopupMessage('⚔️ KHÔI PHỤC DANH TÍNH: Bạn là Meliodas Blackwood — The Wolf Lord!');
+      this.showPopupMessage(`⚔️ KHÔI PHỤC DANH TÍNH: Bạn là ${this.playerState.getPlayerDisplayIdentity().plainName}!`);
     };
 
     this.playerState.on('stats_changed', onStatsChanged);
@@ -718,6 +734,7 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
     this.playerState.on('quest_updated', onQuestChanged);
     this.playerState.on('inventory_changed', onInventoryChanged);
     this.playerState.on('equipment_changed', onEquipmentChanged);
+    this.playerState.on('lore_unlocked', onLoreUnlocked);
     this.playerState.on('memory_awakening_changed', onMemoryAwakened);
     this.playerState.on('identity_revealed', onIdentityRevealed);
 
@@ -727,6 +744,7 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
       this.playerState.off('quest_updated', onQuestChanged);
       this.playerState.off('inventory_changed', onInventoryChanged);
       this.playerState.off('equipment_changed', onEquipmentChanged);
+      this.playerState.off('lore_unlocked', onLoreUnlocked);
       this.playerState.off('memory_awakening_changed', onMemoryAwakened);
       this.playerState.off('identity_revealed', onIdentityRevealed);
       // C4-13-09: Dọn dẹp triệt để tweens, timer events và keyboard listeners khi tắt/chuyển scene
@@ -755,8 +773,9 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
       this.zoneBadgeText = undefined;
       this.zoneBadgeMapBtn = undefined;
       if (this.parchmentWorldMapModal) { this.parchmentWorldMapModal.destroy(); this.parchmentWorldMapModal = undefined as any; }
+      if (this.cinematicPilot) { this.cinematicPilot.destroy(true); this.cinematicPilot = undefined; }
       if (this.tornPageModal) { this.tornPageModal.destroy(); this.tornPageModal = undefined as any; }
-      if (this.pooledPopupText) { this.pooledPopupText.destroy(); this.pooledPopupText = undefined as any; }
+      if (this.pooledPopupContainer) { this.pooledPopupContainer.destroy(); this.pooledPopupContainer = undefined; this.pooledPopupBg = undefined; this.pooledPopupText = undefined; }
       if (this.activePanicFadeTween) { this.activePanicFadeTween.stop(); this.activePanicFadeTween = undefined; }
       if (this.panicVignetteGraphics) { this.panicVignetteGraphics.clear(); this.panicVignetteGraphics = undefined as any; }
       if (this.activeRedDangerTween) { this.activeRedDangerTween.stop(); this.activeRedDangerTween = undefined; }
@@ -785,6 +804,8 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
         this.zoneBannerContainer.destroy();
         this.zoneBannerContainer = undefined as any;
       }
+      this.bossHealthContainer?.destroy();
+      this.bossHealthDisplay = '';
       if (this.bossSealContainer) { this.bossSealContainer.destroy(); this.bossSealContainer = undefined as any; }
       if (this.quickSlotContainer) { this.quickSlotContainer.destroy(); this.quickSlotContainer = undefined as any; }
       if (this.verticalTaskbarContainer) { this.verticalTaskbarContainer.destroy(); this.verticalTaskbarContainer = undefined as any; }
@@ -818,9 +839,13 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
     this.focusOverlayContainer.add([focusBg, focusText]);
 
     this.boundWindowBlur = () => {
-      if (this.focusOverlayContainer) {
-        this.focusOverlayContainer.setVisible(true);
-      }
+      this.time.delayedCall(120, () => {
+        if (!this.scene || !this.scene.isActive()) return;
+        const hasDocFocus = typeof document !== 'undefined' && document.hasFocus();
+        if (!hasDocFocus && this.focusOverlayContainer) {
+          this.focusOverlayContainer.setVisible(true);
+        }
+      });
     };
 
     this.boundWindowFocus = () => {
@@ -839,6 +864,13 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
         this.focusOverlayContainer.setVisible(false);
       }
     });
+    if (this.input.keyboard) {
+      this.input.keyboard.on('keydown', () => {
+        if (this.focusOverlayContainer && this.focusOverlayContainer.visible) {
+          this.focusOverlayContainer.setVisible(false);
+        }
+      });
+    }
 
     // Cập nhật ban đầu
     this.redrawStats();
@@ -849,24 +881,26 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
     if (this.input.keyboard) {
       const numKeyNames = ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT'];
       for (let i = 0; i < 8; i++) {
-        this.input.keyboard.on(`keydown-${numKeyNames[i]}`, () => {
-          if (this.isAnyModalOpen) return;
-          this.useOrSelectSlot(i);
+        this.input.keyboard.on(`keydown-${numKeyNames[i]}`, (event: KeyboardEvent) => {
+          if (this.isAnyModalOpen || event.repeat) return;
+          // The physical shortcuts for poultice and oil already consume one item
+          // through GameScene, which also plays the use-item animation.
+          if (i < 2) this.selectQuickSlot(i);
+          else this.useOrSelectSlot(i);
         });
       }
-      this.input.keyboard.on('keydown-Q', () => {
-        if (this.isAnyModalOpen) return;
+      this.input.keyboard.on('keydown-Q', (event: KeyboardEvent) => {
+        if (this.isAnyModalOpen || event.repeat) return;
         this.selectQuickSlot(3);
-        this.events.emit('ui_throw_lure');
       });
-      this.input.keyboard.on('keydown-F', () => {
-        if (this.isAnyModalOpen) return;
+      this.input.keyboard.on('keydown-F', (event: KeyboardEvent) => {
+        if (this.isAnyModalOpen || event.repeat) return;
         this.selectQuickSlot(4);
-        this.events.emit('ui_toggle_lantern');
       });
 
       const hasBlockingOverlayModal = (): boolean => Boolean(
         this.isDialogueActive ||
+        this.cinematicPilot?.isActive() ||
         (this.gameOverModal && this.gameOverModal.isOpen) ||
         (this.pauseModal && this.pauseModal.isOpen) ||
         (this.tornPageModal && this.tornPageModal.isOpen) ||
@@ -949,7 +983,9 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
     const barX = 42;
     const barWidth = 175;
 
-    const healthW = Math.round(Math.max(0, Math.min(barWidth, (stats.health / stats.maxHealth) * barWidth)));
+    const maxH = Math.max(1, Math.round(stats.maxHealth));
+    const curH = Phaser.Math.Clamp(Math.round(stats.health), 0, maxH);
+    const healthW = Math.round(barWidth * curH / maxH);
     const staminaW = Math.round(Math.max(0, Math.min(barWidth, (stats.stamina / stats.maxStamina) * barWidth)));
     const composureW = Math.round(Math.max(0, Math.min(barWidth, (stats.composure / stats.maxComposure) * barWidth)));
 
@@ -967,7 +1003,7 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
       g.clear();
 
       // 1. Thanh Máu (Đỏ 3D, Cao 10px, chuyển màu mượt khi tụt/hồi)
-      const hRatio = stats.health / stats.maxHealth;
+      const hRatio = curH / maxH;
       let hDark = 0x8b1e16;
       let hLight = 0xe74c3c;
       if (hRatio <= 0.25) {
@@ -977,7 +1013,7 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
         hDark = 0x935116;
         hLight = 0xe67e22;
       }
-      this.drawThickBar(g, barX, 32, barWidth, 10, stats.health, stats.maxHealth, hDark, hLight);
+      this.drawThickBar(g, barX, 32, barWidth, 10, curH, maxH, hDark, hLight);
 
       // 2. Thanh Thể Lực (Vàng Hoàng Kim 3D, Cao 9px)
       const sRatio = stats.stamina / stats.maxStamina;
@@ -1004,8 +1040,6 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
     }
 
     // C4-13-09: Tối ưu Dirty-Checking cho các chỉ số HUD - chỉ set text và màu khi giá trị số thay đổi
-    const curH = Math.round(stats.health);
-    const maxH = Math.round(stats.maxHealth);
     if (this.healthValText && (this.lastCurH !== curH || this.lastMaxH !== maxH)) {
       this.lastCurH = curH;
       this.lastMaxH = maxH;
@@ -1026,6 +1060,7 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
     const runningLabel = RUNNING_LABELS[runningState];
     if (this.runningStateText && this.runningStateText.text !== runningLabel.text) {
       this.runningStateText.setText(runningLabel.text).setColor(runningLabel.color);
+      this.fitPlayerNameText();
     }
 
     const curC = Math.round(stats.composure);
@@ -1033,8 +1068,16 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
     if (this.composureValText && (this.lastCurC !== curC || this.lastMaxC !== maxC)) {
       this.lastCurC = curC;
       this.lastMaxC = maxC;
+      const survCfg = BALANCE_CONFIG.survival;
+      const cColor = curC < survCfg.composurePanicThreshold
+        ? '#ff4757'
+        : curC < survCfg.composureFearThreshold
+          ? '#ff7b9c'
+          : curC <= survCfg.composureUneasyThreshold
+            ? '#f3b86d'
+            : '#a29bfe';
       this.composureValText.setText(`Tinh Thần: ${curC}/${maxC}`);
-      this.composureValText.setColor(curC <= 0 ? '#ff3838' : curC <= maxC * 0.3 ? '#fd79a8' : '#a29bfe');
+      this.composureValText.setColor(cColor);
       this.composureValText.setPosition(228, 64);
     }
 
@@ -1083,7 +1126,21 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
         this.playerNameText.setText(identity.hudBadge);
         this.playerNameText.setColor(identity.isRevealed ? '#ffc048' : '#e5a93c');
         this.playerNameText.setStroke(identity.isRevealed ? '#3d1a04' : '#000000', identity.isRevealed ? 3 : 2);
+        this.fitPlayerNameText();
       }
+    }
+  }
+
+  /**
+   * HW-AG-FIX-09: Đảm bảo danh xưng dài không bao giờ đè lên nhãn trạng thái chạy góc phải
+   */
+  private fitPlayerNameText(): void {
+    if (!this.playerNameText) return;
+    this.playerNameText.setScale(1, 1);
+    const statusWidth = this.runningStateText ? this.runningStateText.width : 75;
+    const maxAllowedW = Math.max(140, 377 - statusWidth - 26 - 10);
+    if (this.playerNameText.width > maxAllowedW) {
+      this.playerNameText.setScale(maxAllowedW / this.playerNameText.width, 1);
     }
   }
 
@@ -1881,6 +1938,17 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
     if (this.promptWorldTarget && this.promptContainer && this.promptContainer.alpha > 0) {
       this.updatePromptPosition();
     }
+    const gameScene = this.scene.get('GameScene') as any;
+    const player = gameScene?.player;
+    const pBody = player?.body as Phaser.Physics.Arcade.Body | undefined;
+    const isPlayerMoving = Boolean(
+      (player?.hasMovementInput?.()) ||
+      (pBody && (Math.abs(pBody.velocity.x) > 8 || Math.abs(pBody.velocity.y) > 8))
+    );
+    if (isPlayerMoving || this.isAnyModalOpen || gameScene?.dialogueSystem?.isActive) {
+      ItemTooltipHelper.getInstance().hide();
+      this.hideCompactBottomTooltip();
+    }
     this.updatePanicVignette(time);
     this.redrawStats(); // V152-06A: Cập nhật thể lực mượt mà theo thời gian thực khi chạy/hồi
   }
@@ -1916,7 +1984,8 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
 
     // Kiểm tra điều kiện trong trận Boss Miếu Chuông Phế Tích
     const isBossFight = gameScene?.isBossFightActive && currentZone === 'broken_bell_shrine';
-    const panicThreshold = isBossFight ? 50 : 40;
+    const survCfg = BALANCE_CONFIG.survival;
+    const panicThreshold = isBossFight ? survCfg.composureBossCurseThreshold : survCfg.composureUneasyThreshold;
     const isSafeState = !isPanicEnabled || (!isBossFight && isProtectedZone) || composure >= panicThreshold;
 
     if (isSafeState) {
@@ -2041,13 +2110,14 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
 
     // Cảnh báo HUD khi bước vào các ngưỡng nguy hiểm (quản lý tập trung, cooldown rõ ràng)
     const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
-    if (composure < 15) {
-      // Ngưỡng Hoảng Loạn Nguy Kịch (<15/100): Cảnh báo tâm trí rạn nứt
+    if (composure < survCfg.composurePanicThreshold + 5) {
+      // Ngưỡng Hoảng Loạn Nguy Kịch (<15/100): Cảnh báo tâm trí rạn nứt + nhịp thở hoảng loạn
       if (now - this.lastPanicWarningTime > 16000) {
         this.lastPanicWarningTime = now;
         this.showPopupMessage('⚠️ Tâm trí đang rạn nứt... Hãy tìm ánh lửa ngay!');
+        AudioManager.getInstance().playUneasyBreathing();
       }
-    } else if (composure < 35) {
+    } else if (composure < survCfg.composureUneasyThreshold - 5) {
       // Ngưỡng Bất An & Sợ Hãi (15..34/100)
       if (now - this.lastDarknessWarningTime > 18000) {
         this.lastDarknessWarningTime = now;
@@ -2298,12 +2368,18 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
       const countTxt = this.inventorySlotCounts[i];
       const keyTxt = this.inventorySlotKeyTexts[i];
 
+      const baseImg = this.inventorySlotBaseImages[i];
+      const slotBg = this.inventorySlotGfx[i];
+
       if (!slot || !slot.itemId) {
         if (iconTxt) iconTxt.setText('').setAlpha(1.0);
-        if (iconImg) iconImg.setVisible(false);
+        if (iconImg) iconImg.clearTint().setVisible(false);
         if (countTxt) countTxt.setText('');
         if (keyTxt) keyTxt.setColor('#7a6855');
+        if (baseImg) baseImg.clearTint().setAlpha(1.0);
+        if (slotBg) slotBg.setAlpha(1.0);
       } else {
+        const hasStock = slot.count > 0;
         // BUG-025: Hiển thị 100% biểu tượng Pixel Art sắc nét từ ItemIconHelper (chống emoji □)
         const iconRes = ItemIconHelper.resolveItemIcon(this, slot.itemId);
         if (iconImg) {
@@ -2314,23 +2390,37 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
           }
           iconImg.setDisplaySize(22, 22);
           iconImg.setVisible(true);
-          iconImg.setAlpha(slot.count > 0 ? 1.0 : 0.4);
+          if (hasStock) {
+            iconImg.clearTint();
+            iconImg.setAlpha(1.0);
+          } else {
+            // HW-AG-FIX-08: Giữ binding ô nhưng làm mờ + xỉn màu rõ rệt khi hết đồ (x0)
+            iconImg.setTint(0x5a6058);
+            iconImg.setAlpha(0.24);
+          }
+        }
+        if (baseImg) {
+          if (hasStock) baseImg.clearTint().setAlpha(1.0);
+          else baseImg.setTint(0x6d746b).setAlpha(0.65);
+        }
+        if (slotBg) {
+          slotBg.setAlpha(hasStock ? 1.0 : 0.65);
         }
         if (iconTxt) iconTxt.setText('');
         if (countTxt) {
-          // Ô [1] và [2] hiện x0 nếu hết đồ để người chơi nhận biết; các ô khác hiện nếu > 0
-          if (slot.count > 0) {
+          // Ô [1] và [2] giữ binding khi hết đồ: hiển thị "—" xám thay cho "x0" gây hiểu nhầm
+          if (hasStock) {
             countTxt.setText(`x${slot.count}`);
             countTxt.setColor('#2ecc71');
           } else if (i < 2) {
-            countTxt.setText('x0');
-            countTxt.setColor('#7f8c8d');
+            countTxt.setText('—');
+            countTxt.setColor('#737b71');
           } else {
             countTxt.setText('');
           }
         }
         if (keyTxt) {
-          keyTxt.setColor(slot.count > 0 ? '#f1c40f' : '#baa892');
+          keyTxt.setColor(hasStock ? '#f1c40f' : '#6c736a');
         }
       }
     }
@@ -2574,7 +2664,7 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
       // Nền bán trong suốt dịu mắt, hòa nhịp với bối cảnh rừng sương
       g.fillStyle(0x0e1118, 0.85);
       g.fillRoundedRect(pad, pad, questBoxW, questBoxH, 6);
-      g.lineStyle(1.5, 0x6e5228, 0.85);
+      g.lineStyle(1.5, 0xc8963e, 0.82);
       g.strokeRoundedRect(pad, pad, questBoxW, questBoxH, 6);
       g.lineStyle(1, 0x8a6d3b, 0.3);
       g.strokeRoundedRect(pad + 2, pad + 2, questBoxW - 4, questBoxH - 4, 5);
@@ -2857,7 +2947,6 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
 
     this.zoneTitleText.setText(atmosphere.titleVietnamese);
     this.zoneSubtitleText.setText(atmosphere.subTitleVietnamese);
-    this.updateZoneBadge(atmosphere.titleVietnamese);
 
     // V14-P8-12: Tự động tính chiều rộng khung viền dựa theo độ dài thực tế của chữ + lề an toàn >= 32px mỗi bên
     const maxTextW = Math.max(this.zoneTitleText.width, this.zoneSubtitleText.width);
@@ -2993,12 +3082,7 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
    * V15-48: Trả lại tiêu điểm cho canvas game khi người chơi đóng modal hoặc hội thoại
    */
   public focusGameCanvas(): void {
-    try {
-      window.focus();
-      if (this.game && this.game.canvas) {
-        this.game.canvas.focus();
-      }
-    } catch {}
+    focusGameCanvasSafely(this.game?.canvas);
   }
 
   public get isDialogueActive(): boolean {
@@ -3007,6 +3091,7 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
 
   public get isAnyModalOpen(): boolean {
     return this.isDialogueActive ||
+      Boolean(this.cinematicPilot?.isActive()) ||
       (!!this.craftingModal && this.craftingModal.isOpen) ||
       (!!this.journalModal && this.journalModal.isOpen) ||
       (!!this.pauseModal && this.pauseModal.isOpen) ||
@@ -3061,6 +3146,7 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
    */
   public setHUDVisible(visible: boolean): void {
     this.hudVisible = visible;
+    if (!visible) this.bossHealthContainer?.setVisible(false);
     if (this.statCardSprite) this.statCardSprite.setVisible(visible);
     if (this.statCardBg) this.statCardBg.setVisible(visible);
     if (this.playerNameText) this.playerNameText.setVisible(visible);
@@ -3117,7 +3203,7 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
     this.updateVerticalTaskbarStates();
   }
 
-  public handleModalClosed(): void {
+  public handleModalClosed(resumeAfterReading = false): void {
     this.lastModalCloseTime = Date.now();
     this.updateVerticalTaskbarStates();
     if (!this.isAnyModalOpen) {
@@ -3128,14 +3214,44 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
       this.updateQuickSlotCounts();
       // C4-13-11: Luôn trả lại quyền điều khiển nhân vật sạch sẽ khi đóng bảng
       const gameScene = this.scene.get('GameScene') as any;
-      if (gameScene && gameScene.player && typeof gameScene.player.resetAllInputState === 'function') {
-        gameScene.player.resetAllInputState();
-      }
       this.focusGameCanvas();
+      if (resumeAfterReading) gameScene?.player?.resumeHeldMovementAfterReading();
+      else gameScene?.player?.resetAllInputState();
     }
   }
 
+  public playCinematicDialogue(config: CinematicDialogueConfig): CinematicDialoguePlayer {
+    if (this.cinematicPilot) {
+      this.cinematicPilot.destroy(true);
+      this.cinematicPilot = undefined;
+    }
+    if (this.activePopupTween) {
+      this.activePopupTween.stop();
+      this.activePopupTween = undefined;
+    }
+    if (this.activePopup) {
+      this.activePopup.setVisible(false);
+    }
+    this.setDialogueActive(true);
+    this.cinematicPilot = new CinematicDialoguePlayer(this, {
+      ...config,
+      onComplete: (wasSkipped) => {
+        this.cinematicPilot = undefined;
+        this.lastModalCloseTime = Date.now();
+        this.setDialogueActive(false);
+        config.onComplete?.(wasSkipped);
+      },
+    });
+    this.cinematicPilot.start();
+    return this.cinematicPilot;
+  }
+
   public handleESC(): void {
+    if (this.cinematicPilot?.isActive()) {
+      AudioManager.getInstance().playUICancel();
+      this.cinematicPilot.destroy(true);
+      return;
+    }
     if (this.gameOverModal && this.gameOverModal.isOpen) return;
     const gameScene = this.scene.get('GameScene') as any;
     if (gameScene && gameScene.endingSystem && gameScene.endingSystem.isEndingActive) {
@@ -3340,6 +3456,10 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
       this.campfireModal = new CampfireModal(this);
       this.campfireModal.onOpen = () => this.handleModalOpened();
       this.campfireModal.onClose = () => this.handleModalClosed();
+      this.campfireModal.onContemplate = () => {
+        const gs = this.scene.get('GameScene') as any;
+        gs?.playMomentOfSilence?.('bellhollow_hearth');
+      };
     }
     return this.campfireModal;
   }
@@ -3434,7 +3554,7 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
     if (!this.tornPageModal) {
       this.tornPageModal = new TornPageModal(this);
       this.tornPageModal.onOpen = () => this.handleModalOpened();
-      this.tornPageModal.onClose = () => this.handleModalClosed();
+      this.tornPageModal.onClose = () => this.handleModalClosed(true);
     }
     return this.tornPageModal;
   }
@@ -3451,7 +3571,6 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
     if (this.cauldronModal && this.cauldronModal.isOpen) this.cauldronModal.close();
     if (this.parchmentWorldMapModal && this.parchmentWorldMapModal.isOpen) this.parchmentWorldMapModal.close();
 
-    this.handleModalOpened();
     this.setInteractionPrompt(null);
 
     const wasRevealedBeforeStow = this.playerState.canRevealPlayerIdentity();
@@ -3502,7 +3621,7 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
   ): void {
     const mm = this.getMiniMapWidget();
     mm.updateZoneTerrain(zone, colliders, transitions);
-    this.updateZoneBadge(zone.name);
+    this.updateZoneBadge(zone.titleVietnamese);
   }
 
   public updateZoneBadge(zoneName?: string): void {
@@ -3524,53 +3643,124 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
     }
   }
 
-  public showPopupMessage(msg: string): void {
+  private resolvePopupSeverity(msg: string, explicit?: 'success' | 'info' | 'warning' | 'danger'): 'success' | 'info' | 'warning' | 'danger' {
+    if (explicit) return explicit;
+    const lower = msg.toLocaleLowerCase();
+    if (
+      msg.includes('💀') || msg.includes('🩸') || msg.includes('❌') || msg.includes('💔') ||
+      lower.includes('nguy kịch') || lower.includes('tử vong') || lower.includes('hấp hối') ||
+      lower.includes('cạn kiệt') || lower.includes('tuyệt vọng')
+    ) {
+      return 'danger';
+    }
+    if (
+      msg.includes('⚠️') || msg.includes('👁️') || msg.includes('🦇') || msg.includes('🍂') ||
+      lower.includes('quạ bóng tối') || lower.includes('kẻ lắng nghe') || lower.includes('tinh thần') && lower.includes('gặm nhấm') ||
+      lower.includes('tâm trí đang rạn nứt') || lower.includes('rút cạn tinh thần') ||
+      lower.includes('chưa có') || lower.includes('không đủ') || lower.includes('đang khóa')
+    ) {
+      return 'warning';
+    }
+    if (
+      msg.includes('✔') || msg.includes('✅') || msg.includes('🎉') || msg.includes('⚔') ||
+      msg.includes('👑') || msg.includes('🌿') || msg.includes('🏮') || msg.includes('🍵') ||
+      msg.includes('💚') || msg.includes('✨') ||
+      lower.includes('thành công') || lower.includes('đã mở') || lower.includes('nhận được') ||
+      lower.includes('thu được') || lower.includes('hoàn thành') || lower.includes('xua tan') ||
+      lower.includes('đã dùng') || lower.includes('đã ăn') || lower.includes('đã trang bị') || lower.includes('đã thắp')
+    ) {
+      return 'success';
+    }
+    return 'info';
+  }
+
+  public showPopupMessage(msg: string, explicitSeverity?: 'success' | 'info' | 'warning' | 'danger', preferredWidth = 580): void {
+    if (this.cinematicPilot?.isActive()) return;
     if (this.activePopupTween) {
       this.activePopupTween.stop();
       this.activePopupTween = undefined;
     }
 
-    // BUG-028: Tái sử dụng Text pooled đặt tại Y=205 trôi nhẹ lên Y=195 -> Y=185, hoàn toàn tách biệt khỏi Zone Banner (Y=138, đáy 165)
-    if (!this.pooledPopupText) {
-      this.pooledPopupText = HDTextHelper.createText(this, 640, 205, '', {
-        fontSize: '15px',
+    const severity = this.resolvePopupSeverity(msg, explicitSeverity);
+    const palette: Record<'success' | 'info' | 'warning' | 'danger', { text: string; border: number; bg: number }> = {
+      success: { text: '#66d99a', border: 0x38b87c, bg: 0x101c15 },
+      info: { text: '#E8DFC8', border: 0x8d7b56, bg: 0x151813 },
+      warning: { text: '#f3b64e', border: 0xC8963E, bg: 0x20180d },
+      danger: { text: '#ff7675', border: 0xc0392b, bg: 0x241010 }
+    };
+    const style = palette[severity];
+    const inset = 14;
+    const lift = 20;
+    const viewW = this.scale.gameSize.width;
+    const viewH = this.scale.gameSize.height;
+    const maxTextW = Math.min(preferredWidth, Math.max(1, viewW - 2 * inset - 36));
+
+    // BUG-028: Tái sử dụng Container pooled đặt tại Y=205 trôi nhẹ lên Y=195 -> Y=185, tách biệt Zone Banner
+    if (!this.pooledPopupContainer || !this.pooledPopupBg || !this.pooledPopupText) {
+      this.pooledPopupContainer = this.add.container(640, 205).setDepth(10000);
+      this.pooledPopupBg = this.add.graphics();
+      this.pooledPopupText = HDTextHelper.createText(this, 0, 0, '', {
+        fontSize: '14.5px',
         fontStyle: 'bold',
-        color: '#2ecc71',
-        backgroundColor: '#0b0e14ee',
-        padding: { x: 16, y: 8 },
+        color: style.text,
+        align: 'center',
         stroke: '#000000',
-        strokeThickness: 2
-      }).setOrigin(0.5, 0.5).setDepth(10000);
+        strokeThickness: 2,
+        wordWrap: { width: maxTextW, useAdvancedWrap: true },
+        lineSpacing: 3
+      }).setOrigin(0.5, 0.5);
+      this.pooledPopupContainer.add([this.pooledPopupBg, this.pooledPopupText]);
     }
 
+    const container = this.pooledPopupContainer;
+    const bg = this.pooledPopupBg;
     const popup = this.pooledPopupText;
-    popup.setText(msg);
-    popup.setPosition(640, 205);
-    popup.setAlpha(1);
-    popup.setVisible(true);
 
-    this.activePopup = popup;
+    popup.setColor(style.text);
+    popup.setWordWrapWidth(maxTextW, true);
+    popup.setText(msg);
+    const textScale = Math.min(1, maxTextW / Math.max(1, popup.width),
+      Math.max(1, viewH - 2 * inset - lift - 18) / Math.max(1, popup.height));
+    popup.setScale(textScale);
+
+    const boxW = Math.min(viewW - 2 * inset, Math.max(220, Math.ceil(popup.displayWidth) + 36));
+    const boxH = Math.max(38, Math.ceil(popup.displayHeight) + 18);
+    const isZoneBannerVisible = Boolean(this.zoneBannerContainer && this.zoneBannerContainer.visible && this.zoneBannerContainer.alpha > 0.02);
+    const bossPanelBottom = this.bossSealContainer?.visible ? 185 : this.bossHealthContainer?.visible ? 135 : 0;
+    const preferredY = Math.max(isZoneBannerVisible ? 168 : 114, bossPanelBottom > 0 ? bossPanelBottom + lift + boxH / 2 : 0);
+    const startY = Phaser.Math.Clamp(preferredY, inset + lift + boxH / 2, viewH - inset - boxH / 2);
+    bg.clear();
+    bg.fillStyle(style.bg, 0.94);
+    bg.fillRoundedRect(-boxW / 2, -boxH / 2, boxW, boxH, 6);
+    bg.lineStyle(1.5, style.border, 0.9);
+    bg.strokeRoundedRect(-boxW / 2, -boxH / 2, boxW, boxH, 6);
+
+    container.setPosition(viewW / 2, startY);
+    container.setAlpha(1);
+    container.setVisible(true);
+
+    this.activePopup = container;
 
     // V152-06A: Tăng thời lượng hiển thị thông báo lên 4.5 đến 6.0 giây (+40ms/ký tự, tối đa 7.5s) kèm fade-out 0.5s
     const holdDuration = Math.min(7000, Math.max(4000, 4000 + msg.length * 40));
     const fadeDuration = 500;
 
     this.activePopupTween = this.tweens.add({
-      targets: popup,
-      y: 195,
+      targets: container,
+      y: startY - lift / 2,
       duration: 250,
       ease: 'Quad.easeOut',
       onComplete: () => {
         this.activePopupTween = this.tweens.add({
-          targets: popup,
+          targets: container,
           alpha: 0,
-          y: 185,
+          y: startY - lift,
           delay: holdDuration,
           duration: fadeDuration,
           ease: 'Quad.easeIn',
           onComplete: () => {
-            popup.setVisible(false);
-            if (this.activePopup === popup) {
+            container.setVisible(false);
+            if (this.activePopup === container) {
               this.activePopup = undefined;
               this.activePopupTween = undefined;
             }
@@ -3649,154 +3839,176 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
   }
 
   /**
-   * Dựng khung hộp thoại ở đáy Canvas với chỗ trống cho lời thoại dài và lời nhắc tiếp tục.
+   * DEV03-R1 (M1): Thống nhất toàn bộ Type B Standard Portrait Dialogue theo Art Direction PILOT-R3
+   * (Chân dung không khung, nền gradient tối liền mạch, Typography Serif tiếng Việt, dải phân cách Gothic).
    */
   private buildDialogueUI(): void {
     if (this.dialogueContainer) return;
 
-    const boxWidth = 1060;
-    const boxHeight = DIALOGUE_HEIGHT;
-    const halfW = boxWidth / 2;
-    const halfH = boxHeight / 2;
+    const w = 1280;
+    const h = 720;
+    const gothicSerif = "'Palatino Linotype', 'Book Antiqua', Georgia, 'Hollow Woods UI', serif";
 
-    this.dialogueContainer = this.add.container(640, DIALOGUE_BOTTOM - halfH);
+    this.dialogueContainer = this.add.container(0, 0);
     this.dialogueContainer.setDepth(9000);
 
-    // V152-06B: Khung hộp thoại Pixel Art từ UI Pack
-    let dialogueBgSprite: Phaser.GameObjects.Image | undefined;
-    if (this.textures.exists('ui_pack_panel_dialogue')) {
-      dialogueBgSprite = this.add.image(0, 0, 'ui_pack_panel_dialogue');
-      dialogueBgSprite.setDisplaySize(boxWidth, boxHeight);
-      dialogueBgSprite.setTint(0xbaa187);
-      dialogueBgSprite.setAlpha(0.65);
+    // Kết cấu gradient Canvas 2D mượt mà đồng nhất PILOT-R3 (không khung hộp chữ nhật cứng)
+    const gradTexKey = '__hw_typeb_ambient_grad';
+    if (!this.textures.exists(gradTexKey)) {
+      const canvasTex = this.textures.createCanvas(gradTexKey, w, h);
+      const ctx = canvasTex?.getContext();
+      if (canvasTex && ctx) {
+        ctx.clearRect(0, 0, w, h);
+
+        const leftGrad = ctx.createLinearGradient(0, 0, 260, 0);
+        leftGrad.addColorStop(0, 'rgba(5, 7, 6, 0.28)');
+        leftGrad.addColorStop(0.6, 'rgba(5, 7, 6, 0.08)');
+        leftGrad.addColorStop(1, 'rgba(5, 7, 6, 0)');
+        ctx.fillStyle = leftGrad;
+        ctx.fillRect(0, 0, 260, h);
+
+        const rightGrad = ctx.createLinearGradient(w, 0, w - 260, 0);
+        rightGrad.addColorStop(0, 'rgba(5, 7, 6, 0.28)');
+        rightGrad.addColorStop(0.6, 'rgba(5, 7, 6, 0.08)');
+        rightGrad.addColorStop(1, 'rgba(5, 7, 6, 0)');
+        ctx.fillStyle = rightGrad;
+        ctx.fillRect(w - 260, 0, 260, h);
+
+        const bottomGrad = ctx.createLinearGradient(0, 424, 0, h);
+        bottomGrad.addColorStop(0, 'rgba(6, 8, 7, 0)');
+        bottomGrad.addColorStop(0.28, 'rgba(6, 8, 7, 0.40)');
+        bottomGrad.addColorStop(0.54, 'rgba(6, 8, 7, 0.78)');
+        bottomGrad.addColorStop(0.80, 'rgba(6, 8, 7, 0.92)');
+        bottomGrad.addColorStop(1, 'rgba(6, 8, 7, 0.96)');
+        ctx.fillStyle = bottomGrad;
+        ctx.fillRect(0, 424, w, h - 424);
+        canvasTex.refresh();
+      }
     }
 
-    // Nền hộp thoại giấy da cổ sẫm màu viền đồng cổ kính (V15-25)
-    const bg = this.add.graphics();
-    bg.fillStyle(0x140e0a, 0.96);
-    bg.fillRoundedRect(-halfW, -halfH, boxWidth, boxHeight, 8);
-    // Viền đồng kép cổ kính
-    bg.lineStyle(2, 0x6e5228, 1);
-    bg.strokeRoundedRect(-halfW, -halfH, boxWidth, boxHeight, 8);
-    bg.lineStyle(1, 0x8c6d3b, 0.85);
-    bg.strokeRoundedRect(-halfW + 3, -halfH + 3, boxWidth - 6, boxHeight - 6, 6);
-
-    // 4 Đinh tán đồng tại 4 góc
-    const rivetOffset = 11;
-    const drawRivet = (rx: number, ry: number) => {
-      bg.fillStyle(0x2d1f14, 0.95);
-      bg.fillCircle(rx, ry, 3.5);
-      bg.fillStyle(0xb89058, 0.95);
-      bg.fillCircle(rx, ry, 2.2);
-    };
-    drawRivet(-halfW + rivetOffset, -halfH + rivetOffset);
-    drawRivet(halfW - rivetOffset, -halfH + rivetOffset);
-    drawRivet(-halfW + rivetOffset, halfH - rivetOffset);
-    drawRivet(halfW - rivetOffset, halfH - rivetOffset);
-
-    // Vách ngăn kim loại mảnh phân chia khung ảnh chân dung và nội dung thoại
-    bg.lineStyle(1, 0x4a361e, 0.65);
-    bg.lineBetween(-halfW + 104, -halfH + 16, -halfW + 104, halfH - 16);
-
-    // Hỗ trợ click chuột trực tiếp lên hộp thoại để tiếp tục
-    bg.setInteractive(
-      new Phaser.Geom.Rectangle(-halfW, -halfH, boxWidth, boxHeight),
-      Phaser.Geom.Rectangle.Contains
-    );
-    if (bg.input) {
-      bg.input.cursor = 'pointer';
+    if (this.textures.exists(gradTexKey)) {
+      this.dialogueGradientBg = this.add.image(w / 2, h / 2, gradTexKey);
     }
-    bg.on('pointerdown', () => {
+
+    // Vùng click tương tác rộng phía dưới màn hình để chuyển câu thoại thuận tiện
+    this.dialogueHitZone = this.add
+      .zone(w / 2, 615, w, 210)
+      .setInteractive({ useHandCursor: true });
+    this.dialogueHitZone.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
+      if (pointer.rightButtonDown()) return;
       if (this.dialogueAdvanceHandler) {
         this.dialogueAdvanceHandler();
       }
     });
 
-    // Khung chân dung bên trái đóng viền trang trọng (76×76 px, căn giữa theo trục Y: -38 đến +38)
-    const portraitBg = this.add.graphics();
-    const pX = -halfW + 56;
-    const pY = 0;
-    const pSize = 76;
-    portraitBg.fillStyle(0x1a1410, 1);
-    portraitBg.fillRoundedRect(pX - pSize / 2, pY - pSize / 2, pSize, pSize, 6);
-    portraitBg.lineStyle(1.5, 0x8c6d3b, 1);
-    portraitBg.strokeRoundedRect(pX - pSize / 2, pY - pSize / 2, pSize, pSize, 6);
-    portraitBg.lineStyle(0.5, 0xd4af37, 0.5);
-    portraitBg.strokeRoundedRect(pX - pSize / 2 + 2, pY - pSize / 2 + 2, pSize - 4, pSize - 4, 4);
+    // Chân dung không khung bên trái: Meliodas (listener dimming nhẹ theo Speaker Focus PILOT-R3)
+    const leftKey = this.textures.exists('pilot_wayfarer_bust') ? 'pilot_wayfarer_bust' : 'satyr_portrait';
+    this.dialogueWayfarerPortrait = this.add.image(188, 536, leftKey);
+    if (leftKey === 'pilot_wayfarer_bust') {
+      this.dialogueWayfarerPortrait.setScale(0.68);
+    } else {
+      this.dialogueWayfarerPortrait.setScale(2.0);
+      this.dialogueWayfarerPortrait.texture?.setFilter(Phaser.Textures.FilterMode.NEAREST);
+    }
+    this.dialogueWayfarerPortrait.setTint(0x7d817b);
+    this.dialogueWayfarerPortrait.setAlpha(0.90);
 
-    // Chân dung người nói chuẩn Pixel Art 64×64 px nguyên bản sắc nét
-    this.dialoguePortraitSprite = this.add.image(pX, pY, 'satyr_portrait');
-    this.dialoguePortraitSprite.setDisplaySize(64, 64);
+    // Chân dung không khung bên phải: NPC tương tác (integer nearest-neighbor cho pixel art sắc nét)
+    this.dialoguePortraitSprite = this.add.image(1088, 560, 'portrait_edda');
+    this.dialoguePortraitSprite.setVisible(false);
 
-    // BUG-040: Huy hiệu nền bảng tên người nói (Speaker Nameplate Badge Graphics) căn chỉnh chuẩn xác theo nội dung
-    this.dialogueSpeakerBadgeGfx = this.add.graphics();
+    // Vai trò / Chức danh tinh tế ngay phía trên tên người nói
+    this.dialogueSpeakerTitleText = HDTextHelper.createText(this, w / 2, 536, '', {
+      fontFamily: gothicSerif,
+      fontSize: '12px',
+      fontStyle: 'italic',
+      color: '#bfb7a5',
+      stroke: '#050605',
+      strokeThickness: 2.0,
+      padding: { left: 6, right: 6, top: 2, bottom: 2 }
+    }).setOrigin(0.5, 0.5);
 
-    // Tên người nói nổi bật chuẩn HD Tiếng Việt (Cỡ 19px bold vàng kim Ember Gold)
-    this.dialogueSpeakerText = HDTextHelper.createText(this, -halfW + 126, -halfH + 18, '', {
+    // Tên người nói màu trắng ngà PILOT-R3 (không dùng bảng tên vàng cũ)
+    this.dialogueSpeakerText = HDTextHelper.createText(this, w / 2, 558, '', {
+      fontFamily: gothicSerif,
       fontSize: '19px',
       fontStyle: 'bold',
-      color: '#f1c40f',
-      stroke: '#000000',
-      strokeThickness: 2.5,
-      padding: { left: 4, right: 6, top: 2, bottom: 2 }
-    });
+      color: '#f4f0e6',
+      stroke: '#050605',
+      strokeThickness: 2.8,
+      padding: { left: 8, right: 8, top: 2, bottom: 2 }
+    }).setOrigin(0.5, 0.5);
 
-    // Chức danh / Vai trò người nói (Cỡ 13px bold ngà ấm áp)
-    this.dialogueSpeakerTitleText = HDTextHelper.createText(this, -halfW + 126, -halfH + 22, '', {
-      fontSize: '13px',
-      fontStyle: 'bold',
-      color: '#d8ccb8',
-      stroke: '#000000',
-      strokeThickness: 2,
-      padding: { left: 2, right: 6, top: 2, bottom: 2 }
-    });
+    // Đường phân cách Gothic đồng bộ CinematicDialoguePlayer (ui_gothic_divider + kim cương trung tâm)
+    this.dialogueNameDivider = this.add.container(w / 2, 581);
+    const divLine = this.add.graphics();
+    divLine.lineStyle(1.2, 0xb8af9a, 0.56);
+    divLine.lineBetween(-228, 0, 228, 0);
+    divLine.lineStyle(0.75, 0x8f8776, 0.35);
+    divLine.lineBetween(-178, 3, 178, 3);
+    this.dialogueNameDivider.add(divLine);
 
-    // Vạch đồng kẻ ngang mảnh trang trí dưới tên người nói
-    this.dialogueNameDivider = this.add.graphics();
-    this.dialogueNameDivider.lineStyle(1, 0x5c4224, 0.7);
-    this.dialogueNameDivider.lineBetween(-halfW + 120, -halfH + 48, halfW - 24, -halfH + 48);
+    if (this.textures.exists('ui_gothic_divider')) {
+      const leftCap = this.add.image(-242, 0, 'ui_gothic_divider').setCrop(0, 0, 9, 5).setScale(2).setTint(0xcfc7b4).setAlpha(0.84);
+      leftCap.texture?.setFilter(Phaser.Textures.FilterMode.NEAREST);
+      const rightCap = this.add.image(242, 0, 'ui_gothic_divider').setCrop(40, 0, 9, 5).setScale(2).setTint(0xcfc7b4).setAlpha(0.84);
+      rightCap.texture?.setFilter(Phaser.Textures.FilterMode.NEAREST);
+      const centerOrnament = this.add.graphics();
+      centerOrnament.fillStyle(0xdcd4c2, 0.85);
+      centerOrnament.fillTriangle(0, -4, 4, 0, 0, 4);
+      centerOrnament.fillTriangle(0, -4, -4, 0, 0, 4);
+      this.dialogueNameDivider.add([leftCap, rightCap, centerOrnament]);
+    } else {
+      const fallbackDia = this.add.graphics();
+      fallbackDia.fillStyle(0xd4ccba, 0.85);
+      fallbackDia.fillRect(-3, -3, 6, 6);
+      this.dialogueNameDivider.add(fallbackDia);
+    }
 
-    // Nội dung câu thoại chuẩn HD Tiếng Việt (Cỡ 17px ngà ấm, lề đệm an toàn padding chống lẹm chữ 100%)
-    this.dialogueContentText = HDTextHelper.createText(this, -halfW + 120, -halfH + 58, '', {
-      fontSize: '17px',
-      color: '#f5eedc',
-      wordWrap: { width: boxWidth - 160, useAdvancedWrap: true },
-      lineSpacing: 5,
-      stroke: '#000000',
-      strokeThickness: 1.5,
-      padding: { left: 6, right: 8, top: 4, bottom: 4 }
-    });
+    // Lời thoại Gothic Serif căn giữa vùng an toàn giữa hai chân dung
+    this.dialogueContentText = HDTextHelper.createText(this, w / 2, 598, '', {
+      fontFamily: gothicSerif,
+      fontSize: '18px',
+      color: '#eae4d5',
+      align: 'center',
+      wordWrap: { width: 620, useAdvancedWrap: true },
+      lineSpacing: 7,
+      stroke: '#050605',
+      strokeThickness: 2.0,
+      padding: { left: 6, right: 6, top: 4, bottom: 4 }
+    }).setOrigin(0.5, 0);
 
-    // Lời nhắc tiếp tục chuẩn HD Tiếng Việt
-    this.dialogueContinuePrompt = HDTextHelper.createText(this, halfW - 28, halfH - 22, '▶ [E / SPACE]', {
-      fontSize: '14px',
-      fontStyle: 'bold',
-      color: '#d8ccb8'
-    }).setOrigin(1, 0.5);
+    // Gợi ý phím tinh giản dễ đọc ở góc phải dưới
+    this.dialogueContinuePrompt = HDTextHelper.createText(this, w - 34, 694, '[SPACE / CLICK] Tiếp tục', {
+      fontFamily: gothicSerif,
+      fontSize: '12px',
+      color: '#c4bdb0',
+      stroke: '#050605',
+      strokeThickness: 2.0
+    }).setOrigin(1, 0.5).setAlpha(0.90);
 
     const dialogueElements: Phaser.GameObjects.GameObject[] = [
-      ...(dialogueBgSprite ? [dialogueBgSprite] : []),
-      bg,
-      portraitBg,
+      ...(this.dialogueGradientBg ? [this.dialogueGradientBg] : []),
+      this.dialogueHitZone,
+      this.dialogueWayfarerPortrait,
       this.dialoguePortraitSprite,
-      this.dialogueSpeakerBadgeGfx,
-      this.dialogueSpeakerText,
-      this.dialogueSpeakerTitleText,
       this.dialogueNameDivider,
+      this.dialogueSpeakerTitleText,
+      this.dialogueSpeakerText,
       this.dialogueContentText,
       this.dialogueContinuePrompt
     ];
     this.dialogueContainer.add(dialogueElements);
-
     this.dialogueContainer.setVisible(false);
+    this.dialogueContainer.setAlpha(0);
 
-    // Hiệu ứng nhấp nháy chữ Tiếp tục
     this.tweens.add({
       targets: this.dialogueContinuePrompt,
-      alpha: 0.35,
-      duration: 600,
+      alpha: 0.45,
+      duration: 850,
       yoyo: true,
-      repeat: -1
+      repeat: -1,
+      ease: 'Sine.easeInOut'
     });
   }
 
@@ -3805,18 +4017,16 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
       this.buildDialogueUI();
     }
 
-    // BUG-040 & BUG-041: Phân tách Tên và Chức danh chuẩn xác, không kéo dãn ribbon
     const parts = speaker.split(/\s*[–—-]\s*/);
     const nameStr = parts[0] ? parts[0].trim() : speaker;
-    const titleStr = parts.length > 1 ? parts.slice(1).join(' • ').trim() : '';
+    const titleStr = parts.length > 1 ? parts.slice(1).join(' · ').trim() : '';
 
     if (this.dialogueSpeakerText) {
       this.dialogueSpeakerText.setText(nameStr);
     }
     if (this.dialogueSpeakerTitleText) {
       if (titleStr) {
-        this.dialogueSpeakerTitleText.setText(`• ${titleStr}`);
-        this.dialogueSpeakerTitleText.setX(this.dialogueSpeakerText.x + this.dialogueSpeakerText.width + 8);
+        this.dialogueSpeakerTitleText.setText(titleStr);
         this.dialogueSpeakerTitleText.setVisible(true);
       } else {
         this.dialogueSpeakerTitleText.setText('');
@@ -3824,49 +4034,77 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
       }
     }
 
-    if (this.dialogueSpeakerBadgeGfx) {
-      this.dialogueSpeakerBadgeGfx.clear();
-      const halfW = 1060 / 2;
-      const halfH = DIALOGUE_HEIGHT / 2;
-      const totalTextW = (this.dialogueSpeakerText?.width || 0) + (titleStr ? (this.dialogueSpeakerTitleText?.width || 0) + 8 : 0);
-      const badgeW = Math.max(160, totalTextW + 28);
-      const badgeH = 30;
-      const badgeX = -halfW + 118;
-      const badgeY = -halfH + 15;
+    // Chọn chân dung không khung theo EXISTING ASSETS ONLY (không phóng đại sprite locomotion làm portrait)
+    let resolvedKey: string | null = null;
+    if (speaker.includes('Edda') && this.textures.exists('pilot_edda_bust')) {
+      resolvedKey = 'pilot_edda_bust';
+    } else if (speaker.includes('Finn') && this.textures.exists('portrait_finn')) {
+      resolvedKey = 'portrait_finn';
+    } else if (speaker.includes('Neris') && this.textures.exists('portrait_neris')) {
+      resolvedKey = 'portrait_neris';
+    } else if (speaker.includes('Garth') && this.textures.exists('portrait_garth')) {
+      resolvedKey = 'portrait_garth';
+    } else if ((speaker.includes('Bram') || speaker.includes('Thợ Rèn') || speaker.includes('Blacksmith')) && this.textures.exists('portrait_blacksmith')) {
+      resolvedKey = 'portrait_blacksmith';
+    } else if (
+      portraitKey &&
+      portraitKey !== 'portrait_campfire_knight' &&
+      portraitKey !== 'portrait_campfire_knight.png' &&
+      !speaker.includes('Vaelen') &&
+      !speaker.includes('Canh Lửa') &&
+      !speaker.includes('Kỵ Sĩ Trầm Mặc') &&
+      this.textures.exists(portraitKey)
+    ) {
+      resolvedKey = portraitKey;
+    }
 
-      this.dialogueSpeakerBadgeGfx.fillStyle(0x1a120c, 0.92);
-      this.dialogueSpeakerBadgeGfx.fillRoundedRect(badgeX, badgeY, badgeW, badgeH, 4);
-      this.dialogueSpeakerBadgeGfx.lineStyle(1.2, 0x8c6d3b, 0.9);
-      this.dialogueSpeakerBadgeGfx.strokeRoundedRect(badgeX, badgeY, badgeW, badgeH, 4);
-      this.dialogueSpeakerBadgeGfx.lineStyle(0.5, 0xd4af37, 0.4);
-      this.dialogueSpeakerBadgeGfx.strokeRoundedRect(badgeX + 1.5, badgeY + 1.5, badgeW - 3, badgeH - 3, 3);
+    const isWayfarerSpeaking =
+      speaker.includes('Lữ Khách') ||
+      speaker.includes('Hiệp Sĩ Đen') ||
+      speaker.includes('Meliodas') ||
+      speaker.includes('Ký Ức');
+
+    if (this.dialogueWayfarerPortrait) {
+      if (resolvedKey && !isWayfarerSpeaking && this.textures.exists('pilot_wayfarer_bust')) {
+        this.dialogueWayfarerPortrait.setTexture('pilot_wayfarer_bust');
+        this.dialogueWayfarerPortrait.setScale(0.68);
+        this.dialogueWayfarerPortrait.setTint(0x787c76);
+        this.dialogueWayfarerPortrait.setAlpha(0.88);
+        this.dialogueWayfarerPortrait.setVisible(true);
+      } else if (isWayfarerSpeaking && this.textures.exists('pilot_wayfarer_bust')) {
+        this.dialogueWayfarerPortrait.setTexture('pilot_wayfarer_bust');
+        this.dialogueWayfarerPortrait.setScale(0.72);
+        this.dialogueWayfarerPortrait.clearTint();
+        this.dialogueWayfarerPortrait.setAlpha(1);
+        this.dialogueWayfarerPortrait.setVisible(true);
+      } else {
+        this.dialogueWayfarerPortrait.setVisible(false);
+      }
     }
 
     if (this.dialoguePortraitSprite) {
-      let key = portraitKey;
-      if (!key || !this.textures.exists(key)) {
-        if (speaker.includes('Edda')) key = 'portrait_edda';
-        else if (speaker.includes('Garth')) key = 'portrait_garth';
-        else if (speaker.includes('Neris')) key = 'portrait_neris';
-        else if (speaker.includes('Bram') || speaker.includes('Thợ Rèn') || speaker.includes('Blacksmith')) {
-          key = this.textures.exists('portrait_blacksmith') ? 'portrait_blacksmith' : 'portrait_bram';
-        }
-        else if (speaker.includes('Finn')) key = 'portrait_finn';
-        else if (speaker.includes('Canh Lửa') || speaker.includes('Vaelen')) {
-          key = this.textures.exists('portrait_campfire_knight') ? 'portrait_campfire_knight' : 'portrait_campfire_knight.png';
-        }
-        else if ((speaker.includes('Trùm Mũ') || speaker.includes('Mordric') || speaker.includes('Kỵ Sĩ Bóng Tối')) && this.textures.exists('portrait_hooded_knight')) {
-          key = 'portrait_hooded_knight';
-        }
-        else if (this.textures.exists('wayfarer_portrait')) key = 'wayfarer_portrait';
-        else key = 'satyr_portrait';
-      }
-      if (this.textures.exists(key)) {
-        this.dialoguePortraitSprite.setTexture(key);
+      if (resolvedKey && !isWayfarerSpeaking && this.textures.exists(resolvedKey)) {
+        this.dialoguePortraitSprite.setTexture(resolvedKey);
+        this.dialoguePortraitSprite.texture?.setFilter(Phaser.Textures.FilterMode.NEAREST);
         const frame = this.dialoguePortraitSprite.frame;
-        this.dialoguePortraitSprite.setScale(64 / Math.max(frame.width, frame.height));
+        const maxDim = Math.max(frame.width, frame.height);
+        if (resolvedKey === 'pilot_edda_bust') {
+          this.dialoguePortraitSprite.setScale(2.0);
+          this.dialoguePortraitSprite.setFlipX(true);
+          this.dialoguePortraitSprite.setPosition(1084, 514);
+        } else {
+          // 64x64 bust portraits: integer 2x (=128x128) tránh vỡ pixel; đặt bust cắt vai (Garth/Bram) sát nền gradient tối
+          const scale = maxDim <= 64 ? 2.0 : maxDim <= 96 ? 2.0 : 128 / maxDim;
+          const isFlushShoulderBust = resolvedKey === 'portrait_garth' || resolvedKey === 'portrait_blacksmith';
+          this.dialoguePortraitSprite.setScale(scale);
+          this.dialoguePortraitSprite.setFlipX(false);
+          this.dialoguePortraitSprite.setPosition(1088, isFlushShoulderBust ? 604 : 586);
+        }
+        this.dialoguePortraitSprite.clearTint();
+        this.dialoguePortraitSprite.setAlpha(1);
         this.dialoguePortraitSprite.setVisible(true);
       } else {
+        // Thiếu chân dung bust phù hợp (vd: Sir Vaelen chỉ có sprite toàn thân) -> bố cục không chân dung PILOT-R3
         this.dialoguePortraitSprite.setVisible(false);
       }
     }
@@ -3874,10 +4112,28 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
     if (this.dialogueContentText) {
       this.dialogueContentText.setText('');
     }
+    if (this.dialogueContinuePrompt) {
+      this.dialogueContinuePrompt.setText('[SPACE / CLICK] Tiếp tục').setColor('#c4bdb0');
+    }
 
     this.setDialogueActive(true);
     if (this.dialogueContainer) {
+      const wasHidden = !this.dialogueContainer.visible;
       this.dialogueContainer.setVisible(true);
+      if (wasHidden) {
+        if (this.dialogueFadeTween) {
+          this.dialogueFadeTween.stop();
+        }
+        this.dialogueContainer.setAlpha(0);
+        this.dialogueFadeTween = this.tweens.add({
+          targets: this.dialogueContainer,
+          alpha: 1,
+          duration: 200,
+          ease: 'Cubic.easeOut'
+        });
+      } else {
+        this.dialogueContainer.setAlpha(1);
+      }
     }
   }
 
@@ -3888,8 +4144,13 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
   }
 
   public hideDialogue(): void {
+    if (this.dialogueFadeTween) {
+      this.dialogueFadeTween.stop();
+      this.dialogueFadeTween = undefined;
+    }
     if (this.dialogueContainer) {
       this.dialogueContainer.setVisible(false);
+      this.dialogueContainer.setAlpha(0);
     }
     this.hideChoices();
     this.setDialogueActive(false);
@@ -3898,11 +4159,12 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
   private choiceRenderItems: Array<{ draw: (highlighted: boolean) => void }> = [];
 
   /**
-   * V1.5 - V15-16 & HW-V16-A05: Hiển thị các nút Lựa Chọn Hội Thoại (1–5 choices, wrap tiếng Việt & highlight phím/chuột)
+   * V1.5 - V15-16 + DEV03-R1 (M1): Hiển thị lựa chọn hội thoại theo phong cách tối giản Gothic PILOT-R3,
+   * đặt gọn trong vùng trung tâm (620px) để không che lấp hai chân dung hai bên.
    */
   public showChoices(choices: Array<{ text: string; index: number }>, onSelect: (index: number) => void, initialHighlight: number = 0): void {
     if (!this.dialogueChoicesContainer) {
-      this.dialogueChoicesContainer = this.add.container(640, DIALOGUE_BOTTOM - DIALOGUE_HEIGHT - 16);
+      this.dialogueChoicesContainer = this.add.container(640, 514);
       this.dialogueChoicesContainer.setDepth(9100);
     }
 
@@ -3910,31 +4172,45 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
     this.dialogueChoicesContainer.setVisible(true);
     this.choiceRenderItems = [];
 
-    const btnWidth = 920;
+    const gothicSerif = "'Palatino Linotype', 'Book Antiqua', Georgia, 'Hollow Woods UI', serif";
+    const btnWidth = 620;
     const spacing = 8;
     let choiceClicked = false;
 
     const measured = choices.map((choice) => {
       const keyBadge = HDTextHelper.createText(this, -btnWidth / 2 + 18, 0, `[${choice.index + 1}]`, {
-        fontSize: '15px',
+        fontFamily: gothicSerif,
+        fontSize: '13.5px',
         fontStyle: 'bold',
-        color: '#f39c12'
+        color: '#dfba78',
+        stroke: '#050605',
+        strokeThickness: 2
       }).setOrigin(0, 0.5);
 
-      const choiceText = HDTextHelper.createText(this, -btnWidth / 2 + 56, 0, choice.text, {
-        fontSize: '15px',
-        color: '#f5eedc',
+      const choiceText = HDTextHelper.createText(this, -btnWidth / 2 + 52, 0, choice.text, {
+        fontFamily: gothicSerif,
+        fontSize: '14.5px',
+        color: '#eae4d5',
         wordWrap: { width: btnWidth - 76, useAdvancedWrap: true },
-        lineSpacing: 4,
-        padding: { left: 4, right: 8, top: 2, bottom: 2 }
+        lineSpacing: 5,
+        stroke: '#050605',
+        strokeThickness: 1.5,
+        padding: { left: 4, right: 10, top: 3, bottom: 3 }
       }).setOrigin(0, 0.5);
 
-      const btnHeight = Math.max(36, Math.ceil(choiceText.height) + 14);
+      const btnHeight = Math.max(36, Math.ceil(choiceText.height) + 16);
       return { choice, keyBadge, choiceText, btnHeight };
     });
 
-    // Xếp từ dưới lên trên sao cho không bao giờ chồng đè hay vượt mép trên 720p
-    let cursorBottomY = -8;
+    if (this.dialogueContinuePrompt && choices.length > 0) {
+      const hintLabel = choices.length > 1
+        ? `[1–${choices.length} / CLICK] Chọn câu trả lời`
+        : '[1 / CLICK] Chọn câu trả lời';
+      this.dialogueContinuePrompt.setText(hintLabel).setColor('#dfba78');
+    }
+
+    // Xếp từ dưới lên trên sao cho không chạm chân dung và không che tên người nói
+    let cursorBottomY = 0;
     for (let i = measured.length - 1; i >= 0; i--) {
       const { choice, keyBadge, choiceText, btnHeight } = measured[i];
       const centerY = cursorBottomY - btnHeight / 2;
@@ -3944,13 +4220,11 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
       const bg = this.add.graphics();
       const drawBtn = (isHighlighted: boolean) => {
         bg.clear();
-        bg.fillStyle(isHighlighted ? 0x261a12 : 0x140f0c, isHighlighted ? 0.98 : 0.94);
-        bg.fillRoundedRect(-btnWidth / 2, -btnHeight / 2, btnWidth, btnHeight, 6);
-        bg.lineStyle(isHighlighted ? 2 : 1.5, isHighlighted ? 0xf1c40f : 0x7a5e35, 1);
-        bg.strokeRoundedRect(-btnWidth / 2, -btnHeight / 2, btnWidth, btnHeight, 6);
-        bg.lineStyle(0.5, 0x4a361e, 0.7);
-        bg.strokeRoundedRect(-btnWidth / 2 + 1.5, -btnHeight / 2 + 1.5, btnWidth - 3, btnHeight - 3, 5);
-        choiceText.setColor(isHighlighted ? '#fff6db' : '#f5eedc');
+        bg.fillStyle(isHighlighted ? 0x161b18 : 0x090b0a, isHighlighted ? 0.94 : 0.84);
+        bg.fillRoundedRect(-btnWidth / 2, -btnHeight / 2, btnWidth, btnHeight, 4);
+        bg.lineStyle(isHighlighted ? 1.4 : 0.9, isHighlighted ? 0xdfba78 : 0x8f8776, isHighlighted ? 0.95 : 0.65);
+        bg.strokeRoundedRect(-btnWidth / 2, -btnHeight / 2, btnWidth, btnHeight, 4);
+        choiceText.setColor(isHighlighted ? '#fff9ea' : '#eae4d5');
       };
 
       this.choiceRenderItems[i] = { draw: drawBtn };
@@ -3994,6 +4268,9 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
       this.dialogueChoicesContainer.removeAll(true);
       this.dialogueChoicesContainer.setVisible(false);
     }
+    if (this.dialogueContinuePrompt) {
+      this.dialogueContinuePrompt.setText('[SPACE / CLICK] Tiếp tục').setColor('#c4bdb0');
+    }
   }
 
   public setAdvanceHandler(handler: () => void): void {
@@ -4003,8 +4280,35 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
   // ===========================================================================
   // V1.4 - P6: THANH ĐỘ ỔN ĐỊNH PHONG ẤN (BOSS SEAL PROGRESS BAR)
   // ===========================================================================
+  private buildBossHealthBar(): void {
+    this.bossHealthContainer = this.add.container(640, 113).setDepth(8600).setVisible(false);
+    const panel = this.add.graphics().fillStyle(0x120e0a, 0.94);
+    panel.fillRoundedRect(-208, -15, 416, 37, 6);
+    panel.lineStyle(1, 0xa88b54).strokeRoundedRect(-208, -15, 416, 37, 6);
+    panel.fillStyle(0x351c25).fillRect(-192, 11, 384, 5);
+    this.bossHealthFill = this.add.rectangle(-192, 11, 384, 5, 0xb63d32).setOrigin(0, 0);
+    this.bossHealthText = HDTextHelper.createText(this, 0, -3, '', {
+      fontSize: '13px', fontStyle: 'bold', color: '#e8dfc8', stroke: '#120e0a', strokeThickness: 2
+    }).setOrigin(0.5);
+    this.bossHealthContainer.add([panel, this.bossHealthFill, this.bossHealthText]);
+  }
+
+  public updateBossHealth(name?: string, hp = 0, maxHp = 1): void {
+    if (!this.bossHealthContainer?.scene) return;
+    const maximum = Math.max(1, Math.round(maxHp));
+    const current = Phaser.Math.Clamp(Math.round(hp), 0, maximum);
+    this.bossHealthContainer.setVisible(this.hudVisible && !!name);
+    if (!name) return;
+    this.zoneBannerContainer?.setVisible(false);
+    const label = name + '  ' + current + ' / ' + maximum + ' HP';
+    if (this.bossHealthDisplay === label) return;
+    this.bossHealthDisplay = label;
+    this.bossHealthText.setText(label);
+    this.bossHealthFill.setDisplaySize(384 * current / maximum, 5);
+  }
+
   private buildBossSealBar(): void {
-    this.bossSealContainer = this.add.container(640, 42);
+    this.bossSealContainer = this.add.container(640, 161);
     this.bossSealContainer.setDepth(8600);
     this.bossSealContainer.setAlpha(0);
     this.bossSealContainer.setVisible(false);

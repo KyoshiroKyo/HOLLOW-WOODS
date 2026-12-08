@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const EXCLUDED_DIST_EXTENSIONS = new Set(['.rar', '.zip', '.7z', '.tar', '.gz', '.bak', '.tmp', '.psd', '.aseprite']);
+let outputDirectory: string;
 
 function stripNonRuntimeFiles(dir: string): number {
   if (!fs.existsSync(dir)) return 0;
@@ -23,6 +24,7 @@ export default defineConfig({
   base: './',
   server: {
     port: 3000,
+    strictPort: true,
     watch: {
       ignored: [
         '**/Pixel_Art/**',
@@ -42,14 +44,16 @@ export default defineConfig({
   plugins: [
     {
       name: 'p2game-cleaner',
+      configResolved(config) {
+        outputDirectory = path.resolve(config.root, config.build.outDir);
+      },
       renderChunk(code) {
         let cleaned = code.replace(/navigator\.getUserMedia/g, 'window._gum');
         cleaned = cleaned.replace(/new\s+Function\s*\(\s*["']return this["']\s*\)\s*\(\)/g, '(function(){return window})()');
         return cleaned;
       },
       closeBundle() {
-        const distDir = path.resolve(process.cwd(), 'dist');
-        const removed = stripNonRuntimeFiles(distDir);
+        const removed = stripNonRuntimeFiles(outputDirectory);
         if (removed > 0) {
           console.log(`[p2game-cleaner] Excluded ${removed} non-runtime archive/backup file(s) from dist/`);
         }

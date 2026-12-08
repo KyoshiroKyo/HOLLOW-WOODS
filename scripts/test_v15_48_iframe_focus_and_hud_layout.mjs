@@ -30,14 +30,14 @@ console.log('1. Kiểm tra index.html:');
 const indexHtml = fs.readFileSync('index.html', 'utf8');
 assert(indexHtml.includes('<canvas id="game-canvas" tabindex="0"></canvas>'), 'Canvas có tabindex="0" để nhận tiêu điểm iframe');
 assert(indexHtml.includes('outline: none;'), 'Canvas có outline: none;');
-assert(indexHtml.includes('HOLLOW WOODS V1.5'), 'Tiêu đề cập nhật V1.5');
+assert(/HOLLOW WOODS V1\.(5|6)/.test(indexHtml), 'Tiêu đề cập nhật V1.5/V1.6');
 
 // 2. Kiểm tra src/main.ts
 console.log('\n2. Kiểm tra src/main.ts:');
 const mainTs = fs.readFileSync('src/main.ts', 'utf8');
 assert(mainTs.includes('existingCanvas.tabIndex = 0'), 'Thiết lập existingCanvas.tabIndex = 0');
-assert(mainTs.includes('autoFocus: true'), 'Cấu hình autoFocus: true');
-assert(mainTs.includes('const focusGameCanvas'), 'Có hàm focusGameCanvas');
+assert(!mainTs.includes('autoFocus: true') && mainTs.includes('autoFocus: false'), 'Cấu hình autoFocus: false tuân thủ Permissions Policy (RT-002)');
+assert(mainTs.includes('const focusGameCanvas') && mainTs.includes('focusGameCanvasSafely'), 'Có hàm focusGameCanvas dùng focusGameCanvasSafely (chỉ focus khi có user activation)');
 assert(mainTs.includes("focusCanvas?.addEventListener('pointerdown', focusGameCanvas") &&
   !mainTs.includes("window.addEventListener('pointerdown'"), 'Focus trên canvas, không lấy tiêu điểm của panel ngoài canvas');
 assert(mainTs.includes('window.addEventListener(\'keydown\'') && mainTs.includes('e.preventDefault()'), 'Chặn cuộn trang iframe đối với các phím điều hướng & phím Space');
@@ -63,12 +63,12 @@ assert(gameSceneTs.includes('if (this.currentZoneId === \'fog_crossing\' && spaw
 assert(gameSceneTs.includes('this.isGameOverPending = false'), 'Reset isGameOverPending = false');
 assert(gameSceneTs.includes('this.isDebugBoxesVisible = false'), 'Khung debug mặc định tắt (false)');
 assert(gameSceneTs.includes('this.player.resetAllActionAndMotionStates()'), 'Gọi player.resetAllActionAndMotionStates() khi khởi tạo');
-assert(gameSceneTs.includes('focusCanvas()') && gameSceneTs.includes('this.input.on(\'pointerdown\''), 'Ép tiêu điểm canvas trong GameScene');
+assert(gameSceneTs.includes('focusGameCanvasSafely(this.game?.canvas)') && gameSceneTs.includes('this.input.on(\'pointerdown\''), 'Chỉ focus canvas khi có tương tác pointerdown trong GameScene (RT-002)');
 
 // 5. Kiểm tra src/scenes/UIScene.ts
 console.log('\n5. Kiểm tra src/scenes/UIScene.ts:');
 const uiSceneTs = fs.readFileSync('src/scenes/UIScene.ts', 'utf8');
-assert(uiSceneTs.includes('const timeBoxW = 244;'), 'timeBoxW được nới rộng lên 244px');
+assert(uiSceneTs.includes('const timeBoxW = 244;') || uiSceneTs.includes('timeBoxX + 122'), 'Đồng hồ giữ chiều rộng 244px (center offset 122px)');
 assert(uiSceneTs.includes('const timeBoxX = 668;'), 'timeBoxX được đặt tại 668px (mép phải 912px, cách Quest box 8px)');
 assert(uiSceneTs.includes('wordWrap: { width: 162 }'), 'timeDayText có wordWrap width 162px');
 assert(uiSceneTs.includes('🔨 [I] Chế Tạo'), 'Thanh Hotbar sử dụng chuẩn 🔨 [I] Chế Tạo');

@@ -9,6 +9,7 @@
  */
 
 import { PlayerState } from '../state/PlayerState';
+import { BALANCE_CONFIG } from '../config/BalanceConfig';
 import { EquipmentSlot, EquipmentItemDef, WeaponId, WeaponDef } from '../types';
 
 export interface StatComparisonEntry {
@@ -65,7 +66,8 @@ export class EquipmentSystem {
       slot: 'charm',
       description: 'Bùa hộ mệnh bện từ Nanh Xương Cổ phát sáng lân tinh. Giảm 20% tốc độ tụt Tinh Thần và tăng 10% sức đẩy lùi quái vật.',
       composureDrainMod: 0.80,
-      detectEchoProximity: false
+      detectEchoProximity: false,
+      knockbackMultiplier: 1.10
     },
     eqp_abyssal_ward_charm: {
       id: 'eqp_abyssal_ward_charm',
@@ -73,7 +75,8 @@ export class EquipmentSystem {
       slot: 'charm',
       description: 'Bùa hộ mệnh thanh tẩy từ Tinh Chất Bóng Tối. Giảm 30% tốc độ tụt Tinh Thần và miễn nhiễm hoảng loạn khi bị Trùm Bóng Tối nhìn thấy.',
       composureDrainMod: 0.70,
-      detectEchoProximity: true
+      detectEchoProximity: true,
+      bossPanicImmunity: true
     }
   };
 
@@ -82,15 +85,8 @@ export class EquipmentSystem {
     wpn_walking_staff: {
       id: 'wpn_walking_staff',
       name: 'Gậy Gỗ',
-      reach: 42, // Nâng cấp chuẩn hóa V1.4-P8-03 (cũ: reach: 28, knockback: 130)
-      radius: 42,
-      knockback: 20,
-      knockbackDistance: 20,
-      damage: 10,
-      staggerDuration: 500,
-      attackCooldown: 600,
-      staminaCost: 14,
-      noiseRadius: 120,
+      ...BALANCE_CONFIG.weapons.wpn_walking_staff,
+      knockbackDistance: BALANCE_CONFIG.weapons.wpn_walking_staff.knockback,
       attackDuration: 350,
       woodcuttingMultiplier: 1.0,
       canTriggerWeakness: false
@@ -98,15 +94,8 @@ export class EquipmentSystem {
     wpn_iron_spear: {
       id: 'wpn_iron_spear',
       name: 'Giáo Gỗ Bịt Sắt',
-      reach: 72, // Nâng cấp chuẩn hóa V1.4-P8-03 (cũ: reach: 56)
-      radius: 54,
-      knockback: 45,
-      knockbackDistance: 45,
-      damage: 25,
-      staggerDuration: 850,
-      attackCooldown: 900,
-      staminaCost: 26,
-      noiseRadius: 120,
+      ...BALANCE_CONFIG.weapons.wpn_iron_spear,
+      knockbackDistance: BALANCE_CONFIG.weapons.wpn_iron_spear.knockback,
       attackDuration: 500,
       woodcuttingMultiplier: 1.0,
       canTriggerWeakness: true
@@ -114,15 +103,8 @@ export class EquipmentSystem {
     wpn_hunting_hatchet: {
       id: 'wpn_hunting_hatchet',
       name: 'Rìu Đi Rừng',
-      reach: 36,
-      radius: 38,
-      knockback: 25,
-      knockbackDistance: 25,
-      damage: 18,
-      staggerDuration: 600,
-      attackCooldown: 550,
-      staminaCost: 16,
-      noiseRadius: 120,
+      ...BALANCE_CONFIG.weapons.wpn_hunting_hatchet,
+      knockbackDistance: BALANCE_CONFIG.weapons.wpn_hunting_hatchet.knockback,
       attackDuration: 380,
       woodcuttingMultiplier: 2.0,
       canTriggerWeakness: false
@@ -275,6 +257,18 @@ export class EquipmentSystem {
     return def ? Boolean((def as any).detectEchoProximity) : false;
   }
 
+  public getKnockbackMultiplier(): number {
+    const charm = this.getEquipped('charm');
+    const def = charm ? this.getEquipmentDef(charm) : undefined;
+    return def && (def as any).knockbackMultiplier ? (def as any).knockbackMultiplier : 1.0;
+  }
+
+  public hasBossPanicImmunity(): boolean {
+    const charm = this.getEquipped('charm');
+    const def = charm ? this.getEquipmentDef(charm) : undefined;
+    return def ? Boolean((def as any).bossPanicImmunity) : false;
+  }
+
   public getMaxInventorySlots(): number {
     const back = this.getEquipped('back');
     return back === 'eqp_field_backpack' ? 12 : 8; // Mở rộng 8 -> 12 ô
@@ -388,6 +382,26 @@ export class EquipmentSystem {
         previewVal: prevEcho,
         diffType: prevEcho === 'Kích hoạt' && curEcho !== 'Kích hoạt' ? 'buff' : (prevEcho !== 'Kích hoạt' && curEcho === 'Kích hoạt' ? 'nerf' : 'neutral'),
         explanation: 'Rung nhẹ báo hiệu khi tiếp cận khu vực có tàn dư ký ức cổ.'
+      });
+
+      const curKb = curDef && (curDef as any).knockbackMultiplier ? `+${Math.round(((curDef as any).knockbackMultiplier - 1) * 100)}%` : 'Chuẩn';
+      const prevKb = newDef && (newDef as any).knockbackMultiplier ? `+${Math.round(((newDef as any).knockbackMultiplier - 1) * 100)}%` : 'Chuẩn';
+      results.push({
+        labelVi: 'Sức đẩy lùi quái vật',
+        currentVal: curKb,
+        previewVal: prevKb,
+        diffType: prevKb !== 'Chuẩn' && curKb === 'Chuẩn' ? 'buff' : (prevKb === 'Chuẩn' && curKb !== 'Chuẩn' ? 'nerf' : 'neutral'),
+        explanation: 'Gia tăng lực đánh bật kẻ địch ra xa khi cận chiến.'
+      });
+
+      const curWard = curDef && (curDef as any).bossPanicImmunity ? 'Miễn nhiễm' : 'Không';
+      const prevWard = newDef && (newDef as any).bossPanicImmunity ? 'Miễn nhiễm' : 'Không';
+      results.push({
+        labelVi: 'Kháng hoảng loạn Trùm',
+        currentVal: curWard,
+        previewVal: prevWard,
+        diffType: prevWard === 'Miễn nhiễm' && curWard !== 'Miễn nhiễm' ? 'buff' : (prevWard !== 'Miễn nhiễm' && curWard === 'Miễn nhiễm' ? 'nerf' : 'neutral'),
+        explanation: 'Chống sụt Bình Tâm bởi ánh nhìn và gầm thét của Trùm Bóng Tối.'
       });
     }
 

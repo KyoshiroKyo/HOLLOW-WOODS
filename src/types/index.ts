@@ -109,10 +109,13 @@ export interface InteractableSpec {
   y: number;
   width: number;
   height: number;
+  triggerRadius?: number;
   promptText: string;
   actionId: string;
   requiresItem?: string;
 }
+
+export const WORLD_INTERACTION_RADIUS = 52;
 
 // Trạng thái khả dụng của kết nối phân khu
 export type ConnectionStatus = 'active' | 'pending_construction';
@@ -291,6 +294,8 @@ export interface EquipmentItemDef {
   sprintStaminaDrainMod?: number;// Hệ số tiêu hao thể lực khi chạy (1.15 = +15%)
   composureDrainMod?: number;    // Hệ số tụt bình tâm (0.75 = giảm 25%)
   detectEchoProximity?: boolean; // Rung báo hiệu khi gần Echo
+  knockbackMultiplier?: number;  // Hệ số tăng lực đẩy lùi quái vật (1.10 = +10%)
+  bossPanicImmunity?: boolean;   // Miễn nhiễm hoảng loạn khi bị Trùm Bóng Tối nhìn thấy
 }
 
 // V1.4: Hệ thống Vũ Khí & Tự Vệ Sinh Tồn (Survival Defense)

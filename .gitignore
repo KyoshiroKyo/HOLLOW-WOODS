@@ -1,6 +1,7 @@
 # Dependencies & Build artifacts
 node_modules/
 dist/
+.agent_state/
 .env
 .env.*
 .env.local

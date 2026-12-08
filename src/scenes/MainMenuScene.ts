@@ -1,5 +1,5 @@
 import * as Phaser from 'phaser';
-import { SCENE_MAIN_MENU, SCENE_GAME, SPRITE_FOG_SMOOTH } from '../config/Constants';
+import { SCENE_MAIN_MENU, SCENE_GAME, SCENE_PROLOGUE, SPRITE_FOG_SMOOTH } from '../config/Constants';
 import { SaveManager } from '../systems/SaveManager';
 import { HDTextHelper } from '../utils/HDTextHelper';
 import { AudioManager } from '../audio/AudioManager';
@@ -7,6 +7,7 @@ import { SettingsManager } from '../systems/SettingsManager';
 import { SettingsUIHelper } from '../ui/SettingsUIHelper';
 import { KeycapBadgeHelper } from '../ui/KeycapBadgeHelper';
 import { LeaderboardService } from '../services/LeaderboardService';
+import { QA_BUILD } from '../debug/DevSessionPolicy';
 import type { P2GamePlayer, P2LeaderboardEntry } from '../types/p2game';
 
 const MENU_ORDER = ['new', 'continue', 'leaderboard', 'settings', 'guide'] as const;
@@ -27,15 +28,20 @@ export class MainMenuScene extends Phaser.Scene {
   private continueBtnY: number = 306;
   private authContainer?: Phaser.GameObjects.Container;
   private modalCleanup?: () => void;
+  private leavingMenu = false;
 
   constructor() {
     super({ key: SCENE_MAIN_MENU });
   }
 
-  public create(): void {
+  public create(data?: { spawnUnavailable?: boolean }): void {
+    if (data?.spawnUnavailable) {
+      this.time.delayedCall(500, () => this.showNoticeToast('Không tìm được vị trí an toàn để tiếp tục bản lưu.'));
+    }
     this.cameras.main.setRoundPixels(true);
     this.cameras.main.setZoom(1.0);
 
+    this.leavingMenu = false;
     this.menuButtons.clear();
     this.menuSelection = undefined;
     this.activeMenuModal = undefined;
@@ -57,14 +63,14 @@ export class MainMenuScene extends Phaser.Scene {
       stroke: '#080c09',
       strokeThickness: 2,
     }).setLetterSpacing(0.5);
-    HDTextHelper.createText(this, 80, 181, 'THE FOG THAT REMEMBERS', {
+    HDTextHelper.createText(this, 80, 181, 'THE UNBROKEN OATH', {
       fontSize: '13px',
-      color: '#C8CFC2',
+      color: '#d4c9b0',
       stroke: '#080c09',
       strokeThickness: 1.5,
-    }).setLetterSpacing(0.5);
+    }).setLetterSpacing(1.2);
     this.add.rectangle(80, 204, 114, 2, 0xC8963E).setOrigin(0, 0);
-    HDTextHelper.createText(this, 1254, 702, 'V1.5.5', {
+    HDTextHelper.createText(this, 1254, 702, 'V1.6.1', {
       fontSize: '12px',
       color: '#98a391',
       stroke: '#080c09',
@@ -72,15 +78,42 @@ export class MainMenuScene extends Phaser.Scene {
     }).setOrigin(1, 1);
 
     const menuX = 288;
-    const firstY = 248;
-    const step = 58;
+    const firstY = 250;
+    const step = 56;
     this.createMenuButton('new', menuX, firstY, 'BƯỚC VÀO MÀN SƯƠNG', null, '#ffdc9a', true, () => this.startNewGame());
     this.continueBtnX = menuX;
     this.continueBtnY = firstY + step;
     this.renderContinueButton();
+    void SaveManager.syncFromStandaloneBridge().then((hydrated) => {
+      if (hydrated && this.scene && this.scene.isActive()) {
+        this.renderContinueButton();
+      }
+    });
     this.createMenuButton('leaderboard', menuX, firstY + step * 2, 'BẢNG XẾP HẠNG', null, '#E8DFC8', true, () => this.showLeaderboardModal());
     this.createMenuButton('settings', menuX, firstY + step * 3, 'CÀI ĐẶT TRÒ CHƠI', null, '#E8DFC8', true, () => this.showSettingsModal());
     this.createMenuButton('guide', menuX, firstY + step * 4, 'BIÊN NIÊN SỬ & HƯỚNG DẪN', null, '#E8DFC8', true, () => this.showChronicleAndGuideModal());
+
+    // M4: Tách CINEMATIC PILOT khỏi Main Menu production (chỉ hiện nút nội bộ khi QA_BUILD; bản release mở qua launcher ?pilot=1)
+    if (QA_BUILD) {
+      const pilotBtn = this.add.container(1078, 650).setName('menu-pilot-001');
+      const pilotBg = this.add.graphics();
+      pilotBg.fillStyle(0x141712, 0.90);
+      pilotBg.fillRoundedRect(-150, -18, 300, 36, 4);
+      pilotBg.lineStyle(1.4, 0xc8963e, 0.92);
+      pilotBg.strokeRoundedRect(-150, -18, 300, 36, 4);
+      const pilotLabel = HDTextHelper.createText(this, 0, 0, '🎬 PILOT: NƠI ĐỂ TRỞ VỀ', {
+        fontSize: '13.5px',
+        fontStyle: 'bold',
+        color: '#ffdc9a',
+        stroke: '#080c09',
+        strokeThickness: 2,
+      }).setOrigin(0.5);
+      const pilotHit = this.add.zone(0, 0, 300, 36).setInteractive({ useHandCursor: true });
+      pilotHit.on('pointerover', () => pilotLabel.setColor('#ffffff'));
+      pilotHit.on('pointerout', () => pilotLabel.setColor('#ffdc9a'));
+      pilotHit.on('pointerdown', () => this.launchCinematicPilot());
+      pilotBtn.add([pilotBg, pilotLabel, pilotHit]);
+    }
 
     const guideTitle = HDTextHelper.createText(this, 82, 562, 'ĐIỀU KHIỂN  [H]', {
       fontSize: '14px',
@@ -143,17 +176,9 @@ export class MainMenuScene extends Phaser.Scene {
     // =========================================================================
     this.setupAuthWidget();
 
-    // Phát tín hiệu p2.ready() ngay khi MainMenuScene vẽ xong khung hình đầu tiên (tránh cảnh báo SD-004)
-    this.events.once('render', () => {
-      try {
-        if (typeof window !== 'undefined' && window.p2 && typeof window.p2.ready === 'function') {
-          window.p2.ready();
-          console.log('[P2Game SDK] Đã phát tín hiệu p2.ready() khi MainMenuScene hoàn thành khung hình đầu tiên.');
-        }
-      } catch (err) {
-        console.warn('[P2Game SDK] Lỗi khi gọi p2.ready() từ MainMenuScene:', err);
-      }
-    });
+    if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('pilot') === '1') {
+      this.time.delayedCall(120, () => this.launchCinematicPilot());
+    }
   }
 
   private createCinematicBackdrop(): void {
@@ -221,71 +246,104 @@ export class MainMenuScene extends Phaser.Scene {
     x: number,
     y: number,
     mainText: string,
-    subText: string | null,
+    _subText: string | null,
     color: string,
     enabled: boolean,
     onClick: () => void,
+    tooltipText?: string,
   ): Phaser.GameObjects.Container {
     const btn = this.add.container(x, y).setName(`menu-${action}`);
     const width = 416;
-    const height = subText ? 54 : 48;
+    const height = 48;
     const primary = action === 'new';
     const baseKey = this.textures.exists('menu_black_knight_button') ? 'menu_black_knight_button' : 'ui_pack_btn_wood';
     const hoverKey = this.textures.exists('menu_black_knight_button_hover') ? 'menu_black_knight_button_hover' : baseKey;
     const material = this.textures.exists(baseKey)
       ? this.add.image(0, 0, baseKey).setDisplaySize(width, height)
       : this.add.rectangle(0, 0, width, height);
-    const main = HDTextHelper.createText(this, 0, subText ? -9 : 0, mainText, {
-      fontSize: '17px', fontStyle: 'bold', color,
-    }).setOrigin(0.5);
+    const labelColor = enabled ? color : '#7d8578';
+    const main = HDTextHelper.createText(this, 0, 0, mainText, {
+      fontSize: '16px',
+      fontStyle: 'bold',
+      color: labelColor,
+      stroke: '#080c09',
+      strokeThickness: 2,
+    }).setOrigin(0.5).setLetterSpacing(0.6);
     btn.add([material, main]);
-    if (subText) {
-      btn.add(HDTextHelper.createText(this, 0, 13, subText, {
+
+    let tooltipContainer: Phaser.GameObjects.Container | undefined;
+    const showTooltip = () => {
+      if (!tooltipText || tooltipContainer) return;
+      const tipX = width / 2 + 12;
+      tooltipContainer = this.add.container(tipX, 0).setDepth(50);
+      const tipText = HDTextHelper.createText(this, 10, 0, tooltipText, {
         fontSize: '11px',
-        color: enabled ? '#C8CFC2' : '#8a9485',
-        maxLines: 1,
-        stroke: '#0b0e0c',
-        strokeThickness: 1.5,
-        wordWrap: { width: width - 40, useAdvancedWrap: true },
-      }).setOrigin(0.5));
-    }
+        color: '#E8DFC8',
+      }).setOrigin(0, 0.5);
+      const padW = Math.min(260, tipText.width + 20);
+      const tipBg = this.add.graphics();
+      tipBg.fillStyle(0x141712, 0.94);
+      tipBg.fillRoundedRect(0, -14, padW, 28, 4);
+      tipBg.lineStyle(1, 0xC8963E, 0.85);
+      tipBg.strokeRoundedRect(0, -14, padW, 28, 4);
+      tooltipContainer.add([tipBg, tipText]);
+      btn.add(tooltipContainer);
+    };
+    const hideTooltip = () => {
+      if (tooltipContainer) {
+        tooltipContainer.destroy();
+        tooltipContainer = undefined;
+      }
+    };
 
     const setFocused = (focused: boolean) => {
       const highlight = enabled && focused;
-      const shade = highlight ? 0x92703f : primary ? 0x5f4f30 : 0x394238;
+      const shade = !enabled
+        ? 0x252b25
+        : highlight
+          ? 0xa37c42
+          : primary
+            ? 0x755930
+            : 0x3a4338;
       if (material instanceof Phaser.GameObjects.Image) {
         material.setTexture(highlight ? hoverKey : baseKey).setDisplaySize(width, height).setTint(shade);
       } else {
         material.setFillStyle(shade, 0.9).setStrokeStyle(1, highlight ? 0xe0aa59 : 0x5f664e);
       }
-      main.setColor(highlight ? '#fff6e0' : color);
+      main.setColor(highlight ? '#fff7df' : labelColor);
+      btn.setScale(highlight ? 1.015 : 1.0);
     };
     const activate = () => {
+      hideTooltip();
       AudioManager.getInstance().playInteract();
       onClick();
     };
     setFocused(this.menuSelection === action);
     this.menuButtons.set(action, { enabled, activate, setFocused });
 
-    const hitZone = this.add.zone(0, 0, width, height).setInteractive({ useHandCursor: enabled });
+    const hitZone = this.add.zone(0, 0, width, height);
     btn.add(hitZone);
     if (enabled) {
+      hitZone.setInteractive({ useHandCursor: true });
       hitZone.on('pointerover', () => {
         this.focusMenuAction(action);
         AudioManager.getInstance().playWoodTap(0.45);
+        showTooltip();
       });
       hitZone.on('pointerout', () => {
         if (this.menuSelection === action) this.focusMenuAction(undefined);
+        hideTooltip();
       });
       hitZone.on('pointerup', activate);
     } else {
-      btn.setAlpha(0.65);
-      hitZone.on('pointerdown', onClick);
+      btn.setAlpha(0.42);
     }
     return btn;
   }
 
   private async continueGame(): Promise<void> {
+    if (this.leavingMenu) return;
+    this.leavingMenu = true;
     AudioManager.getInstance().playInteract();
     const saveData = await SaveManager.loadGameAsync();
     this.cameras.main.fade(500, 0, 0, 0);
@@ -294,14 +352,21 @@ export class MainMenuScene extends Phaser.Scene {
     });
   }
 
+  public launchCinematicPilot(): void {
+    if (this.leavingMenu) return;
+    this.leavingMenu = true;
+    AudioManager.getInstance().playInteract();
+    this.scene.start(SCENE_GAME, { playPilot: true });
+  }
+
   private startNewGame(): void {
+    if (this.leavingMenu) return;
+    this.leavingMenu = true;
     AudioManager.getInstance().playInteract();
     SaveManager.clearSave();
-    this.cameras.main.fade(500, 0, 0, 0);
-    this.time.delayedCall(500, () => {
-      this.scene.start(SCENE_GAME, { isContinue: false });
-    });
+    this.scene.start(SCENE_PROLOGUE);
   }
+
 
   private renderContinueButton(): void {
     if (this.continueBtnContainer) {
@@ -319,22 +384,22 @@ export class MainMenuScene extends Phaser.Scene {
         this.continueBtnX,
         this.continueBtnY,
         'TIẾP TỤC HÀNH TRÌNH',
-        checkpointDesc,
-        '#e5a93c',
+        null,
+        '#E8DFC8',
         true,
-        () => this.continueGame()
+        () => this.continueGame(),
+        `📍 ${checkpointDesc}`
       );
-
     } else {
       this.continueBtnContainer = this.createMenuButton(
         'continue',
         this.continueBtnX,
         this.continueBtnY,
         'TIẾP TỤC HÀNH TRÌNH',
-        'Chưa có bản lưu hành trình',
-        '#C8CFC2',
+        null,
+        '#7d8578',
         false,
-        () => this.showNoticeToast('⚠️ Chưa có bản lưu hành trình! Vui lòng chọn Bước Vào Màn Sương.')
+        () => {}
       );
     }
   }
