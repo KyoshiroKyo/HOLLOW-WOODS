@@ -8,6 +8,7 @@ import { SettingsUIHelper } from '../ui/SettingsUIHelper';
 import { KeycapBadgeHelper } from '../ui/KeycapBadgeHelper';
 import { LeaderboardService } from '../services/LeaderboardService';
 import { QA_BUILD } from '../debug/DevSessionPolicy';
+import { prepareGameplayAssets, prepareGameplayScenes } from './GameplayStartup';
 import type { P2GamePlayer, P2LeaderboardEntry } from '../types/p2game';
 
 const MENU_ORDER = ['new', 'continue', 'leaderboard', 'settings', 'guide'] as const;
@@ -175,6 +176,9 @@ export class MainMenuScene extends Phaser.Scene {
     // 7. V152-08: WIDGET ĐĂNG NHẬP CHUẨN P2.AUTH & TÍN HIỆU P2.READY()
     // =========================================================================
     this.setupAuthWidget();
+    this.time.delayedCall(700, () => {
+      void prepareGameplayScenes(this.game).catch((error: unknown) => console.warn('[Gameplay startup]', error));
+    });
 
     if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('pilot') === '1') {
       this.time.delayedCall(120, () => this.launchCinematicPilot());
@@ -345,18 +349,32 @@ export class MainMenuScene extends Phaser.Scene {
     if (this.leavingMenu) return;
     this.leavingMenu = true;
     AudioManager.getInstance().playInteract();
-    const saveData = await SaveManager.loadGameAsync();
-    this.cameras.main.fade(500, 0, 0, 0);
-    this.time.delayedCall(500, () => {
-      this.scene.start(SCENE_GAME, { isContinue: true, saveData });
-    });
+    try {
+      const [saveData] = await Promise.all([SaveManager.loadGameAsync(), prepareGameplayAssets(this.game, true)]);
+      if (!this.scene.isActive()) return;
+      this.cameras.main.fade(500, 0, 0, 0);
+      this.time.delayedCall(500, () => {
+        this.scene.start(SCENE_GAME, { isContinue: true, saveData });
+      });
+    } catch (error) {
+      this.handleGameplayLoadError(error);
+    }
   }
 
   public launchCinematicPilot(): void {
     if (this.leavingMenu) return;
     this.leavingMenu = true;
     AudioManager.getInstance().playInteract();
-    this.scene.start(SCENE_GAME, { playPilot: true });
+    void prepareGameplayAssets(this.game, true).then(() => {
+      if (this.scene.isActive()) this.scene.start(SCENE_GAME, { playPilot: true });
+    }).catch((error: unknown) => this.handleGameplayLoadError(error));
+  }
+
+  private handleGameplayLoadError(error: unknown): void {
+    console.error('[Gameplay startup]', error);
+    if (!this.scene.isActive()) return;
+    this.leavingMenu = false;
+    this.showNoticeToast('Không tải được tài nguyên hành trình. Hãy thử lại.');
   }
 
   private startNewGame(): void {

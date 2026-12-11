@@ -2,7 +2,7 @@ import * as Phaser from 'phaser';
 import { GameConfig } from './config/GameConfig';
 import { ScaleManager } from './utils/ScaleManager';
 import { SaveManager } from './systems/SaveManager';
-import { SCENE_MAIN_MENU, SCENE_PRELOAD } from './config/Constants';
+import { SCENE_MAIN_MENU } from './config/Constants';
 import { focusGameCanvasSafely } from './utils/focusHelper';
 
 async function withDeadline<T>(pending: Promise<T>, delayMs: number, failure: string): Promise<T> {
@@ -66,6 +66,7 @@ async function startGame(): Promise<void> {
   ]);
   await waitForSdkScript();
   const sdk = await withDeadline(initSdk(), 11000, 'P2Game chưa phản hồi. Hãy tải lại để kết nối lại.');
+  window.dispatchEvent(new Event('hollow-woods:startup-sdk'));
   const hostedLoading = window.parent !== window && sdk?.isStandalone === false;
   if (hostedLoading) window.dispatchEvent(new Event('hollow-woods:startup-hosted'));
   await withDeadline(uiFontsReady, 4500, 'Font trò chơi tải chậm.').catch((error) => {
@@ -98,7 +99,7 @@ async function startGame(): Promise<void> {
   });
 
   const onMenuRendered = () => {
-    if (game.scene.isActive(SCENE_MAIN_MENU) && !game.scene.isActive(SCENE_PRELOAD) &&
+    if (game.scene.isActive(SCENE_MAIN_MENU) &&
         game.canvas.width > 0 && game.canvas.height > 0) {
       game.events.off(Phaser.Core.Events.POST_RENDER, onMenuRendered);
       window.dispatchEvent(new Event('hollow-woods:startup-ready'));

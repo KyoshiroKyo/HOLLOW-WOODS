@@ -6,9 +6,9 @@
 
 import * as Phaser from 'phaser';
 import { preloadTiledWorldMaps } from '../world/TiledWorldMap';
+import type { GameplayLoadRequest } from './GameplayStartup';
 import { 
   SCENE_PRELOAD, 
-  SCENE_MAIN_MENU, 
   SATYR_PORTRAIT_KEY, 
   MELIODAS_LOCOMOTION_KEY,
   BLACK_KNIGHT_CORE_COMBAT_KEY,
@@ -79,12 +79,6 @@ import {
   SPRITE_SHADOW_EYES,
   SPRITE_SHADOW_BIG_BOSS,
   PORTRAIT_SHADOW_BIG_BOSS,
-  SPRITE_BOSS_WETLANDS_IDLE,
-  SPRITE_BOSS_WETLANDS_WALK,
-  SPRITE_BOSS_WETLANDS_ATTACK1,
-  SPRITE_BOSS_WETLANDS_ATTACK2,
-  SPRITE_BOSS_WETLANDS_HIT,
-  SPRITE_BOSS_WETLANDS_DEATH,
   SPRITE_FALLEN_KNIGHT,
   SPRITE_MORDRIC_GUARD,
   SPRITE_LOREON_SENTRY,
@@ -97,15 +91,12 @@ import {
   SPRITE_MIST_BAT,
   SPRITE_WANDERING_SHADE,
   SPRITE_GOBLIN_SCOUT,
-  SPRITE_FOG_SMOOTH,
   SPRITE_HOUSE_ELDER_EDDA_V15,
   SPRITE_HOUSE_HERBALIST_NERIS_V15,
   SPRITE_SMITHY_WORKSHOP_BRAM_V15,
   SPRITE_GATEHOUSE_GARTH_V15,
-  SPRITE_BELL_TOWER_GRAND_V15,
   SPRITE_VILLAGE_WELL_DETAILED_V15,
   SPRITE_BUILDING_RANGER_OUTPOST_V15,
-  SPRITE_TREE_MIST_PINE_V15,
   SPRITE_TREE_MOSSY_OAK_GRAND_V15,
   SPRITE_TREE_WEEPING_WILLOW_V15,
   SPRITE_TREE_WITHERED_GNARLED_V15,
@@ -123,7 +114,6 @@ import {
   SPRITE_PROP_CHEST_BRONZE_V15,
   SPRITE_PROP_CAULDRON_TRIPOD_V15,
   SPRITE_PROP_WAYFARER_TENT_V15,
-  SPRITE_PROP_LANTERN_POST_V15,
   SPRITE_PROP_SIGNPOST_WOOD_V15
 } from '../config/Constants';
 
@@ -161,10 +151,19 @@ export class PreloadScene extends Phaser.Scene {
     super({ key: SCENE_PRELOAD });
   }
 
+  private request!: GameplayLoadRequest;
+
+  public init(request: GameplayLoadRequest): void {
+    this.request = request;
+  }
+
+  public revealProgress(): void {
+    if (this.load?.isLoading()) this.cameras.main.setVisible(true);
+  }
+
   public preload(): void {
     preloadTiledWorldMaps(this);
-    const hostedLoading = this.registry.get('hostedLoading') === true;
-    this.cameras.main.setVisible(!hostedLoading);
+    this.cameras.main.setVisible(this.request.showProgress);
     // C4-13-11: Tạo texture trong suốt 1x1 sớm nhất có thể chống ô vuông lỗi texture
     if (!this.textures.exists('dummy_transparent')) {
       const dummyGfx = this.make.graphics({ x: 0, y: 0 });
@@ -477,7 +476,7 @@ export class PreloadScene extends Phaser.Scene {
     this.load.on('complete', () => {
       tipTimerEvent.destroy();
       percentText.setText('');
-      loadingText.setText('Đang chuẩn bị màn hình chính…');
+      loadingText.setText('Đang chuẩn bị hành trình…');
       assetStatusText.setText('');
 
       // Điền đầy đủ thanh tải vàng kim rực rỡ
@@ -486,15 +485,6 @@ export class PreloadScene extends Phaser.Scene {
       progressBar.fillRect(barX + 4, barY + 4, barWidth - 8, barHeight - 8);
       progressBar.fillStyle(0xfff9c4, 0.7);
       progressBar.fillRect(barX + 4, barY + 5, barWidth - 8, 2);
-    });
-
-    this.load.image('menu_black_knight_woodland', 'assets/ui/menu/black_knight_woodland.png');
-    this.load.image('menu_black_knight_fallback', 'assets/ui/menu/black_knight_fallback.png');
-    this.load.image('menu_black_knight_button', 'assets/ui/menu/black_knight_button.png');
-    this.load.image('menu_black_knight_button_hover', 'assets/ui/menu/black_knight_button_hover.png');
-    this.load.spritesheet('menu_black_knight_cinematic', 'assets/ui/menu/black_knight_cinematic.png', {
-      frameWidth: 640,
-      frameHeight: 360,
     });
 
     this.load.atlas(
@@ -573,12 +563,10 @@ export class PreloadScene extends Phaser.Scene {
     this.load.image(SPRITE_HOUSE_HERBALIST_NERIS_V15, 'assets/buildings/house_herbalist_neris.png');
     this.load.image(SPRITE_SMITHY_WORKSHOP_BRAM_V15, 'assets/buildings/smithy_workshop_bram_stone.png');
     this.load.image(SPRITE_GATEHOUSE_GARTH_V15, 'assets/buildings/gatehouse_garth.png');
-    this.load.image(SPRITE_BELL_TOWER_GRAND_V15, 'assets/buildings/bell_tower_grand.png');
     this.load.image(SPRITE_VILLAGE_WELL_DETAILED_V15, 'assets/buildings/village_well_detailed.png');
     this.load.image(SPRITE_BUILDING_RANGER_OUTPOST_V15, 'assets/buildings/ranger_cabin_wood.png');
 
     // V15-11: Nạp bộ Sprite Cây Cổ Thụ & Lớp Phủ Mặt Đất Rừng Sương V1.5
-    this.load.image(SPRITE_TREE_MIST_PINE_V15, 'assets/environment/trees/tree_mist_pine.png');
     this.load.image(SPRITE_TREE_MOSSY_OAK_GRAND_V15, 'assets/environment/trees/tree_mossy_oak_grand.png');
     this.load.image(SPRITE_TREE_WEEPING_WILLOW_V15, 'assets/environment/trees/tree_weeping_willow.png');
     this.load.image(SPRITE_TREE_WITHERED_GNARLED_V15, 'assets/environment/trees/tree_withered_gnarled.png');
@@ -610,7 +598,6 @@ export class PreloadScene extends Phaser.Scene {
     this.load.image(SPRITE_PROP_CHEST_BRONZE_V15, 'assets/environment/props/prop_chest_bronze.png');
     this.load.image(SPRITE_PROP_CAULDRON_TRIPOD_V15, 'assets/environment/props/prop_cauldron_tripod.png');
     this.load.image(SPRITE_PROP_WAYFARER_TENT_V15, 'assets/environment/props/prop_wayfarer_tent.png');
-    this.load.image(SPRITE_PROP_LANTERN_POST_V15, 'assets/environment/props/prop_lantern_post.png');
     this.load.image(SPRITE_PROP_SIGNPOST_WOOD_V15, 'assets/environment/props/prop_signpost_wood.png');
 
     // 8.1 Nạp các tài nguyên môi trường V1.4 Mẫu & Mở Rộng Toàn Hệ Thống (HW-V14-EXP)
@@ -759,32 +746,6 @@ export class PreloadScene extends Phaser.Scene {
     });
     this.load.image(PORTRAIT_SHADOW_BIG_BOSS, 'assets/characters/bosses/portrait_shadow_big_boss.png');
 
-    // V15-42: Bộ Sprite Boss Kẻ Nuốt Tiếng Chuông (SHADOW Series - The Shadowed Wetlands Boss v1.1)
-    this.load.spritesheet(SPRITE_BOSS_WETLANDS_IDLE, 'assets/characters/bosses/wetlands_boss/boss_wetlands_idle.png', {
-      frameWidth: 247,
-      frameHeight: 87
-    });
-    this.load.spritesheet(SPRITE_BOSS_WETLANDS_WALK, 'assets/characters/bosses/wetlands_boss/boss_wetlands_walk.png', {
-      frameWidth: 247,
-      frameHeight: 87
-    });
-    this.load.spritesheet(SPRITE_BOSS_WETLANDS_ATTACK1, 'assets/characters/bosses/wetlands_boss/boss_wetlands_attack1.png', {
-      frameWidth: 247,
-      frameHeight: 87
-    });
-    this.load.spritesheet(SPRITE_BOSS_WETLANDS_ATTACK2, 'assets/characters/bosses/wetlands_boss/boss_wetlands_attack2.png', {
-      frameWidth: 247,
-      frameHeight: 87
-    });
-    this.load.spritesheet(SPRITE_BOSS_WETLANDS_HIT, 'assets/characters/bosses/wetlands_boss/boss_wetlands_hit.png', {
-      frameWidth: 247,
-      frameHeight: 87
-    });
-    this.load.spritesheet(SPRITE_BOSS_WETLANDS_DEATH, 'assets/characters/bosses/wetlands_boss/boss_wetlands_death.png', {
-      frameWidth: 247,
-      frameHeight: 87
-    });
-
     // V1.4 - Bước 13: Sinh vật Phục kích N3XUS & Trinh sát Goblin Scout
     this.load.spritesheet(SPRITE_MIST_BAT, 'assets/characters/monsters/bat_sheet.png', {
       frameWidth: 32,
@@ -826,7 +787,6 @@ export class PreloadScene extends Phaser.Scene {
     });
     this.load.image(PORTRAIT_HOODED_KNIGHT, 'assets/characters/bosses/portrait_hooded_knight.png');
 
-    this.load.image(SPRITE_FOG_SMOOTH, 'assets/environment/sprites/fog_smooth.png');
 
     // 12. Nạp toàn bộ hiệu ứng âm thanh & âm thanh khí quyển mã nguồn mở (C4-133-02)
     // Nhạc nền khí quyển theo vùng (Ambience)
@@ -867,34 +827,8 @@ export class PreloadScene extends Phaser.Scene {
     this.load.audio('dialogue_text_blip', 'assets/audio/dialogue/dialogue_text_blip.wav');
 
     // 13. V1.4 - Nạp toàn bộ tài nguyên âm thanh mở rộng V1.4 (Bề mặt di chuyển, Hù dọa, Quái vật, Boss)
-    this.load.audio('footstep_mud_1', 'assets/audio/sfx/v14/footstep_mud_1.wav');
-    this.load.audio('footstep_mud_2', 'assets/audio/sfx/v14/footstep_mud_2.wav');
     this.load.audio('footstep_wood_1', 'assets/audio/sfx/v14/footstep_wood_1.wav');
-    this.load.audio('footstep_wood_2', 'assets/audio/sfx/v14/footstep_wood_2.wav');
     this.load.audio('footstep_stone_1', 'assets/audio/sfx/v14/footstep_stone_1.wav');
-    this.load.audio('footstep_stone_2', 'assets/audio/sfx/v14/footstep_stone_2.wav');
-    this.load.audio('bat_flap', 'assets/audio/sfx/v14/bat_flap.wav');
-    this.load.audio('bat_screech', 'assets/audio/sfx/v14/bat_screech.wav');
-    this.load.audio('bat_bite', 'assets/audio/sfx/v14/bat_bite.wav');
-    this.load.audio('ghost_moan', 'assets/audio/sfx/v14/ghost_moan.wav');
-    this.load.audio('ghost_whisper', 'assets/audio/sfx/v14/ghost_whisper.wav');
-    this.load.audio('ghost_scream', 'assets/audio/sfx/v14/ghost_scream.wav');
-    this.load.audio('ghost_dissipate', 'assets/audio/sfx/v14/ghost_dissipate.wav');
-    this.load.audio('jumpscare_stinger', 'assets/audio/sfx/v14/jumpscare_stinger.wav');
-    this.load.audio('sanity_gasp', 'assets/audio/sfx/v14/sanity_gasp.wav');
-    this.load.audio('scout_whistle', 'assets/audio/sfx/v14/scout_whistle.wav');
-    this.load.audio('dagger_slash', 'assets/audio/sfx/v14/dagger_slash.wav');
-    this.load.audio('skull_wolf_growl', 'assets/audio/sfx/v14/skull_wolf_growl.wav');
-    this.load.audio('skull_wolf_snarl', 'assets/audio/sfx/v14/skull_wolf_snarl.wav');
-    this.load.audio('behemoth_roar', 'assets/audio/sfx/v14/behemoth_roar.wav');
-    this.load.audio('behemoth_thud', 'assets/audio/sfx/v14/behemoth_thud.wav');
-    this.load.audio('void_stalker_drone', 'assets/audio/sfx/v14/void_stalker_drone.wav');
-    this.load.audio('void_stalker_screech', 'assets/audio/sfx/v14/void_stalker_screech.wav');
-    this.load.audio('boss_drone', 'assets/audio/sfx/v14/boss_drone.wav');
-    this.load.audio('rune_shift', 'assets/audio/sfx/v14/rune_shift.wav');
-    this.load.audio('bell_toll_low', 'assets/audio/sfx/v14/bell_toll_low.wav');
-    this.load.audio('chest_creak', 'assets/audio/sfx/v14/chest_creak.wav');
-    this.load.audio('journal_page', 'assets/audio/sfx/v14/journal_page.wav');
 
     // =========================================================================
     // V152-06B: Nạp trọn bộ 28 Asset UI Pack Pixel Art (Dark Woodland Parchment)
@@ -913,7 +847,6 @@ export class PreloadScene extends Phaser.Scene {
     this.load.image('ui_pack_panel_dialogue', 'assets/ui/panels/ui_pack_panel_dialogue.png');
     this.load.image('ui_gothic_divider', 'assets/ui/panels/ui_gothic_divider.png');
     this.load.image('ui_pack_panel_hud', 'assets/ui/panels/ui_pack_panel_hud.png');
-    this.load.image('ui_pack_panel_modal', 'assets/ui/panels/ui_pack_panel_modal.png');
     this.load.image('ui_pack_panel_quest', 'assets/ui/panels/ui_pack_panel_quest.png');
     this.load.image('ui_pack_ribbon_header', 'assets/ui/panels/ui_pack_ribbon_header.png');
     this.load.image('ui_pack_ribbon_header_alt', 'assets/ui/panels/ui_pack_ribbon_header_alt.png');
@@ -1013,75 +946,10 @@ export class PreloadScene extends Phaser.Scene {
       });
     }
 
-    // V15-42: Đăng ký toàn bộ hoạt ảnh của Boss Kẻ Nuốt Tiếng Chuông (SHADOW Series)
-    if (this.textures.exists(SPRITE_BOSS_WETLANDS_IDLE) && !this.anims.exists('anim_boss_wetlands_idle')) {
-      this.anims.create({
-        key: 'anim_boss_wetlands_idle',
-        frames: this.anims.generateFrameNumbers(SPRITE_BOSS_WETLANDS_IDLE, { start: 0, end: 13 }),
-        frameRate: 10,
-        repeat: -1
-      });
-    }
-    if (this.textures.exists(SPRITE_BOSS_WETLANDS_WALK) && !this.anims.exists('anim_boss_wetlands_walk')) {
-      this.anims.create({
-        key: 'anim_boss_wetlands_walk',
-        frames: this.anims.generateFrameNumbers(SPRITE_BOSS_WETLANDS_WALK, { start: 0, end: 13 }),
-        frameRate: 12,
-        repeat: -1
-      });
-    }
-    if (this.textures.exists(SPRITE_BOSS_WETLANDS_ATTACK1) && !this.anims.exists('anim_boss_wetlands_attack1')) {
-      this.anims.create({
-        key: 'anim_boss_wetlands_attack1',
-        frames: this.anims.generateFrameNumbers(SPRITE_BOSS_WETLANDS_ATTACK1, { start: 0, end: 9 }),
-        frameRate: 12,
-        repeat: 0
-      });
-    }
-    if (this.textures.exists(SPRITE_BOSS_WETLANDS_ATTACK2) && !this.anims.exists('anim_boss_wetlands_attack2')) {
-      this.anims.create({
-        key: 'anim_boss_wetlands_attack2',
-        frames: this.anims.generateFrameNumbers(SPRITE_BOSS_WETLANDS_ATTACK2, { start: 0, end: 8 }),
-        frameRate: 12,
-        repeat: 0
-      });
-    }
-    if (this.textures.exists(SPRITE_BOSS_WETLANDS_HIT) && !this.anims.exists('anim_boss_wetlands_hit')) {
-      this.anims.create({
-        key: 'anim_boss_wetlands_hit',
-        frames: this.anims.generateFrameNumbers(SPRITE_BOSS_WETLANDS_HIT, { start: 0, end: 0 }),
-        frameRate: 8,
-        repeat: 0
-      });
-    }
-    if (this.textures.exists(SPRITE_BOSS_WETLANDS_DEATH) && !this.anims.exists('anim_boss_wetlands_death')) {
-      this.anims.create({
-        key: 'anim_boss_wetlands_death',
-        frames: this.anims.generateFrameNumbers(SPRITE_BOSS_WETLANDS_DEATH, { start: 0, end: 32 }),
-        frameRate: 12,
-        repeat: 0
-      });
-    }
-
     // C4-133-02: Đồng bộ tức thì các AudioBuffer đã được Phaser nạp vào AudioManager
     AudioManager.getInstance().syncWithPhaserCache(this);
 
-    if (this.registry.get('hostedLoading') === true) {
-      this.scene.start(SCENE_MAIN_MENU);
-      return;
-    }
-
-    // Fade the standalone loader after the menu assets are ready.
-    let isTransitioning = false;
-    const proceedToMenu = () => {
-      if (isTransitioning) return;
-      isTransitioning = true;
-      this.scene.start(SCENE_MAIN_MENU);
-    };
-
-    this.cameras.main.fadeOut(450, 11, 14, 20);
-    this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, proceedToMenu);
-    this.time.delayedCall(550, proceedToMenu);
+    this.scene.stop();
+    this.request.complete();
   }
 }
-

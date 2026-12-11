@@ -1,11 +1,7 @@
 import * as Phaser from 'phaser';
 import { BootScene } from '../scenes/BootScene';
-import { PreloadScene } from '../scenes/PreloadScene';
 import { MainMenuScene } from '../scenes/MainMenuScene';
 import { PrologueScene } from '../scenes/PrologueScene';
-import { GameScene } from '../scenes/GameScene';
-import { UIScene } from '../scenes/UIScene';
-import { EndingScene } from '../scenes/EndingScene';
 
 const canUseWebGL = (() => {
   try {
@@ -41,12 +37,8 @@ export const GameConfig: Phaser.Types.Core.GameConfig = {
   },
   scene: [
     BootScene,
-    PreloadScene,
     MainMenuScene,
-    PrologueScene,
-    GameScene,
-    UIScene,
-    EndingScene
+    PrologueScene
   ],
   backgroundColor: '#0b0c10'
 };

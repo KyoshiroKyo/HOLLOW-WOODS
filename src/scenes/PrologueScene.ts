@@ -5,6 +5,7 @@ import {
 } from '../config/Constants';
 import { SettingsManager } from '../systems/SettingsManager';
 import { HDTextHelper } from '../utils/HDTextHelper';
+import { prepareGameplayAssets } from './GameplayStartup';
 
 // HW-V16-COMPETITION-01 / A08 approved narration.
 const CARDS = [
@@ -61,6 +62,7 @@ export class PrologueScene extends Phaser.Scene {
       fontSize: '17px', color: '#bbb5a4', padding: { top: 4, bottom: 4 },
     }).setOrigin(0.5);
 
+    void prepareGameplayAssets(this.game).catch((error: unknown) => console.warn('[Gameplay startup]', error));
     const keyboard = this.input.keyboard;
     let finishing = false;
     let hold: Phaser.Time.TimerEvent | undefined;
@@ -68,12 +70,19 @@ export class PrologueScene extends Phaser.Scene {
       if (finishing) return;
       finishing = true;
       hold?.remove();
-      if (reducedMotion) this.scene.start(SCENE_GAME, { isContinue: false });
-      else {
-        camera.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE,
-          () => this.scene.start(SCENE_GAME, { isContinue: false }));
-        camera.fadeOut(280, 0, 0, 0);
-      }
+      void prepareGameplayAssets(this.game, true).then(() => {
+        if (!this.scene.isActive()) return;
+        if (reducedMotion) this.scene.start(SCENE_GAME, { isContinue: false });
+        else {
+          camera.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE,
+            () => this.scene.start(SCENE_GAME, { isContinue: false }));
+          camera.fadeOut(280, 0, 0, 0);
+        }
+      }).catch((error: unknown) => {
+        console.error('[Gameplay startup]', error);
+        finishing = false;
+        narration.setText('Không tải được tài nguyên. Nhấn Space để thử lại.');
+      });
     };
     const onKey = (event: KeyboardEvent) => {
       if (!event.repeat && !event.isComposing && ['Escape', 'Space', 'Enter'].includes(event.code)) finish();

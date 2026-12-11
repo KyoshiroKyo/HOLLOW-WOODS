@@ -52,6 +52,7 @@ import { WorldEventSystem } from '../systems/WorldEventSystem';
 import { TheEcho } from '../entities/TheEcho';
 import { DevPanelOverlay } from '../debug/DevPanelOverlay';
 import { MireWardenBoss, RunePillarTarget, BrazierTarget, BossMireWarden } from '../entities/BossMireWarden';
+import { loadMireWardenAssets, mireWardenAssetsReady } from './MireWardenAssets';
 import { BossEncounterSystem } from '../systems/BossEncounterSystem';
 import { QuestSystem } from '../systems/QuestSystem';
 import { ZoneId, TransitionZone, FacingDirection, WeaponDef, WildlifeSpookEvent, WORLD_INTERACTION_RADIUS } from '../types';
@@ -857,6 +858,7 @@ export class GameScene extends Phaser.Scene {
     if (this.audioManager) {
       this.audioManager.preloadZoneAudio(this.currentZoneId);
     }
+    this.prefetchMireWardenAssets();
     this.worldEventSystem = new WorldEventSystem(this);
 
     // Lắng nghe sự kiện đàn quạ giật mình bay lên đánh động The Listener
@@ -5280,6 +5282,7 @@ export class GameScene extends Phaser.Scene {
       // C4-12-15: Chuyển đổi nhạc nền êm ái theo vùng mới (Crossfade không chồng lặp)
       this.audioManager.setAmbienceZone(this.currentZoneId);
       this.audioManager.preloadZoneAudio(this.currentZoneId);
+      this.prefetchMireWardenAssets();
       // C4-12-10: Ghi nhận phân khu đã khám phá vào PlayerState
       this.playerState.markZoneVisited(this.currentZoneId);
 
@@ -7736,8 +7739,24 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
+  private prefetchMireWardenAssets(): void {
+    if (this.playerState.hasFlag('boss_mire_warden_defeated')) return;
+    if (this.currentZoneId === 'silent_mire' || this.currentZoneId === 'ancient_rune_puzzle' || this.currentZoneId === 'broken_bell_shrine') {
+      void loadMireWardenAssets(this);
+    }
+  }
+
   public triggerMireWardenBossEncounter(): void {
     if (this.isBossFightActive || this.playerState.hasFlag('boss_mire_warden_defeated')) {
+      return;
+    }
+
+    if (!mireWardenAssetsReady(this)) {
+      void loadMireWardenAssets(this).then(loaded => {
+        if (!this.scene.isActive() || this.currentZoneId !== 'broken_bell_shrine') return;
+        if (loaded) this.triggerMireWardenBossEncounter();
+        else this.uiScene?.showPopupMessage('Không tải được hình ảnh Kẻ Nuốt Tiếng Chuông. Hãy thử tương tác lại.');
+      });
       return;
     }
 

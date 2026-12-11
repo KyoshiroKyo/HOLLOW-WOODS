@@ -22,6 +22,8 @@ function stripNonRuntimeFiles(dir: string): number {
 
 export default defineConfig({
   base: './',
+  // Prebundle Phaser without scanning the repository's archived games.
+  optimizeDeps: { noDiscovery: true, include: ['phaser'], esbuildOptions: { minify: true } },
   server: {
     port: 3000,
     strictPort: true,
