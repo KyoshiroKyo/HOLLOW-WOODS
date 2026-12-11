@@ -122,7 +122,7 @@
   {
     "id": "abyssal_chasm",
     "name": "Vực Sâu Bóng Tối",
-    "status": "draft-legacy-runtime",
+    "status": "draft-authored-legacy-runtime",
     "fileName": "drafts/abyssal_chasm.tmj",
     "x": 1600,
     "y": -1280,
@@ -132,7 +132,7 @@
   {
     "id": "drowned_mire_depths",
     "name": "Đầm Lầy Chìm",
-    "status": "draft-legacy-runtime",
+    "status": "draft-authored-legacy-runtime",
     "fileName": "drafts/drowned_mire_depths.tmj",
     "x": 2880,
     "y": 740,
@@ -142,7 +142,7 @@
   {
     "id": "whispering_grove_sanctum",
     "name": "Thánh Địa Cây Đại Ngàn",
-    "status": "draft-legacy-runtime",
+    "status": "draft-authored-legacy-runtime",
     "fileName": "drafts/whispering_grove_sanctum.tmj",
     "x": 480,
     "y": -800,
@@ -152,7 +152,7 @@
   {
     "id": "sunken_crypt_ruins",
     "name": "Hầm Mộ Cổ Ngữ",
-    "status": "draft-legacy-runtime",
+    "status": "draft-authored-legacy-runtime",
     "fileName": "drafts/sunken_crypt_ruins.tmj",
     "x": 3350,
     "y": -640,
@@ -162,7 +162,7 @@
   {
     "id": "veil_origin_cavern",
     "name": "Hang Cội Rễ Hư Vô",
-    "status": "draft-legacy-runtime",
+    "status": "draft-authored-legacy-runtime",
     "fileName": "drafts/veil_origin_cavern.tmj",
     "x": 480,
     "y": 1440,
