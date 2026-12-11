@@ -56,3 +56,10 @@ Bằng chứng và giới hạn kiểm thử được tổng hợp trong HW_PHAS
 | BOSS-ART-01 | Sir Vaelen được chọn bằng ID. Fallen Knight dùng chung hình giáp Vaelen qua hai sheet khác nhau. | Preview tạm dùng frame Blind Huntress. Tình trạng artwork thay thế production là NEED_ARTWORK. |
 
 BOSS-VIS-01 đã quét toàn bộ 60 frame runtime của Mordric. Trong lượt tiếp tục, frame tấn công 35–38 được sửa để giữ mũi kiếm và bỏ phần thừa tại 36–38. Clip powerup giữ tín hiệu hình ảnh từ asset nguồn.
+
+## HW-PHASER-DEV04-FINAL
+
+- MAP-BUG-005 và MAP-BUG-008 có bằng chứng sửa Journal trong hai lượt New Game. Journal bỏ node the_depths và đồng bộ trạng thái khám phá với Bản đồ Thế giới. Năm vùng khóa vẫn ở trạng thái DRAFT.
+- MAP-BUG-010 có bố cục chỉnh sửa được cho năm vùng trong Tiled. Giữ mục runtime mở vì bản này chưa chuyển vùng DRAFT sang gameplay.
+- Kiểm tra tĩnh 17 vùng và 42 tuyến. Lượt fixture đi sáu tuyến và chín ca Continue. Giữ trạng thái cho các lỗi chưa tái hiện trực tiếp.
+- Xem [bàn giao DEV04 Final](HW_PHASER_DEV04_FINAL_WORLD.md) để biết phương thức và phạm vi kiểm thử.

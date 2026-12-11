@@ -1,6 +1,6 @@
-# 🌲 HOLLOW WOODS V1.5 – THE FOG THAT REMEMBERS (Màn Sương Vọng Ký Ức)
+# HOLLOW WOODS — THE FOG THAT REMEMBERS
 
-> **Tập 1: The First Toll (Tiếng Chuông Đầu Tiên) — Bản Phát Hành Chính Thức V1.5.5 Production**  
+> **Tập 1: The First Toll (Tiếng Chuông Đầu Tiên) · Phaser 1.6.1 · DEV04 Final World**
 > **Thể loại:** 2D Atmospheric Psychological Survival Horror (Kinh Dị Sinh Tồn Tâm Lý & Giải Đố)  
 > **Độ phân giải:** Native Canvas HD 1280×720 | World Camera Zoom 2.2× | Target 60 FPS  
 > **Kho lưu trữ GitHub:** [https://github.com/KyoshiroKyo/HOLLOW-WOODS](https://github.com/KyoshiroKyo/HOLLOW-WOODS)  
@@ -37,7 +37,7 @@
 
 ## 🛠️ Công Nghệ & Nền Tảng Kỹ Thuật
 
-- **Game Engine:** Phaser 4.2.1 / 3.80+ (Arcade Physics Engine with Corner-Slide Assist)
+- **Game Engine:** Phaser 4.2.1 (Arcade Physics Engine with Corner-Slide Assist)
 - **Ngôn ngữ:** TypeScript Strict Mode (`0 errors`, Clean type-checking)
 - **Bộ dựng (Bundler):** Vite 5.4+ (Fast HMR & Optimized Production Build)
 - **Hệ thống An Toàn:** `SafeSpawnResolver` tự động gỡ kẹt collider, reset sạch cờ ẩn nấp khi nạp Save
@@ -64,7 +64,7 @@ npm install
 ```bash
 npm run dev
 ```
-Trình duyệt sẽ tự động mở tại địa chỉ `http://localhost:3000/` (hoặc `http://localhost:8080/`).
+Lệnh phát triển phục vụ game tại http://localhost:3000/. Mở địa chỉ này trong trình duyệt.
 
 ---
 
@@ -100,6 +100,13 @@ Trình duyệt sẽ tự động mở tại địa chỉ `http://localhost:3000/
   ```
 
 ---
+
+## DEV04 Final World
+
+- Nền GitHub main: 60fcfce (Phaser R20). Gói Final World được kiểm thử từ nhánh phát triển cục bộ.
+- Bản Windows: giải nén và mở PLAY_HOLLOW_WOODS.bat. Đóng bản standalone đang chạy trước khi đổi phiên bản.
+- Tiled: mở [HOLLOW_WOODS.tiled-project](reference/tiled/world-reforge/HOLLOW_WOODS.tiled-project). 12 khu hoạt động và 5 khu ở trạng thái DRAFT.
+- [Bàn giao và phạm vi kiểm thử](Read/V1.5/Reports/HW_PHASER_DEV04_FINAL_WORLD.md).
 
 ## 🎮 Bảng Phím Tắt Điều Khiển Trong Game
 
@@ -150,6 +157,6 @@ HOLLOW-WOODS/
 
 ## 🏆 Trạng Thái Dự Án & Bản Quyền
 
-- **Phiên bản hiện tại:** HOLLOW WOODS V1.5.2 (`v1.5.2-final`).
+- **Phiên bản hiện tại:** Phaser 1.6.1, DEV04 Final World.
 - **Trạng thái nghiệm thu:** 🎉 **100% BUILD PRODUCTION & KIỂM ĐỊNH TOÀN DIỆN THÀNH CÔNG (0 LỖI)**.
 - **Tác quyền & Quản trị:** Dự án thực thi bởi Chief Software Architect cho `KyoshiroKyo/HOLLOW-WOODS`.
