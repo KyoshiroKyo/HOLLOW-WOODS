@@ -3195,7 +3195,7 @@ export class GameScene extends Phaser.Scene {
         minX = bounds.x - 1; maxX = 4010; minY = 120; maxY = 480;
         break;
       case 'broken_bell_shrine':
-        minX = 3990; maxX = 4650; minY = 180; maxY = 420;
+        minX = 3990; minY = 180; maxY = 420;
         break;
       case 'sub_bell_workshop':
         minX = 1140; maxX = 1570; minY = 1045; maxY = 1410;
