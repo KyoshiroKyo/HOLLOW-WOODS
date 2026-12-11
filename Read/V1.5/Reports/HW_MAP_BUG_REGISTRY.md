@@ -63,3 +63,11 @@ BOSS-VIS-01 đã quét toàn bộ 60 frame runtime của Mordric. Trong lượt 
 - MAP-BUG-010 có bố cục chỉnh sửa được cho năm vùng trong Tiled. Giữ mục runtime mở vì bản này chưa chuyển vùng DRAFT sang gameplay.
 - Kiểm tra tĩnh 17 vùng và 42 tuyến. Lượt fixture đi sáu tuyến và chín ca Continue. Giữ trạng thái cho các lỗi chưa tái hiện trực tiếp.
 - Xem [bàn giao DEV04 Final](HW_PHASER_DEV04_FINAL_WORLD.md) để biết phương thức và phạm vi kiểm thử.
+
+
+### Kiểm thử tiếp hành trình từ New Game
+
+| ID | Kết quả | Bằng chứng runtime |
+| --- | --- | --- |
+| MAP-BUG-003(a) | Đã sửa lối tây từ bệ Cổ Ngữ về Đầm Lầy Tĩnh Lặng. Giới hạn di chuyển cũ dừng nhân vật tại x = 3340, trước ranh giới x = 3310. Giới hạn mới lấy từ mép vùng và cho phép chân nhân vật đi qua ranh giới. | WASD trước và sau. Sau khi nạp save thật, nhân vật đi hết lối và đổi vùng sang Silent Mire. Mục (b) và (c) có phạm vi riêng. |
+| DEV04-Q05-STELE | Đã sửa tương tác bia Cổ Ngữ. Callback cất cổ thư vào Journal cấp vật phẩm qua cùng hàm kiểm tra với bệ thờ. | Save cũ đã cất cổ thư có 0 mảnh. Đọc lại sau sửa có 1, lặp lại vẫn có 1. |

@@ -3192,7 +3192,7 @@ export class GameScene extends Phaser.Scene {
         minX = 2880; maxX = 3999; minY = 140; maxY = 733;
         break;
       case 'ancient_rune_puzzle':
-        minX = 3340; maxX = 4010; minY = 120; maxY = 480;
+        minX = bounds.x - 1; maxX = 4010; minY = 120; maxY = 480;
         break;
       case 'broken_bell_shrine':
         minX = 3990; maxX = 4650; minY = 180; maxY = 420;
@@ -6248,6 +6248,14 @@ export class GameScene extends Phaser.Scene {
     this.uiScene?.showPopupMessage('Ba ấn cộng hưởng. Lối vào sân phế tích đã mở.');
   }
 
+  private collectMireRuneFragment(): void {
+    if (this.playerState.hasFlag('has_rune_fragment') || this.playerState.getItemCount('quest_rune_fragment') > 0) return;
+    this.playerState.addItem('quest_rune_fragment', 1);
+    this.playerState.setFlag('has_rune_fragment');
+    this.uiScene?.showPopupMessage('📜 Đã thu thập: [Mảnh Cổ Ngữ Khai Mở]! Hãy mang Khuôn Đúc và Mảnh Cổ Ngữ gặp Sir Vaelen hoặc Bram để đúc Chìa Khóa Thanh Tẩy.');
+    this.uiScene?.updateQuestTracker();
+  }
+
   private executeMapInteraction(actionId: string, name: string): void {
     if (actionId === 'oath_clue' || actionId === 'oath_root' || actionId === 'oath_flame' || actionId === 'oath_bell') {
       this.interactWithMordricOath(actionId);
@@ -6281,7 +6289,9 @@ export class GameScene extends Phaser.Scene {
       }
       if (this.uiScene) {
         this.uiScene.openTornPage(tornEntry, () => {
-          if (actionId === 'inspect_knights_memorial_stele') {
+          if (actionId === 'read_rune_clue_stele') {
+            this.collectMireRuneFragment();
+          } else if (actionId === 'inspect_knights_memorial_stele') {
             this.playerState.setFlag('inspected_knights_memorial_stele');
           } else if (actionId === 'inspect_bellmaker_dew_journal') {
             this.playerState.setFlag('inspected_bellmaker_dew_journal');
@@ -7110,14 +7120,7 @@ export class GameScene extends Phaser.Scene {
 
     // Tương tác Bệ Thờ Trung Tâm Trận Địa Cổ Ngữ (C4-12-24)
     if (actionId === 'inspect_rune_altar') {
-      if (!this.playerState.hasFlag('has_rune_fragment') && this.playerState.getItemCount('quest_rune_fragment') === 0) {
-        this.playerState.addItem('quest_rune_fragment', 1);
-        this.playerState.setFlag('has_rune_fragment');
-        if (this.uiScene) {
-          this.uiScene.showPopupMessage('📜 Đã thu thập: [Mảnh Cổ Ngữ Khai Mở]! Hãy mang Khuôn Đúc và Mảnh Cổ Ngữ về gặp Sir Vaelen tại Trạm Lửa (hoặc thợ rèn Bram) để đúc Chìa Khóa Thanh Tẩy.');
-          this.uiScene.updateQuestTracker();
-        }
-      }
+      this.collectMireRuneFragment();
       if (this.playerState.hasFlag('mire_pillars_solved')) {
         if (this.uiScene) {
           this.uiScene.showPopupMessage('✨ Bệ Thờ Trung Tâm: Ba dòng năng lượng cổ ngữ đang hội tụ rực rỡ, chiếu rọi phong ấn Miếu Chuông đã được giải phóng hoàn toàn!');
@@ -7131,21 +7134,7 @@ export class GameScene extends Phaser.Scene {
       return;
     }
 
-    // Tương tác Bia Đá Cổ Thư Đầm Lầy (C4-12-24)
-    if (actionId === 'read_rune_clue_stele') {
-      if (!this.playerState.hasFlag('has_rune_fragment') && this.playerState.getItemCount('quest_rune_fragment') === 0) {
-        this.playerState.addItem('quest_rune_fragment', 1);
-        this.playerState.setFlag('has_rune_fragment');
-        if (this.uiScene) {
-          this.uiScene.showPopupMessage('📜 Đã thu thập: [Mảnh Cổ Ngữ Khai Mở] từ Bia Đá Cổ Thư! Hãy mang Khuôn Đúc và Mảnh Cổ Ngữ về gặp Sir Vaelen tại Trạm Lửa để đúc Chìa Khóa Thanh Tẩy.');
-          this.uiScene.updateQuestTracker();
-        }
-      }
-      if (this.uiScene && TORN_PAGES_REGISTRY[actionId]) {
-        this.uiScene.openTornPage(TORN_PAGES_REGISTRY[actionId]);
-      }
-      return;
-    }
+
 
     // Tương tác Bia Đá Cổ Miếu Chuông (C4-12-25)
     if (actionId === 'read_shrine_stele') {
