@@ -8,11 +8,10 @@
  *   [2. CỔ THƯ & MANH MỐI]
  *   [3. BẢN ĐỒ THẾ GIỚI]
  * 
- * Bản đồ Thế giới hiển thị toàn diện 9 phân khu thuộc 3 Tầng Thế Giới + 1 phân khu lộ trình V1.3:
+ * Hải đồ hiển thị các phân khu đã triển khai cùng ba tiểu khu.
  *   - Tầng 1: Core World (Lối Mòn Xuyên Sương, Làng Bellhollow, Nông Trại Trú Ẩn, Rừng Ngoại Vi)
  *   - Tầng 2: Frontier (Đường Mòn Quanh Co, Rừng Sâu)
  *   - Tầng 3: Forbidden Regions (Đầm Lầy Tĩnh Lặng, Khu Vực Câu Đố Cổ Ngữ, Miếu Chuông Phế Tích)
- *   - Lộ trình V1.3: Vực Sâu Cổ Đại (The Ancient Depths)
  * 
  * Phân biệt 4 trạng thái trực quan rõ nét:
  *   1. EXPLORED (Đã khám phá)
@@ -84,7 +83,7 @@ export class JournalModal {
   public onOpen?: () => void;
   public onClose?: () => void;
 
-  // Dữ liệu chuẩn mực của 10 phân khu trên Bản Đồ Thế Giới (V1.2 Canon)
+  // Vị trí và nhãn hiển thị của các phân khu runtime trên Hải đồ.
   private readonly mapNodes: WorldMapNodeSpec[] = [
     // =========================================================================
     // TẦNG 1: CORE WORLD (VÙNG LÕI TỰ DO SINH HOẠT & CHẾ TẠO)
@@ -260,27 +259,6 @@ export class JournalModal {
       ],
       icon: '🔔',
       isImplemented: true
-    },
-
-    // =========================================================================
-    // VÙNG MỞ RỘNG TƯƠNG LAI (CHƯA TRIỂN KHAI)
-    // =========================================================================
-    {
-      id: 'the_depths',
-      canonicalName: 'Vực Sâu Cổ Đại',
-      subTitle: 'The Ancient Depths',
-      tier: 'UNIMPLEMENTED',
-      tierDisplayName: 'Chưa Triển Khai (Vùng Mở Rộng)',
-      canvasX: 465,
-      canvasY: 275,
-      description: 'Vết nứt địa chấn sâu thẳm dẫn xuống mạng lưới hang ngầm và di tích cổ xưa bị lãng quên. Khu vực đang nằm trong quy hoạch phát triển.',
-      landmarks: [
-        'Khe Nứt Địa Chấn Phong Ấn',
-        'Cổng Vòm Hầm Ngục Đang Đóng Kín',
-        'Biển Cảnh Báo Nguy Hiểm'
-      ],
-      icon: '⏳',
-      isImplemented: false
     },
 
     // =========================================================================
@@ -1377,7 +1355,7 @@ export class JournalModal {
     const implementedNodes = this.mapNodes.filter(n => n.isImplemented);
     const totalImplemented = implementedNodes.length;
     const exploredCount = implementedNodes
-      .filter(n => this.playerState.hasVisitedZone(n.id)).length;
+      .filter(n => this.getNodeStatus(n.id) === 'EXPLORED').length;
 
     const mapTitle = HDTextHelper.createText(this.scene, mapCanvasX + 16, mapCanvasY + 13, '🗺 HẢI ĐỒ VÙNG BELLHOLLOW & RỪNG SƯƠNG', {
       fontSize: '13.5px',
@@ -1731,7 +1709,7 @@ export class JournalModal {
     nextY += landmarksText.height + 8;
 
     // Tuyến kết nối liên vùng (ẩn khi vùng hiện tại đang bị Fog of War)
-    if (!isHiddenFog && selectedNode.id !== 'the_depths') {
+    if (!isHiddenFog) {
       const neighbors = this.zoneRegistry.getRuntimeExits(selectedNode.id);
       if (neighbors && neighbors.length > 0) {
         const exitHeader = HDTextHelper.createText(this.scene, ix + 14, nextY, '• LỐI THÔNG LIÊN VÙNG:', {
@@ -1788,11 +1766,11 @@ export class JournalModal {
   // CÁC HÀM TIỆN ÍCH TÍNH TOÁN TRẠNG THÁI VÀ ĐỒ HỌA
   // ===========================================================================
   public getNodeStatus(zoneId: string): WorldMapZoneStatus {
-    if (zoneId === 'the_depths') {
+    if (WorldGatingSystem.isZonePending(zoneId as ZoneId)) {
       return 'UNIMPLEMENTED';
     }
 
-    if (this.playerState.hasVisitedZone(zoneId)) {
+    if (this.playerState.isZoneCharted(zoneId)) {
       return 'EXPLORED';
     }
 
@@ -1814,7 +1792,6 @@ export class JournalModal {
       case 'silent_mire': return 'Đầm Lầy';
       case 'ancient_rune_puzzle': return 'Cổ Ngữ';
       case 'broken_bell_shrine': return 'Miếu Chuông';
-      case 'the_depths': return 'Vực Sâu';
       case 'sub_bell_workshop': return 'Xưởng Chuông';
       case 'sub_root_cellar': return 'Hầm Rễ';
       case 'sub_whispering_clearing': return 'Thì Thầm';

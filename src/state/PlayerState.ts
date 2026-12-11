@@ -1071,6 +1071,14 @@ export class PlayerState extends Phaser.Events.EventEmitter {
     return this.visitedZones.has(zoneId);
   }
 
+  public isZoneCharted(zoneId: string): boolean {
+    if (zoneId === this.currentZoneId) return true;
+    if (!this.hasVisitedZone(zoneId)) return false;
+    // Older saves seeded Bellhollow even before the first visit.
+    return zoneId !== 'bellhollow' || this.currentZoneId !== 'fog_crossing' ||
+      this.visitedZones.size > 2 || this.hasFlag('map_bellhollow_charted') || this.hasFlag('talked_to_edda');
+  }
+
   public getVisitedZones(): string[] {
     return Array.from(this.visitedZones);
   }

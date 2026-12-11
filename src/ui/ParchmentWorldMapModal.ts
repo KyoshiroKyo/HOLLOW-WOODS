@@ -343,13 +343,7 @@ export class ParchmentWorldMapModal {
   private renderWorldMapContent(): void {
     this.contentContainer.removeAll(true);
     const active = this.playerState.getCurrentZone() || 'fog_crossing';
-    const known = new Set(this.regions.filter(zone => zone.id === active || this.playerState.hasVisitedZone(zone.id))
-      .map(zone => zone.id));
-    // Legacy saves seed Bellhollow in visitedZones before the opening quest is completed.
-    if (active === 'fog_crossing' && known.size <= 2 && !this.playerState.hasFlag('map_bellhollow_charted') &&
-        !this.playerState.hasFlag('talked_to_edda')) {
-      known.delete('bellhollow');
-    }
+    const known = new Set(this.regions.filter(zone => this.playerState.isZoneCharted(zone.id)).map(zone => zone.id));
     this.drawTerrain(known);
     const quests = QuestSystem.getInstance();
     const tracked = quests.getTrackedQuestDisplay(this.playerState);
