@@ -3907,6 +3907,32 @@ export class AudioManager {
   /**
    * Tiếng vung kiếm chém sắc bén của Hiệp Sĩ (Sword Slash)
    */
+
+  /** Three distant hoofbeats used for the optional Last Vigil observation. */
+  public playVigilHoofbeats(): void {
+    if (!this.ctx || this.isMuted || !this.veilFilter || this.sfxVolume <= 0) return;
+    this.resumeAudio();
+    const buffer = this.getOrCreateNoiseBuffer();
+    if (!buffer) return;
+    const now = this.ctx.currentTime;
+    for (const offset of [0, .32, .78]) {
+      const time = now + offset;
+      const hoof = this.ctx.createBufferSource();
+      const filter = this.ctx.createBiquadFilter();
+      const gain = this.ctx.createGain();
+      hoof.buffer = buffer;
+      filter.frequency.value = 190;
+      gain.gain.setValueAtTime(Math.max(.002, .033 * this.sfxVolume), time);
+      gain.gain.exponentialRampToValueAtTime(.001, time + .10);
+      hoof.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.veilFilter);
+      hoof.onended = () => { hoof.disconnect(); filter.disconnect(); gain.disconnect(); };
+      hoof.start(time);
+      hoof.stop(time + .11);
+    }
+  }
+
   public playKnightSwordSlash(): void {
     if (!this.ctx || this.isMuted || !this.veilFilter) return;
     this.resumeAudio();

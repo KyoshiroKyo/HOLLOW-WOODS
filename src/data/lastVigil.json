@@ -1,0 +1,151 @@
+{
+  "quest": {
+    "id": "SQ10_LAST_VIGIL",
+    "title": "Phiên Gác Cuối Cùng",
+    "description": "Lần theo tiếng vó mà Sir Mordric nghe thấy, ghi lại dấu Linh Hỏa và tìm phiên gác còn bỏ dở.",
+    "tasks": [
+      {
+        "id": "t1",
+        "text": "I · Người Vẫn Đứng Gác — nhận lời Sir Mordric",
+        "done": false
+      },
+      {
+        "id": "t2",
+        "text": "II · Dấu Vết Linh Hỏa — xem dấu móng và tàn lửa ở lề Bắc Đường Mòn Quanh Co",
+        "done": false
+      },
+      {
+        "id": "t3",
+        "text": "III · Lời Thề Không Tên — xem sổ Xưởng Chuông, ghép bia Rừng Sâu, hỏi Vaelen tại Trạm Lửa",
+        "done": false
+      },
+      {
+        "id": "t4",
+        "text": "IV · Tiếng Vó Trong Sương — nghe hết nhịp vó tại mép Khoảng Trống Thì Thầm",
+        "done": false
+      },
+      {
+        "id": "t5",
+        "text": "V · Người Gác Đường Cổ — lần theo ba mốc rồi đối diện người gác",
+        "done": false
+      },
+      {
+        "id": "t6",
+        "text": "Chương VI · Cuộc đối đầu chưa bắt đầu",
+        "done": false
+      }
+    ]
+  },
+  "journal": [
+    [
+      "I",
+      "Người Vẫn Đứng Gác",
+      "Sir Mordric từng nghe ba tiếng vó ở đường cũ. Hai tiếng trở về, một tiếng dừng lại. Hãy tìm cạnh bùn và rễ cây ở lối Bắc Đường Mòn Quanh Co."
+    ],
+    [
+      "II",
+      "Dấu Vết Linh Hỏa",
+      "Dấu móng quay lại một hòn đá có tàn lửa xanh. Một dấu khắc của người tuần đường chỉ về sổ gác ở Xưởng Chuông Bỏ Hoang."
+    ],
+    [
+      "III",
+      "Lời Thề Không Tên",
+      "Bia ghi một lời giữ đường, phần tên đã mòn. Vaelen nhận ra cách khắc lời tuyên thệ nhưng không biết kỵ sĩ là ai. Hãy đến mép Khoảng Trống Thì Thầm."
+    ],
+    [
+      "IV",
+      "Tiếng Vó Trong Sương",
+      "Chiến mã dừng khi tiếng vó thứ ba tắt. Người cưỡi quay nhìn về phía lữ khách rồi khuất. Ba mốc ở lối đá dẫn lên sân gác phía bắc Rừng Sâu."
+    ],
+    [
+      "V",
+      "Người Gác Đường Cổ",
+      "Người gác còn giữ lối. Cuộc đối đầu chưa bắt đầu. Có thể rời sân gác và quay lại sau."
+    ]
+  ],
+  "sites": [
+    [
+      "hoof",
+      "crooked_path",
+      2045,
+      87,
+      "Dấu móng trong bùn"
+    ],
+    [
+      "ember",
+      "crooked_path",
+      2142,
+      109,
+      "Tàn Linh Hỏa trên rễ đá"
+    ],
+    [
+      "ledger",
+      "sub_bell_workshop",
+      1360,
+      1137,
+      "Sổ Gác của Xưởng Chuông"
+    ],
+    [
+      "stone1",
+      "deep_forest",
+      2077,
+      -346,
+      "Mảnh bia có một vết đục"
+    ],
+    [
+      "stone2",
+      "deep_forest",
+      2200,
+      -297,
+      "Mảnh bia có hai vết đục"
+    ],
+    [
+      "stone3",
+      "deep_forest",
+      2260,
+      -267,
+      "Mảnh bia có ba vết đục"
+    ],
+    [
+      "watch",
+      "sub_whispering_clearing",
+      1916,
+      -109,
+      "Lắng nghe tiếng vó"
+    ],
+    [
+      "trail1",
+      "deep_forest",
+      2153,
+      -372,
+      "Mốc đường thứ nhất"
+    ],
+    [
+      "trail2",
+      "deep_forest",
+      2222,
+      -430,
+      "Mốc đường thứ hai"
+    ],
+    [
+      "trail3",
+      "deep_forest",
+      2254,
+      -482,
+      "Mốc đường thứ ba"
+    ],
+    [
+      "arena",
+      "deep_forest",
+      2312,
+      -509,
+      "Đối diện Người Gác Đường Cổ"
+    ]
+  ],
+  "arena": {
+    "x": 2144,
+    "y": -610,
+    "width": 384,
+    "height": 224
+  }
+}

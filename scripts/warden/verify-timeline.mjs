@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { build } from 'esbuild';
 
-const result=await build({entryPoints:['src/preview/warden/Timeline.ts'],bundle:true,write:false,format:'esm'});
+const result=await build({entryPoints:['src/entities/warden/Timeline.ts'],bundle:true,write:false,format:'esm'});
 const {Timeline}=await import('data:text/javascript;base64,'+Buffer.from(result.outputFiles[0].text).toString('base64'));
 const data=JSON.parse(fs.readFileSync(process.argv[2],'utf8'));
 let runCount=0;

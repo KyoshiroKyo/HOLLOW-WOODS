@@ -1,0 +1,1044 @@
+{
+  "characterId": "CHAR-006",
+  "authority": "V3.2 Original",
+  "checkpoint": "7e4ce26",
+  "rights": "Local development scope; distribution rights unverified",
+  "original": [
+    {
+      "file": "art/atlas/page0.png",
+      "source": "art/atlas/page0.png",
+      "sha256": "f99571add3790a610d58a2f3d6c36f42c8ddf208a370f25e217a1de4442f2b1f",
+      "bytes": 445082
+    },
+    {
+      "file": "art/atlas/page0.json",
+      "source": "art/atlas/page0.json",
+      "sha256": "407165439630600eca6b857bd1e550a7f9d0f4af7cdf128546bcacb4cc59093e",
+      "bytes": 62387
+    },
+    {
+      "file": "art/atlas/page1.png",
+      "source": "art/atlas/page1.png",
+      "sha256": "634bdce5d40edbc62ff09e53b9f0df8ac306546f064db10b280befff6b6457de",
+      "bytes": 429465
+    },
+    {
+      "file": "art/atlas/page1.json",
+      "source": "art/atlas/page1.json",
+      "sha256": "1e9e14fdfdc012f7fbfb0bc7756c4d6d14e9498cafce2f07dc00bd42e9ac5fe1",
+      "bytes": 65027
+    },
+    {
+      "file": "art/atlas/page2.png",
+      "source": "art/atlas/page2.png",
+      "sha256": "2221a6f5cda31ec3050c6491d61f5a43eecb8d265e5e26d2fd3a39f75a7b1666",
+      "bytes": 442794
+    },
+    {
+      "file": "art/atlas/page2.json",
+      "source": "art/atlas/page2.json",
+      "sha256": "97f012b690d83773d35b73c3ab4cc3ccb77bedbdf24cf0b641c401593d8c4015",
+      "bytes": 63386
+    },
+    {
+      "file": "art/atlas/page3.png",
+      "source": "art/atlas/page3.png",
+      "sha256": "5140ac3d7aa27ee693f563f360c47957e5a8406f255d070c1f5717a90175eb4a",
+      "bytes": 478018
+    },
+    {
+      "file": "art/atlas/page3.json",
+      "source": "art/atlas/page3.json",
+      "sha256": "f0be9e9c774bb2338ce908a8e4ce6dc019fc8f9b055d5e700ab0b572b52275ca",
+      "bytes": 60182
+    },
+    {
+      "file": "art/atlas/page4.png",
+      "source": "art/atlas/page4.png",
+      "sha256": "52ff8d15e81390789e78b0321853d17e88c3c0c1f36582f714884a18f8bba1c0",
+      "bytes": 409469
+    },
+    {
+      "file": "art/atlas/page4.json",
+      "source": "art/atlas/page4.json",
+      "sha256": "b4fafa525169bc16a4f6c7a22f93a039ebba8b543d154408cdad599036cfb55f",
+      "bytes": 73606
+    },
+    {
+      "file": "art/atlas/page5.png",
+      "source": "art/atlas/page5.png",
+      "sha256": "985f6d12da47a50574768a5de29c5cd74e2ea4df1628597d80fbbb5712dc423f",
+      "bytes": 388439
+    },
+    {
+      "file": "art/atlas/page5.json",
+      "source": "art/atlas/page5.json",
+      "sha256": "5aefc7878d853c105d9db97da2b2649c4acab822b1c6061eaa8cb0c6f9f57d01",
+      "bytes": 70333
+    },
+    {
+      "file": "art/atlas/page6.png",
+      "source": "art/atlas/page6.png",
+      "sha256": "f8df9c16f197008958fc75efce179671c3e22568ac0ac61c3d5971a1cc9867ab",
+      "bytes": 344608
+    },
+    {
+      "file": "art/atlas/page6.json",
+      "source": "art/atlas/page6.json",
+      "sha256": "a4c24c8253918df9bea22fbdebacf7d0c260dd35933b6bb6599a8e1667332144",
+      "bytes": 74489
+    },
+    {
+      "file": "art/atlas/page7.png",
+      "source": "art/atlas/page7.png",
+      "sha256": "a3273bfaba2abf9314ee34ee58befeb299e3f61924e313d7399a5f66362358bb",
+      "bytes": 384686
+    },
+    {
+      "file": "art/atlas/page7.json",
+      "source": "art/atlas/page7.json",
+      "sha256": "b5e0712ca2718e7cf63d5c5fe2f50619e45acd402976884111b637e960c31668",
+      "bytes": 71905
+    },
+    {
+      "file": "art/atlas/page8.png",
+      "source": "art/atlas/page8.png",
+      "sha256": "31f1d6a4e81dc63866f4706309a8fd42006efae794bdb9514969b12f80a70d1a",
+      "bytes": 342971
+    },
+    {
+      "file": "art/atlas/page8.json",
+      "source": "art/atlas/page8.json",
+      "sha256": "87766a8b80eb06db2d8f0c3fc5651267a1d26c13cb8474706e5fcbab4679f5cd",
+      "bytes": 80727
+    },
+    {
+      "file": "art/atlas/page9.png",
+      "source": "art/atlas/page9.png",
+      "sha256": "28b9929f4bcc6a41c3bf3c629b093efbbcbf470914a90c77af942c2c8b5a7214",
+      "bytes": 432782
+    },
+    {
+      "file": "art/atlas/page9.json",
+      "source": "art/atlas/page9.json",
+      "sha256": "9605649b0a16a20ab521be981076a21e91eb41c8bd5740b24b54ce66111056d0",
+      "bytes": 54467
+    },
+    {
+      "file": "art/atlas/page10.png",
+      "source": "art/atlas/page10.png",
+      "sha256": "2a1a8484e2878241fb911866ad1f6100cbd99e6c0c272f9e9546a6cc3fdd301e",
+      "bytes": 460775
+    },
+    {
+      "file": "art/atlas/page10.json",
+      "source": "art/atlas/page10.json",
+      "sha256": "666cf5d812e6f2ad673c45b111ec70b655b17ea4ffa75e2aebcf70511b5e8265",
+      "bytes": 61930
+    },
+    {
+      "file": "art/atlas/page11.png",
+      "source": "art/atlas/page11.png",
+      "sha256": "819cf4e6db57ec822d5e668f97749110d0bf1608166eba1550a6b6e353440df8",
+      "bytes": 423428
+    },
+    {
+      "file": "art/atlas/page11.json",
+      "source": "art/atlas/page11.json",
+      "sha256": "1a4aefcfd25a2c5010e19f588894c8d0cb514516b17d8fb0ffcf43992d6728ae",
+      "bytes": 66849
+    },
+    {
+      "file": "art/atlas/page12.png",
+      "source": "art/atlas/page12.png",
+      "sha256": "aba38264fd216360abad668e999431036e6d9f80562cfed40a346466e5bd84e5",
+      "bytes": 473037
+    },
+    {
+      "file": "art/atlas/page12.json",
+      "source": "art/atlas/page12.json",
+      "sha256": "f7f25d2f35b4bf59dea2610aa0e08aaa735095cccb57527c81d305251dd0398f",
+      "bytes": 54723
+    },
+    {
+      "file": "art/atlas/page13.png",
+      "source": "art/atlas/page13.png",
+      "sha256": "acdc6c865ced03c4202d38284d6b45b60f793a96856b738c944b5d04a76f2430",
+      "bytes": 399180
+    },
+    {
+      "file": "art/atlas/page13.json",
+      "source": "art/atlas/page13.json",
+      "sha256": "cb6fff3608f4d00169c5dd86d8b134a219b4d0062745d89c153a189af377e321",
+      "bytes": 63436
+    },
+    {
+      "file": "art/atlas/page14.png",
+      "source": "art/atlas/page14.png",
+      "sha256": "b2e62d66b4b5ab09bba816b3703a8de04649b0c9478e7dbe0458ed5e3dcc344b",
+      "bytes": 426631
+    },
+    {
+      "file": "art/atlas/page14.json",
+      "source": "art/atlas/page14.json",
+      "sha256": "98c006db2c57e96fbb20a67af637821fd15685d99194b601eee6da7501cb3164",
+      "bytes": 73771
+    },
+    {
+      "file": "art/atlas/page15.png",
+      "source": "art/atlas/page15.png",
+      "sha256": "8e414bcc42f7e378cdf7e809b033836ae6f649af71bf590cedb1c60793a5107a",
+      "bytes": 370351
+    },
+    {
+      "file": "art/atlas/page15.json",
+      "source": "art/atlas/page15.json",
+      "sha256": "121c41ea1e3dffcc205e788128f56cfbbb27ec509296d4dffd4c8c14ae648880",
+      "bytes": 75033
+    },
+    {
+      "file": "art/atlas/page16.png",
+      "source": "art/atlas/page16.png",
+      "sha256": "a2be68a3762b5bb5cf8fbf12b26904ee8b460beb7e426c064bf2253958cb3874",
+      "bytes": 382997
+    },
+    {
+      "file": "art/atlas/page16.json",
+      "source": "art/atlas/page16.json",
+      "sha256": "38de93a6fc017bab33afd9724cbd566524478922411aac6a36beddd6bf8c1f96",
+      "bytes": 74576
+    },
+    {
+      "file": "art/atlas/page17.png",
+      "source": "art/atlas/page17.png",
+      "sha256": "db641558acedc57666a8c5660e7ed20c97d00985b1ab65b550f39db9e168d68d",
+      "bytes": 397300
+    },
+    {
+      "file": "art/atlas/page17.json",
+      "source": "art/atlas/page17.json",
+      "sha256": "09815b7e317da61fb03df66d1d26a68b79d999cb9accbda04389ab12c47d2a23",
+      "bytes": 89218
+    },
+    {
+      "file": "art/atlas/page18.png",
+      "source": "art/atlas/page18.png",
+      "sha256": "a364700ffdc4e00db1f4f33abbafb6452a783ed650dcbc5979bab39d722de952",
+      "bytes": 264866
+    },
+    {
+      "file": "art/atlas/page18.json",
+      "source": "art/atlas/page18.json",
+      "sha256": "f1ca5c860b41efac539f18fa6d4d4389f6df56901fc5586ad7e902600ec50d8a",
+      "bytes": 65955
+    },
+    {
+      "file": "art/atlas/page19.png",
+      "source": "art/atlas/page19.png",
+      "sha256": "74622b4749f91d99047b579dce9198b0a27c1069f0e6c431607a89ac44906885",
+      "bytes": 154672
+    },
+    {
+      "file": "art/atlas/page19.json",
+      "source": "art/atlas/page19.json",
+      "sha256": "3589c0fb9a0e8400a7945f9426fecc11baefb6f9572a4ac7fab3be312ef9c19a",
+      "bytes": 32313
+    },
+    {
+      "file": "art/atlas/page20.png",
+      "source": "art/atlas/page20.png",
+      "sha256": "e4bdad400fd3539b51fa1564c6c914f6a09d9e39a874814f1ab3a319480c3031",
+      "bytes": 167814
+    },
+    {
+      "file": "art/atlas/page20.json",
+      "source": "art/atlas/page20.json",
+      "sha256": "51988211dff965f14c97513e91fd60d0f77690970101e8e5fc20d45dcfc109cd",
+      "bytes": 30987
+    },
+    {
+      "file": "art/atlas/page21.png",
+      "source": "art/atlas/page21.png",
+      "sha256": "7470efd4d81053b3ee65dd482487d0af16c2c8dd493bcd9574cb82b4a7255fc6",
+      "bytes": 182740
+    },
+    {
+      "file": "art/atlas/page21.json",
+      "source": "art/atlas/page21.json",
+      "sha256": "6f4994f0a27f2efc548e6ce682784d110ff236a05c182af57fcdc4399505c00e",
+      "bytes": 32641
+    },
+    {
+      "file": "art/atlas/page22.png",
+      "source": "art/atlas/page22.png",
+      "sha256": "10326a5567426a8bcda2d96b4956e750fd85e3d4064158f69bd8491e80800909",
+      "bytes": 227803
+    },
+    {
+      "file": "art/atlas/page22.json",
+      "source": "art/atlas/page22.json",
+      "sha256": "8fdde9f0b92ef0790661fde769377d78f00b3efb4e28dc2825486b4e599210ef",
+      "bytes": 38645
+    },
+    {
+      "file": "art/atlas/page23.png",
+      "source": "art/atlas/page23.png",
+      "sha256": "d9136e7eed2615cc77eb25d33241359df08e493c1f983670777104425eeacfa6",
+      "bytes": 228828
+    },
+    {
+      "file": "art/atlas/page23.json",
+      "source": "art/atlas/page23.json",
+      "sha256": "7a2f51183a448ecb7d22213f62d4dbb2e824c96c050d1db40d6586de4d468401",
+      "bytes": 40678
+    },
+    {
+      "file": "art/atlas/page24.png",
+      "source": "art/atlas/page24.png",
+      "sha256": "5e5b0d063dc9883bc0eb9c0b299319801eab29d2560cc55a60227494ff312116",
+      "bytes": 240167
+    },
+    {
+      "file": "art/atlas/page24.json",
+      "source": "art/atlas/page24.json",
+      "sha256": "fb83e06675f3da6e58df728e7532843def821a9e149724e61ef45690939b29c9",
+      "bytes": 39469
+    },
+    {
+      "file": "art/atlas/page25.png",
+      "source": "art/atlas/page25.png",
+      "sha256": "886b4a646b730f950802c05b5c65ad98dc1ba57ee6f3a279b5e51ec8caf8a711",
+      "bytes": 238174
+    },
+    {
+      "file": "art/atlas/page25.json",
+      "source": "art/atlas/page25.json",
+      "sha256": "a4d826b2fe60c480fdfc238d06abd4fa32cd42dddc860a53451e46076a0cb49d",
+      "bytes": 37542
+    },
+    {
+      "file": "art/atlas/page26.png",
+      "source": "art/atlas/page26.png",
+      "sha256": "db83abfff7186fba407ed76eabf19e013ddbc7a1a1c10f98a6b7971fe2c4a061",
+      "bytes": 222383
+    },
+    {
+      "file": "art/atlas/page26.json",
+      "source": "art/atlas/page26.json",
+      "sha256": "a5a494b2bea243dbc35fcde24f9b2949622bead9e6cd44b5a477acf65c104eeb",
+      "bytes": 39354
+    },
+    {
+      "file": "art/atlas/page27.png",
+      "source": "art/atlas/page27.png",
+      "sha256": "a3a08befc7b007fc28acfb2f247c6394bf755647157fd0bb8777052e1c44e777",
+      "bytes": 213586
+    },
+    {
+      "file": "art/atlas/page27.json",
+      "source": "art/atlas/page27.json",
+      "sha256": "ff5d3425e80b01daf88e946286bc47d3b41b371cdf4734539dc89fc1eceeb031",
+      "bytes": 37572
+    },
+    {
+      "file": "art/atlas/page28.png",
+      "source": "art/atlas/page28.png",
+      "sha256": "70b4dc48179e083c3f5e5392afd9f6a26dce4e0fb2deed1dc1a1be6647afddce",
+      "bytes": 187762
+    },
+    {
+      "file": "art/atlas/page28.json",
+      "source": "art/atlas/page28.json",
+      "sha256": "4ade6c85ca5717899e56926edc7714e24dd41d462ca7048c3018fbe80234a4b6",
+      "bytes": 39135
+    },
+    {
+      "file": "art/atlas/page29.png",
+      "source": "art/atlas/page29.png",
+      "sha256": "608375650ae26939fd0c60763a9edf55fa74bb713956cd15041367b8ef99b2ba",
+      "bytes": 254424
+    },
+    {
+      "file": "art/atlas/page29.json",
+      "source": "art/atlas/page29.json",
+      "sha256": "e2abb7c07c48f310860093835d25e346144755869f36e4e22bbf8b6b6ccc438f",
+      "bytes": 32869
+    },
+    {
+      "file": "art/atlas/page30.png",
+      "source": "art/atlas/page30.png",
+      "sha256": "c31cfe6c1a42302a5bfc00b9bffd5840608cb1b2f1f63f2e4aeffd45f1d4c1d1",
+      "bytes": 206979
+    },
+    {
+      "file": "art/atlas/page30.json",
+      "source": "art/atlas/page30.json",
+      "sha256": "4e070c21c8c2f4a0ee802c776a2a950ad7aef75c9dd0a79ee826fb0841e9687a",
+      "bytes": 32811
+    },
+    {
+      "file": "art/atlas/page31.png",
+      "source": "art/atlas/page31.png",
+      "sha256": "85b0e66e6f19537804ed8794cd4a0822fa7463066ebd221f546507806ae5a9d5",
+      "bytes": 182727
+    },
+    {
+      "file": "art/atlas/page31.json",
+      "source": "art/atlas/page31.json",
+      "sha256": "aa5a71ea2fd82e884f8a647be278fd8e9d71f8dcea26320762c8c615f9001504",
+      "bytes": 26932
+    },
+    {
+      "file": "art/atlas/page32.png",
+      "source": "art/atlas/page32.png",
+      "sha256": "27f4e205907ddb7182999384748205efb2373f5d2d32ebf786572bd9c3616548",
+      "bytes": 205524
+    },
+    {
+      "file": "art/atlas/page32.json",
+      "source": "art/atlas/page32.json",
+      "sha256": "d5b443c521c6a3bbf1a524bb72eb1aae5cc30afebc58c0b28e3cd221d98eb5e6",
+      "bytes": 30807
+    },
+    {
+      "file": "art/atlas/page33.png",
+      "source": "art/atlas/page33.png",
+      "sha256": "ad9a87c1bcb74904131610db60b943f33a7c95d5faac424434b75a27c4511ae8",
+      "bytes": 255024
+    },
+    {
+      "file": "art/atlas/page33.json",
+      "source": "art/atlas/page33.json",
+      "sha256": "f464e4c34fd2b2dec9ecc2376f962c08b3d42541e3673618f953faf5d76bcf07",
+      "bytes": 29280
+    },
+    {
+      "file": "art/atlas/page34.png",
+      "source": "art/atlas/page34.png",
+      "sha256": "ce2a9b3419821fe38e8aea728b95a7cddb1c861c5bef8422b873dd36930d9590",
+      "bytes": 235170
+    },
+    {
+      "file": "art/atlas/page34.json",
+      "source": "art/atlas/page34.json",
+      "sha256": "1aacdfbc861d073b58a98d92bca62e65a9fafe21ab719066520b36830f5cd6a9",
+      "bytes": 33502
+    },
+    {
+      "file": "art/atlas/page35.png",
+      "source": "art/atlas/page35.png",
+      "sha256": "fc4bc7e6f704dd1f99a71390bb078fd4aa920b45d39be531e68d9422454dcb5e",
+      "bytes": 249044
+    },
+    {
+      "file": "art/atlas/page35.json",
+      "source": "art/atlas/page35.json",
+      "sha256": "9bfa389d6775f1c822384aa54c68b3223a0c538bd6fbbcfe5b2bc5a1c6b251d4",
+      "bytes": 35666
+    },
+    {
+      "file": "art/atlas/page36.png",
+      "source": "art/atlas/page36.png",
+      "sha256": "399e9bbf08f82136a3048e59310a317a83bebce8cb8b0d9a4277e94cac94eb0d",
+      "bytes": 249516
+    },
+    {
+      "file": "art/atlas/page36.json",
+      "source": "art/atlas/page36.json",
+      "sha256": "e995b4032d3f26c7f5196a0388b8d02ca119cf05abb0842496f1c5e610391a08",
+      "bytes": 38584
+    },
+    {
+      "file": "art/atlas/page37.png",
+      "source": "art/atlas/page37.png",
+      "sha256": "0cf9f4462a84c7be138a39500ba338942240599d1d843ef6cb94abe29668e1db",
+      "bytes": 234967
+    },
+    {
+      "file": "art/atlas/page37.json",
+      "source": "art/atlas/page37.json",
+      "sha256": "c7b0649f5012b7dcd36993b9908aa987e4e11bb06408b900c97940c3197f90fd",
+      "bytes": 35864
+    },
+    {
+      "file": "art/atlas/page38.png",
+      "source": "art/atlas/page38.png",
+      "sha256": "27a26e6e22af797f703f2b9830e997c08e458c338da9cf4fb3d5ba00c5d7e002",
+      "bytes": 254320
+    },
+    {
+      "file": "art/atlas/page38.json",
+      "source": "art/atlas/page38.json",
+      "sha256": "7d955acedf4d5ff2ffa971d76a70c432fb28bdfef389f46708f382841b439c4a",
+      "bytes": 39135
+    },
+    {
+      "file": "art/atlas/page39.png",
+      "source": "art/atlas/page39.png",
+      "sha256": "3801a7a854bfdc9c24218032be3f09569bf1f1e86633561cd033d68cb7c4f42c",
+      "bytes": 224482
+    },
+    {
+      "file": "art/atlas/page39.json",
+      "source": "art/atlas/page39.json",
+      "sha256": "3b713fa9094567b2012c1cf6883f23b2ba2d67760ebc1d23b668bf06d382632a",
+      "bytes": 33835
+    },
+    {
+      "file": "art/atlas/page40.png",
+      "source": "art/atlas/page40.png",
+      "sha256": "efc9a467ebffc43e1f38a801497ac35e2a79614bfe02682eece71d45efdae00d",
+      "bytes": 189015
+    },
+    {
+      "file": "art/atlas/page40.json",
+      "source": "art/atlas/page40.json",
+      "sha256": "bc604f79ebe1e49e0e43c8d081f88e4b0a69cd41cf4047bd8f9c3974f862f079",
+      "bytes": 33620
+    },
+    {
+      "file": "art/atlas/page41.png",
+      "source": "art/atlas/page41.png",
+      "sha256": "1e1e8fbd9b6573d7998d84c00206b3585a79f6ce28d5245baecf4849d063de9f",
+      "bytes": 204460
+    },
+    {
+      "file": "art/atlas/page41.json",
+      "source": "art/atlas/page41.json",
+      "sha256": "e0d489e05af2c2b2ecdba48701aa4303cfdba5fac25ffa267fe7ce719fbe2d63",
+      "bytes": 32883
+    },
+    {
+      "file": "art/atlas/page42.png",
+      "source": "art/atlas/page42.png",
+      "sha256": "18e721042acde77a91dcbe35da146acfc88c1331889dbdcb084de9da7e851bc3",
+      "bytes": 188421
+    },
+    {
+      "file": "art/atlas/page42.json",
+      "source": "art/atlas/page42.json",
+      "sha256": "256e0b255f21fcb80f76afb9439001f6ec3e8e3072109a9a6e5c972da7ebba09",
+      "bytes": 35488
+    },
+    {
+      "file": "art/atlas/page43.png",
+      "source": "art/atlas/page43.png",
+      "sha256": "d5ed96e93c8c1f013c2899b5f725e372ae1ef5d0f7ae965779de5632cf5e30c3",
+      "bytes": 146339
+    },
+    {
+      "file": "art/atlas/page43.json",
+      "source": "art/atlas/page43.json",
+      "sha256": "779b5690fe8c1829acc78342286ee4e4d60336dbb7277617958273891e6677e0",
+      "bytes": 30602
+    },
+    {
+      "file": "art/atlas/page44.png",
+      "source": "art/atlas/page44.png",
+      "sha256": "1dc5735c4758809bd76c72d2c606606318e55acdb4c21a80d3e8ee2e019b970b",
+      "bytes": 171824
+    },
+    {
+      "file": "art/atlas/page44.json",
+      "source": "art/atlas/page44.json",
+      "sha256": "a7dee03958af9b044cd81a1dd68b090fd4a107e4a1b894eeff212b18c34a0676",
+      "bytes": 29758
+    },
+    {
+      "file": "art/atlas/page45.png",
+      "source": "art/atlas/page45.png",
+      "sha256": "b12f8d0c2d84c477364405b5d9064f5ecd73139d6495154c66a7982cc61fa2c5",
+      "bytes": 179993
+    },
+    {
+      "file": "art/atlas/page45.json",
+      "source": "art/atlas/page45.json",
+      "sha256": "993dbaf925f6f43c85d72dc48fcd33edf3209185cb908b6d4f16670e6a675680",
+      "bytes": 30391
+    },
+    {
+      "file": "art/atlas/page46.png",
+      "source": "art/atlas/page46.png",
+      "sha256": "d3de9a74f6993fc31dbb809c3a937a6ed5c7a1b99cc29fb93d7ef51479c78960",
+      "bytes": 224942
+    },
+    {
+      "file": "art/atlas/page46.json",
+      "source": "art/atlas/page46.json",
+      "sha256": "79d940704cf1aa1b4be7631a3b8c3191a746c034820d5450d989fcdbf0085a4c",
+      "bytes": 39537
+    },
+    {
+      "file": "art/atlas/page47.png",
+      "source": "art/atlas/page47.png",
+      "sha256": "a9798e85fc1e258099082800eb8c9fa7e18b7f6845af59eefee9dc4e275dc351",
+      "bytes": 222378
+    },
+    {
+      "file": "art/atlas/page47.json",
+      "source": "art/atlas/page47.json",
+      "sha256": "d95f8c0f873ea02e74e63f98d641c23609efa2eea2a38773b28047d6e33c9ca7",
+      "bytes": 36835
+    },
+    {
+      "file": "art/atlas/page48.png",
+      "source": "art/atlas/page48.png",
+      "sha256": "c208bff0979950e9d8c5edb13cf2e6219d086cb1a5bac393cec4951b990a9472",
+      "bytes": 225161
+    },
+    {
+      "file": "art/atlas/page48.json",
+      "source": "art/atlas/page48.json",
+      "sha256": "98ad8d06337e4f27715f8e6c661fa68f5e7c723df18b87d19f0f1a0b49254d95",
+      "bytes": 35681
+    },
+    {
+      "file": "art/atlas/page49.png",
+      "source": "art/atlas/page49.png",
+      "sha256": "dc20d25781331ed8f738f4c19272a16f250a9eb547be3c46c85cc393f2a1c6b5",
+      "bytes": 221950
+    },
+    {
+      "file": "art/atlas/page49.json",
+      "source": "art/atlas/page49.json",
+      "sha256": "0708370003298f43504000c33deb85f386fb83dc36f018f9cb7b9a4224661f96",
+      "bytes": 37088
+    },
+    {
+      "file": "art/atlas/page50.png",
+      "source": "art/atlas/page50.png",
+      "sha256": "f987c3fe9074b55bbec722e360b7689b3fd623916e89b2a216f8154b95778991",
+      "bytes": 210323
+    },
+    {
+      "file": "art/atlas/page50.json",
+      "source": "art/atlas/page50.json",
+      "sha256": "79b85c6155158e16d9835b4bd002c81f3f96a840e32f5613dd8ad474854e61f2",
+      "bytes": 33571
+    },
+    {
+      "file": "art/atlas/page51.png",
+      "source": "art/atlas/page51.png",
+      "sha256": "a7e2725a5a47286559a260e5887fc42800c8eb78de266bd6ce8d96a4ebf1f6cf",
+      "bytes": 198949
+    },
+    {
+      "file": "art/atlas/page51.json",
+      "source": "art/atlas/page51.json",
+      "sha256": "d5c9e4cde36754982d7750699db70e0ade741f49a6745995e9d365e8a891bf36",
+      "bytes": 34558
+    },
+    {
+      "file": "art/atlas/page52.png",
+      "source": "art/atlas/page52.png",
+      "sha256": "ffaa78275dc7ff8521bcff3c84dd7631a739f77d14cae18e5f136d3851de5b2a",
+      "bytes": 189282
+    },
+    {
+      "file": "art/atlas/page52.json",
+      "source": "art/atlas/page52.json",
+      "sha256": "753226483fef9ce23783ca075647c1d79a70ada281d24a43091680fa8948cc15",
+      "bytes": 30647
+    },
+    {
+      "file": "art/atlas/page53.png",
+      "source": "art/atlas/page53.png",
+      "sha256": "1f6f5ad06ac1f879c0fbc7774b5419af3813408d6fd96e81145e9a3c8af1cef0",
+      "bytes": 205817
+    },
+    {
+      "file": "art/atlas/page53.json",
+      "source": "art/atlas/page53.json",
+      "sha256": "3c944909c120f6c6f4d479a98cb2a41f3e1b7ba72fa3880f0cd1a52c9445dfd1",
+      "bytes": 28633
+    },
+    {
+      "file": "art/atlas/page54.png",
+      "source": "art/atlas/page54.png",
+      "sha256": "b2dab117c8956330dda3d989cd29a9633355b98dbeeda49c659873b1372bda3a",
+      "bytes": 227784
+    },
+    {
+      "file": "art/atlas/page54.json",
+      "source": "art/atlas/page54.json",
+      "sha256": "eb228ed11622e025f9037a7559d0055fb1836e277b323e681be90783467eb3c1",
+      "bytes": 30412
+    },
+    {
+      "file": "art/atlas/page55.png",
+      "source": "art/atlas/page55.png",
+      "sha256": "ca58bf98623e546ed416c4bca913da5b4eafc399fd2ed2142ab9258b448a6c50",
+      "bytes": 198466
+    },
+    {
+      "file": "art/atlas/page55.json",
+      "source": "art/atlas/page55.json",
+      "sha256": "3d92e7b351bc27cec32e51cdadf4ddda1c4b64dc66fd9840587804cdfba4f93b",
+      "bytes": 25734
+    },
+    {
+      "file": "art/atlas/page56.png",
+      "source": "art/atlas/page56.png",
+      "sha256": "6bad9eee65ee32038db254406a7bcb173deab3a69ffb81114bae2214dd0e7a74",
+      "bytes": 244218
+    },
+    {
+      "file": "art/atlas/page56.json",
+      "source": "art/atlas/page56.json",
+      "sha256": "617888c2fa5c7e1fb1fe0c00479a4c211c61e7c72dbbcca5563e8f2335b8457c",
+      "bytes": 33097
+    },
+    {
+      "file": "art/atlas/page57.png",
+      "source": "art/atlas/page57.png",
+      "sha256": "6baf73758e976af3682b59627e23ad316e12e34ee1599ef1ae1abb1f0c1f8fcc",
+      "bytes": 222812
+    },
+    {
+      "file": "art/atlas/page57.json",
+      "source": "art/atlas/page57.json",
+      "sha256": "0c5957ee99ef4a52c78c797b2462bdc6a6ef64245c6f8d39e4dae3ff36acdc32",
+      "bytes": 40514
+    },
+    {
+      "file": "art/atlas/page58.png",
+      "source": "art/atlas/page58.png",
+      "sha256": "645b2e7c9033e5e0c0b2bf812cdea42fdde1bbc77e591d2b13a56e49de43ea02",
+      "bytes": 223008
+    },
+    {
+      "file": "art/atlas/page58.json",
+      "source": "art/atlas/page58.json",
+      "sha256": "3af40beb3be1c7b364711c5247fcb56b553b4ad98f8af06afe06b8558194eab6",
+      "bytes": 40545
+    },
+    {
+      "file": "art/atlas/page59.png",
+      "source": "art/atlas/page59.png",
+      "sha256": "b808295a335599bddc63982d2efafbd5e7bcc6acf854e94c81d479d0ec2e7974",
+      "bytes": 206444
+    },
+    {
+      "file": "art/atlas/page59.json",
+      "source": "art/atlas/page59.json",
+      "sha256": "b45feb81069e8cbef5981026febd2b35b576eea54911f5ccaeae6be39c55d944",
+      "bytes": 36426
+    },
+    {
+      "file": "art/atlas/page60.png",
+      "source": "art/atlas/page60.png",
+      "sha256": "1dd3f2f925b2517849bb8bda666a7ccd64924320368e6179105ad318166a57ad",
+      "bytes": 193255
+    },
+    {
+      "file": "art/atlas/page60.json",
+      "source": "art/atlas/page60.json",
+      "sha256": "16df6e29c8c908d8e9b70a1ad2717d79c9da82e82fe6f18c01eb2a291c8e3335",
+      "bytes": 39532
+    },
+    {
+      "file": "art/atlas/page61.png",
+      "source": "art/atlas/page61.png",
+      "sha256": "78cab32e3343e6b1a4daf8125bf3d243378563ca22120e7706abea937bf32936",
+      "bytes": 159850
+    },
+    {
+      "file": "art/atlas/page61.json",
+      "source": "art/atlas/page61.json",
+      "sha256": "97e6434766fbe02261267b5df9e9c7c8df85cbb117e4a7465292a0322b8154a0",
+      "bytes": 33822
+    },
+    {
+      "file": "art/atlas/page62.png",
+      "source": "art/atlas/page62.png",
+      "sha256": "3105b69ffd9858cc38c38a5043f25e983b83aa7b9b1619d972b30eca0ce7de70",
+      "bytes": 169723
+    },
+    {
+      "file": "art/atlas/page62.json",
+      "source": "art/atlas/page62.json",
+      "sha256": "2df156723e9703a9ac937d2f2bddfb34dd3366ecaa18776afe1657b7947e6e43",
+      "bytes": 53320
+    },
+    {
+      "file": "art/atlas/page63.png",
+      "source": "art/atlas/page63.png",
+      "sha256": "19e9348ea2687cacd687f6b1607829c157b3f418dfc254c5721fc7286a7c4c1a",
+      "bytes": 219881
+    },
+    {
+      "file": "art/atlas/page63.json",
+      "source": "art/atlas/page63.json",
+      "sha256": "a099b96d1147f6ea78ebd56d6d4f40dbe458e2a2782b382ce405e163f5dbadcd",
+      "bytes": 41700
+    },
+    {
+      "file": "art/atlas/page64.png",
+      "source": "art/atlas/page64.png",
+      "sha256": "e6871bb4b9848e6ec5f7cec081a6f0550b115e332b6b36e0d320c313366f9e88",
+      "bytes": 142703
+    },
+    {
+      "file": "art/atlas/page64.json",
+      "source": "art/atlas/page64.json",
+      "sha256": "68e26340dc1396b36f3d0d79ae5b89b8aeed545b25b8f53e02b4b9bddb701c2a",
+      "bytes": 47314
+    },
+    {
+      "file": "art/atlas/page65.png",
+      "source": "art/atlas/page65.png",
+      "sha256": "4fe0394761b62e88920c71dc71caf028b18bfd3a255b4fac0d900b4a82da304b",
+      "bytes": 173447
+    },
+    {
+      "file": "art/atlas/page65.json",
+      "source": "art/atlas/page65.json",
+      "sha256": "21d0f9cf1fa9c984f5a5869b200aa3c9222aeb39685342807e837084b5d421d6",
+      "bytes": 27284
+    },
+    {
+      "file": "art/atlas/page66.png",
+      "source": "art/atlas/page66.png",
+      "sha256": "3aa0ff07ecb8f608c36b61cbd48e586ecffde9df6c69460c37b4824ed5e38390",
+      "bytes": 278619
+    },
+    {
+      "file": "art/atlas/page66.json",
+      "source": "art/atlas/page66.json",
+      "sha256": "7d7c429cc126b0cceb56d54fb71eb88b0aca48c4977c82ba5cc75038bd4f4d36",
+      "bytes": 26544
+    },
+    {
+      "file": "art/atlas/page67.png",
+      "source": "art/atlas/page67.png",
+      "sha256": "e36ced4ca96f6f3880c0b295852b991bd5bd3643e9a81c983faca09f6e5f8b55",
+      "bytes": 119866
+    },
+    {
+      "file": "art/atlas/page67.json",
+      "source": "art/atlas/page67.json",
+      "sha256": "a126e68660658bae0247d19d55c0ab832ed14540f1163b23b49bda84ceaa81e5",
+      "bytes": 51882
+    },
+    {
+      "file": "art/atlas/page68.png",
+      "source": "art/atlas/page68.png",
+      "sha256": "c2bad08fad2bd52c4c91d8b325e713c0253deb5a75796fda8ba6d6617f8ce143",
+      "bytes": 230123
+    },
+    {
+      "file": "art/atlas/page68.json",
+      "source": "art/atlas/page68.json",
+      "sha256": "fcda4c4febe4eb5f0bfaa031453e2cb69e49c00c66fa032f47bb75e1500461f0",
+      "bytes": 41035
+    },
+    {
+      "file": "art/atlas/page69.png",
+      "source": "art/atlas/page69.png",
+      "sha256": "2e4d81119622eff8a6608a76e3dbdc5c384567928899eca0c200c0983a77d440",
+      "bytes": 134075
+    },
+    {
+      "file": "art/atlas/page69.json",
+      "source": "art/atlas/page69.json",
+      "sha256": "067a3df0674049efb5fc27f78e21929da1aced4bb75f01e484077016b70e8735",
+      "bytes": 34472
+    },
+    {
+      "file": "art/atlas/page70.png",
+      "source": "art/atlas/page70.png",
+      "sha256": "10c6142b0323ebe62d129f12f3dd83a1571cab23be2497d6bfc32a36e0c60b8a",
+      "bytes": 273762
+    },
+    {
+      "file": "art/atlas/page70.json",
+      "source": "art/atlas/page70.json",
+      "sha256": "560f259ddce9314a94a7f9537f4f6521423cf7732f9447cc7f6d91e3767e78f5",
+      "bytes": 27608
+    },
+    {
+      "file": "art/atlas/page71.png",
+      "source": "art/atlas/page71.png",
+      "sha256": "681cfc9dce54ea253dcd60b143adc6a6ce7992f5a5e1ef4c82c7edd6252a4be7",
+      "bytes": 82978
+    },
+    {
+      "file": "art/atlas/page71.json",
+      "source": "art/atlas/page71.json",
+      "sha256": "b7eefe35893b42c82c73b3ea7877da9571f2f756834742175e318be0f97bd9af",
+      "bytes": 17318
+    },
+    {
+      "file": "art/atlas/turn-r1-page0.png",
+      "source": "art/atlas/turn-r1-page0.png",
+      "sha256": "3c095bf70f4a012671a9e8c9315c22f307a30cfebf8f3664517af6abd6bbaca4",
+      "bytes": 385438
+    },
+    {
+      "file": "art/atlas/turn-r1-page0.json",
+      "source": "art/atlas/turn-r1-page0.json",
+      "sha256": "96bd786c5e22fcdcf5be6b965022dcda159ab9e23333252cb59d7a7a9902f2ff",
+      "bytes": 70086
+    },
+    {
+      "file": "art/atlas/turn-r1-page1.png",
+      "source": "art/atlas/turn-r1-page1.png",
+      "sha256": "fdf9da993d481b17d382f256ace252fe5c805597cd47ead8c6ee066e29100fa6",
+      "bytes": 398914
+    },
+    {
+      "file": "art/atlas/turn-r1-page1.json",
+      "source": "art/atlas/turn-r1-page1.json",
+      "sha256": "1746e807b8abe0348fdb4be1ae653611c3c780b40948e64a9f32f9e5146570c5",
+      "bytes": 64251
+    },
+    {
+      "file": "art/atlas/turn-r1-page2.png",
+      "source": "art/atlas/turn-r1-page2.png",
+      "sha256": "66759d8a06b06e5f581e0325d8210fed404356891a657bc2e33fd9cce49b9e09",
+      "bytes": 425435
+    },
+    {
+      "file": "art/atlas/turn-r1-page2.json",
+      "source": "art/atlas/turn-r1-page2.json",
+      "sha256": "0a887fde0bed258bc3b2938383ab6616d04481252f9a527fb7d81c352814d9b5",
+      "bytes": 67879
+    },
+    {
+      "file": "art/atlas/turn-r1-page3.png",
+      "source": "art/atlas/turn-r1-page3.png",
+      "sha256": "e77ce40c14ede6451efc0a717917b6be1a8bffe53acdffd09ec7653a84fc0405",
+      "bytes": 241134
+    },
+    {
+      "file": "art/atlas/turn-r1-page3.json",
+      "source": "art/atlas/turn-r1-page3.json",
+      "sha256": "b839bc370f65357e7223bb9e2d74f0222cb2f2a356fbd767fc836cb4df348df8",
+      "bytes": 30612
+    },
+    {
+      "file": "art/atlas/turn-r1-page4.png",
+      "source": "art/atlas/turn-r1-page4.png",
+      "sha256": "13c660efd26ffe1f24f0c7edf16cc7ee7a96001d0c9fe36b00e5fe964fbbb702",
+      "bytes": 251500
+    },
+    {
+      "file": "art/atlas/turn-r1-page4.json",
+      "source": "art/atlas/turn-r1-page4.json",
+      "sha256": "3f327b15bfc3f23bccce2207980c4a7697dd846578b0b599b76f96c99731d602",
+      "bytes": 33525
+    },
+    {
+      "file": "art/atlas/turn-r1-page5.png",
+      "source": "art/atlas/turn-r1-page5.png",
+      "sha256": "6ea8b8bdab8df753b02ed55b85d522134783c5db15de906b5ac7e23bb9fcf0cc",
+      "bytes": 267953
+    },
+    {
+      "file": "art/atlas/turn-r1-page5.json",
+      "source": "art/atlas/turn-r1-page5.json",
+      "sha256": "e06ab4e362a4f8d29c3733473c18e949cbd2ad04b62c928fd22b8764eef59923",
+      "bytes": 36429
+    },
+    {
+      "file": "art/atlas/turn-r1-page6.png",
+      "source": "art/atlas/turn-r1-page6.png",
+      "sha256": "c30593ebd2024dc6d65b0c3d74626bdd58b30225893fe68d111c5b16f35eb333",
+      "bytes": 253218
+    },
+    {
+      "file": "art/atlas/turn-r1-page6.json",
+      "source": "art/atlas/turn-r1-page6.json",
+      "sha256": "91d1123f92206dcf2cea9c956f9870a360d1a11d16783cd724b8c453b8fae4fc",
+      "bytes": 32828
+    },
+    {
+      "file": "art/atlas/turn-r1-page7.png",
+      "source": "art/atlas/turn-r1-page7.png",
+      "sha256": "6b4d9003da1aee66e34f212fb5a26830e9629dcdea2a5ff377836eb92fba86ca",
+      "bytes": 260556
+    },
+    {
+      "file": "art/atlas/turn-r1-page7.json",
+      "source": "art/atlas/turn-r1-page7.json",
+      "sha256": "386d59b14a05a27f9889868bdd8dadb20742ac9d7f76c4a7707957c02a5f8339",
+      "bytes": 36073
+    },
+    {
+      "file": "art/atlas/turn-r1-page8.png",
+      "source": "art/atlas/turn-r1-page8.png",
+      "sha256": "db5e49eb0428a12a6f215520a543499bfa63ae170ce47e65b4af6efe9e39f9c3",
+      "bytes": 246647
+    },
+    {
+      "file": "art/atlas/turn-r1-page8.json",
+      "source": "art/atlas/turn-r1-page8.json",
+      "sha256": "242b5c137ccf5321edea3635adf73d2a0db210b7965fd46aa6676d21fe27b3c0",
+      "bytes": 33507
+    },
+    {
+      "file": "art/atlas/turn-r1-page9.png",
+      "source": "art/atlas/turn-r1-page9.png",
+      "sha256": "2cd24dff8f48668968056e9782f02cb926809472c5eba01c4233d7e177a7d04f",
+      "bytes": 277883
+    },
+    {
+      "file": "art/atlas/turn-r1-page9.json",
+      "source": "art/atlas/turn-r1-page9.json",
+      "sha256": "3c77cc949fe8f7e4b1576efdd11723b18fcdb946b5ae0c97408c285826eed497",
+      "bytes": 34967
+    },
+    {
+      "file": "art/atlas/turn-r1-page10.png",
+      "source": "art/atlas/turn-r1-page10.png",
+      "sha256": "ef5abcd7bba28f7685e54466465efa6a0ae9c2a2d4cec35ad3ce63a7ff2f9519",
+      "bytes": 251116
+    },
+    {
+      "file": "art/atlas/turn-r1-page10.json",
+      "source": "art/atlas/turn-r1-page10.json",
+      "sha256": "bd398926cbb6d33d8b2b3f4e9fe0d500dadcaf2d7fb73b4f3c587728b6b26ce6",
+      "bytes": 32450
+    },
+    {
+      "file": "art/atlas/turn-r1-page11.png",
+      "source": "art/atlas/turn-r1-page11.png",
+      "sha256": "e37b8d1b21772b987adbbd3b7ae8f496efa286ce24b09be06bc32cdc0b493bf4",
+      "bytes": 256199
+    },
+    {
+      "file": "art/atlas/turn-r1-page11.json",
+      "source": "art/atlas/turn-r1-page11.json",
+      "sha256": "9d14a02e8fd4bb15f55bec604f7501f3301a4b324c41bd190b3f09bcc4c02c69",
+      "bytes": 36833
+    },
+    {
+      "file": "art/atlas/turn-r1-page12.png",
+      "source": "art/atlas/turn-r1-page12.png",
+      "sha256": "31c52978f1773d34c0a48f7e30738965316aeb29c3d3d4a8e90423c09be967d9",
+      "bytes": 87586
+    },
+    {
+      "file": "art/atlas/turn-r1-page12.json",
+      "source": "art/atlas/turn-r1-page12.json",
+      "sha256": "b78724a3ff43ddd1e1b334382bd52d460e143cd5fc031ecc1630947f04ab30e3",
+      "bytes": 24413
+    },
+    {
+      "file": "art/RUNTIME_METADATA.json",
+      "source": "projection of art/ANIMATION_METADATA.json",
+      "sha256": "7389f16baf623b7ba165fb6bc6e506d9ae8e351211fa884b0ede0caedc640169",
+      "bytes": 3962275
+    }
+  ],
+  "engineeredCourtyard": {
+    "source": "WDN-01 route layout adapted to actual Rừng Sâu; existing DEV04 V14 mossy stone floor and road tiles",
+    "world": {
+      "x": 2144,
+      "y": -610,
+      "width": 384,
+      "height": 224
+    },
+    "sha256": "b82e9ba21ca3ef5b454e9f1372f410b8ae572052c8e38aa32287d5f55f61f1c3"
+  }
+}

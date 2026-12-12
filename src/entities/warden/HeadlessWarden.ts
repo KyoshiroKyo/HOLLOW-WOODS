@@ -24,6 +24,7 @@ export class HeadlessWarden {
   readonly characterId = characterId;
   private clock: Timeline | null = null;
   private lease: AtlasLease | null = null;
+  private prepared: AtlasLease | null = null;
   private revision = 0;
   private pending: string | null = null;
   private dead = false;
@@ -55,6 +56,20 @@ export class HeadlessWarden {
   get clip(): Clip | undefined { return this.clock?.clip; }
   get frame(): Frame | undefined { return this.clock?.frame; }
   async enter(): Promise<void> { await this.play('idle'); }
+  async enterPrepared(actions: readonly string[]): Promise<void> {
+    const clips=actions.map(action=>this.animations.clip(this.form,this.facing,action))
+      .filter((clip):clip is Clip=>!!clip);
+    const reservation=await this.atlases.acquire(...clips);
+    if(this.dead){reservation.release();return;}
+    this.prepared?.release();
+    this.prepared=reservation;
+    await this.enter();
+  }
+  look(strength: number, opacity=1): void {
+    this.renderer.recognition=strength;
+    this.renderer.container.setAlpha(opacity);
+    this.draw();
+  }
   display(quality: Quality, guides: boolean): void {
     if(this.renderer.quality===quality&&this.renderer.guides===guides)return;
     this.renderer.quality=quality;
@@ -231,6 +246,7 @@ export class HeadlessWarden {
     this.revision++;
     this.renderer.destroy();
     this.lease?.release();
+    this.prepared?.release();
   }
 }
 

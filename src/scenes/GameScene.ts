@@ -1,3 +1,4 @@
+import { LastVigil } from '../systems/LastVigil';
 import { isVillageSanctuary } from '../world/ZoneSafety';
 import * as Phaser from 'phaser';
 import { BALANCE_CONFIG } from '../config/BalanceConfig';
@@ -611,7 +612,26 @@ export class GameScene extends Phaser.Scene {
       }
       CampSanctuarySystem.getInstance().onDialogueEnd();
     };
+    this.lastVigil = new LastVigil(this, this.playerState, {
+      zone: () => this.currentZoneId,
+      position: () => {
+        const foot = this.player.getFootPosition();
+        return [foot.x, foot.y];
+      },
+      bounds: zone => this.worldBuilder.getZone(zone)?.bounds,
+      boxes: zone => this.worldBuilder.getZoneColliders(zone),
+      busy: () => this.dialogueSystem.isActive || this.isTransitioning || this.isGameplayInputLocked(),
+      message: text => this.uiScene?.showPopupMessage(text),
+      hoofbeats: () => this.audioManager.playVigilHoofbeats(),
+      dialogue: key => this.dialogueSystem.startDialogue(key),
+      changed: () => this.uiScene?.updateQuestTracker(),
+    });
+    this.events.once('shutdown', () => {
+      this.lastVigil?.destroy();
+      this.lastVigil = undefined;
+    });
     this.events.on('dialogue_completed', (completedPayload: any) => {
+      this.lastVigil?.dialogueCompleted(completedPayload?.onCompleteFlag);
       if (completedPayload?.onCompleteFlag === 'garth_lantern_rewarded') {
         this.playerState.completeQuestTask('SQ09_BROKEN_LANTERN', 't2');
         this.playerState.completeQuestTask('SQ09_BROKEN_LANTERN', 't3');
@@ -1994,6 +2014,8 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
+  private lastVigil?: LastVigil;
+
   private spawnMordricNPC(position?: { x: number; y: number; flipX: boolean }): void {
     if (!this.playerState.hasFlag('boss_hooded_knight_defeated') ||
         this.npcs.some(npc => npc.spec.id === MORDRIC_NPC_ID)) return;
@@ -3126,6 +3148,7 @@ export class GameScene extends Phaser.Scene {
     }
 
     // Kiểm tra NPC và tương tác gần
+    this.lastVigil?.update(delta);
     this.handleInteractions(delta);
 
     // Cập nhật hiệu ứng sương mù động & đom đóm (PASS T17 & C4-12-29)
@@ -5418,7 +5441,7 @@ export class GameScene extends Phaser.Scene {
     const faceVecX = playerFacing === 'left' ? -1 : playerFacing === 'right' ? 1 : 0;
     const faceVecY = playerFacing === 'up' ? -1 : playerFacing === 'down' ? 1 : 0;
 
-    type CandidateKind = 'boss' | 'npc' | 'station' | 'prop' | 'gather' | 'hiding';
+    type CandidateKind = 'boss' | 'npc' | 'vigil' | 'station' | 'prop' | 'gather' | 'hiding';
     interface InteractionCandidate {
       kind: CandidateKind;
       dist: number;
@@ -5441,6 +5464,11 @@ export class GameScene extends Phaser.Scene {
     }
 
     const candidates: InteractionCandidate[] = [];
+    const vigil = this.lastVigil?.candidate();
+    if (vigil) candidates.push({
+      ...vigil, kind: 'vigil', triggerDist: 52, proximityAlpha: 1,
+      promptY: vigil.y - 20, depth: vigil.y, width: 18, height: 10,
+    });
 
     // 1. Kiểm tra NPC gần (V15-25: quét nhãn tên <= 95px; đồng bộ nhất quán khoảng cách tương tác = 62px)
     let closestNPC: NPCEntity | null = null;
@@ -5592,7 +5620,7 @@ export class GameScene extends Phaser.Scene {
                 dKey = 'finn_chat';
               }
             } else if (npc.spec.id === MORDRIC_NPC_ID && this.playerState.hasFlag('mordric_memory_intro_heard')) {
-              dKey = 'mordric_memory_wait';
+              dKey = this.lastVigil?.mordric() ?? 'mordric_memory_wait';
             } else if (npc.spec.id === 'npc_campfire_knight') {
               CampSanctuarySystem.getInstance().onDialogueStart(this.player.x);
               const hasPurificationKey = this.playerState.getItemCount('quest_purification_key') > 0 || this.playerState.hasFlag('has_purification_key');
@@ -5603,7 +5631,8 @@ export class GameScene extends Phaser.Scene {
               const isSealAlreadyBroken = this.playerState.hasFlag('mire_root_seal_broken') || this.playerState.hasFlag('shrine_bridge_lowered');
               const isKeyAlreadyCrafted = isSealAlreadyBroken || this.playerState.hasFlag('purification_key_crafted') || this.playerState.hasFlag('purification_key_received');
 
-              if (hasPurificationKey && !isSealAlreadyBroken) {
+              const vigilOath = this.lastVigil?.vaelen() ?? false;
+              if (hasPurificationKey && !isSealAlreadyBroken && !vigilOath) {
                 dKey = 'vaelen_reminder_use_purification_key';
               } else if (!isKeyAlreadyCrafted && hasMold && hasRune) {
                 dKey = 'vaelen_forge_purification_key';
@@ -5619,6 +5648,8 @@ export class GameScene extends Phaser.Scene {
                   }
                   this.uiScene.updateQuestTracker();
                 }
+              } else if (vigilOath) {
+                dKey = 'wdn05_vaelen_oath';
               } else if (!isKeyAlreadyCrafted && hasMold) {
                 dKey = 'vaelen_mold_reminder';
               } else if (!isKeyAlreadyCrafted && hasCrest && !this.playerState.hasFlag('vaelen_mold_quest_assigned')) {
@@ -6018,6 +6049,7 @@ export class GameScene extends Phaser.Scene {
       }
       if (c.kind === 'boss') score -= 60;
       else if (c.kind === 'npc') score -= (c.hasQuestPriority ? 28 : 22);
+      else if (c.kind === 'vigil') score -= c.dist < 28 ? 25 : 2;
       else if (c.kind === 'station') score -= 2;
       else if (c.kind === 'gather') score += 6;
       else if (c.kind === 'hiding') score += 18;

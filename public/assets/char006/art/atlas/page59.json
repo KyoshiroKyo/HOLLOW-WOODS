@@ -1,0 +1,2053 @@
+{
+  "frames": {
+    "mounted_West_hurt_04.HorseSoulfire": {
+      "frame": {
+        "x": 2,
+        "y": 2,
+        "w": 75,
+        "h": 93
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 75,
+        "h": 93
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 75,
+        "h": 93
+      }
+    },
+    "mounted_West_hurt_04.Cloak": {
+      "frame": {
+        "x": 79,
+        "y": 2,
+        "w": 49,
+        "h": 44
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 49,
+        "h": 44
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 49,
+        "h": 44
+      }
+    },
+    "mounted_West_hurt_04.RiderBody": {
+      "frame": {
+        "x": 130,
+        "y": 2,
+        "w": 35,
+        "h": 66
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 35,
+        "h": 66
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 35,
+        "h": 66
+      }
+    },
+    "mounted_West_hurt_04.Weapon": {
+      "frame": {
+        "x": 167,
+        "y": 2,
+        "w": 74,
+        "h": 63
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 74,
+        "h": 63
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 74,
+        "h": 63
+      }
+    },
+    "mounted_West_hurt_04.RiderNearArm": {
+      "frame": {
+        "x": 243,
+        "y": 2,
+        "w": 22,
+        "h": 17
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 22,
+        "h": 17
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 22,
+        "h": 17
+      }
+    },
+    "mounted_West_hurt_04.Crown": {
+      "frame": {
+        "x": 267,
+        "y": 2,
+        "w": 20,
+        "h": 29
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 20,
+        "h": 29
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 29
+      }
+    },
+    "mounted_West_hurt_05.HorseSoulfire": {
+      "frame": {
+        "x": 289,
+        "y": 2,
+        "w": 75,
+        "h": 94
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 75,
+        "h": 94
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 75,
+        "h": 94
+      }
+    },
+    "mounted_West_hurt_05.Cloak": {
+      "frame": {
+        "x": 366,
+        "y": 2,
+        "w": 45,
+        "h": 44
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 45,
+        "h": 44
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 45,
+        "h": 44
+      }
+    },
+    "mounted_West_hurt_05.Weapon": {
+      "frame": {
+        "x": 413,
+        "y": 2,
+        "w": 73,
+        "h": 61
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 73,
+        "h": 61
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 73,
+        "h": 61
+      }
+    },
+    "mounted_West_hurt_05.Crown": {
+      "frame": {
+        "x": 488,
+        "y": 2,
+        "w": 19,
+        "h": 29
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 19,
+        "h": 29
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 19,
+        "h": 29
+      }
+    },
+    "mounted_West_hurt_06.HorseSoulfire": {
+      "frame": {
+        "x": 509,
+        "y": 2,
+        "w": 75,
+        "h": 95
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 75,
+        "h": 95
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 75,
+        "h": 95
+      }
+    },
+    "mounted_West_hurt_06.Cloak": {
+      "frame": {
+        "x": 586,
+        "y": 2,
+        "w": 43,
+        "h": 46
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 43,
+        "h": 46
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 43,
+        "h": 46
+      }
+    },
+    "mounted_West_hurt_06.Weapon": {
+      "frame": {
+        "x": 631,
+        "y": 2,
+        "w": 75,
+        "h": 59
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 75,
+        "h": 59
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 75,
+        "h": 59
+      }
+    },
+    "mounted_West_hurt_06.Crown": {
+      "frame": {
+        "x": 708,
+        "y": 2,
+        "w": 18,
+        "h": 30
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 18,
+        "h": 30
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 18,
+        "h": 30
+      }
+    },
+    "mounted_West_hurt_07.HorseTail": {
+      "frame": {
+        "x": 2,
+        "y": 99,
+        "w": 39,
+        "h": 60
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 39,
+        "h": 60
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 39,
+        "h": 60
+      }
+    },
+    "mounted_West_hurt_07.HorseSoulfire": {
+      "frame": {
+        "x": 43,
+        "y": 99,
+        "w": 74,
+        "h": 96
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 74,
+        "h": 96
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 74,
+        "h": 96
+      }
+    },
+    "mounted_West_hurt_07.Cloak": {
+      "frame": {
+        "x": 119,
+        "y": 99,
+        "w": 43,
+        "h": 49
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 43,
+        "h": 49
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 43,
+        "h": 49
+      }
+    },
+    "mounted_West_hurt_07.Weapon": {
+      "frame": {
+        "x": 164,
+        "y": 99,
+        "w": 77,
+        "h": 59
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 77,
+        "h": 59
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 77,
+        "h": 59
+      }
+    },
+    "mounted_West_hurt_08.HorseSoulfire": {
+      "frame": {
+        "x": 243,
+        "y": 99,
+        "w": 75,
+        "h": 97
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 75,
+        "h": 97
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 75,
+        "h": 97
+      }
+    },
+    "mounted_West_hurt_08.Cloak": {
+      "frame": {
+        "x": 320,
+        "y": 99,
+        "w": 45,
+        "h": 51
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 45,
+        "h": 51
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 45,
+        "h": 51
+      }
+    },
+    "mounted_West_hurt_08.Weapon": {
+      "frame": {
+        "x": 367,
+        "y": 99,
+        "w": 76,
+        "h": 58
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 76,
+        "h": 58
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 76,
+        "h": 58
+      }
+    },
+    "mounted_West_hurt_08.Crown": {
+      "frame": {
+        "x": 445,
+        "y": 99,
+        "w": 20,
+        "h": 28
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 20,
+        "h": 28
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 28
+      }
+    },
+    "mounted_West_hurt_09.HorseTail": {
+      "frame": {
+        "x": 467,
+        "y": 99,
+        "w": 42,
+        "h": 60
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 42,
+        "h": 60
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 42,
+        "h": 60
+      }
+    },
+    "mounted_West_hurt_09.HorseSoulfire": {
+      "frame": {
+        "x": 511,
+        "y": 99,
+        "w": 76,
+        "h": 98
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 76,
+        "h": 98
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 76,
+        "h": 98
+      }
+    },
+    "mounted_West_hurt_09.Cloak": {
+      "frame": {
+        "x": 589,
+        "y": 99,
+        "w": 45,
+        "h": 53
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 45,
+        "h": 53
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 45,
+        "h": 53
+      }
+    },
+    "mounted_West_hurt_09.Weapon": {
+      "frame": {
+        "x": 636,
+        "y": 99,
+        "w": 75,
+        "h": 59
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 75,
+        "h": 59
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 75,
+        "h": 59
+      }
+    },
+    "mounted_West_hurt_09.Crown": {
+      "frame": {
+        "x": 713,
+        "y": 99,
+        "w": 21,
+        "h": 27
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 21,
+        "h": 27
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 21,
+        "h": 27
+      }
+    },
+    "mounted_West_stagger_01.HorseTail": {
+      "frame": {
+        "x": 2,
+        "y": 199,
+        "w": 40,
+        "h": 60
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 40,
+        "h": 60
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 60
+      }
+    },
+    "mounted_West_stagger_01.HorseSoulfire": {
+      "frame": {
+        "x": 44,
+        "y": 199,
+        "w": 76,
+        "h": 96
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 76,
+        "h": 96
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 76,
+        "h": 96
+      }
+    },
+    "mounted_West_stagger_01.Cloak": {
+      "frame": {
+        "x": 122,
+        "y": 199,
+        "w": 50,
+        "h": 52
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 50,
+        "h": 52
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 50,
+        "h": 52
+      }
+    },
+    "mounted_West_stagger_01.RiderBody": {
+      "frame": {
+        "x": 174,
+        "y": 199,
+        "w": 32,
+        "h": 66
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 32,
+        "h": 66
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 32,
+        "h": 66
+      }
+    },
+    "mounted_West_stagger_01.Weapon": {
+      "frame": {
+        "x": 208,
+        "y": 199,
+        "w": 73,
+        "h": 62
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 73,
+        "h": 62
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 73,
+        "h": 62
+      }
+    },
+    "mounted_West_stagger_01.RiderNearArm": {
+      "frame": {
+        "x": 283,
+        "y": 199,
+        "w": 23,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 23,
+        "h": 18
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 23,
+        "h": 18
+      }
+    },
+    "mounted_West_stagger_01.Crown": {
+      "frame": {
+        "x": 308,
+        "y": 199,
+        "w": 19,
+        "h": 28
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 19,
+        "h": 28
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 19,
+        "h": 28
+      }
+    },
+    "mounted_West_stagger_02.HorseTail": {
+      "frame": {
+        "x": 329,
+        "y": 199,
+        "w": 38,
+        "h": 60
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 38,
+        "h": 60
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 38,
+        "h": 60
+      }
+    },
+    "mounted_West_stagger_02.HorseSoulfire": {
+      "frame": {
+        "x": 369,
+        "y": 199,
+        "w": 76,
+        "h": 95
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 76,
+        "h": 95
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 76,
+        "h": 95
+      }
+    },
+    "mounted_West_stagger_02.Cloak": {
+      "frame": {
+        "x": 447,
+        "y": 199,
+        "w": 53,
+        "h": 50
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 53,
+        "h": 50
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 53,
+        "h": 50
+      }
+    },
+    "mounted_West_stagger_02.RiderBody": {
+      "frame": {
+        "x": 502,
+        "y": 199,
+        "w": 32,
+        "h": 66
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 32,
+        "h": 66
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 32,
+        "h": 66
+      }
+    },
+    "mounted_West_stagger_02.Weapon": {
+      "frame": {
+        "x": 536,
+        "y": 199,
+        "w": 71,
+        "h": 63
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 71,
+        "h": 63
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 71,
+        "h": 63
+      }
+    },
+    "mounted_West_stagger_02.RiderNearArm": {
+      "frame": {
+        "x": 609,
+        "y": 199,
+        "w": 23,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 23,
+        "h": 18
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 23,
+        "h": 18
+      }
+    },
+    "mounted_West_stagger_02.Crown": {
+      "frame": {
+        "x": 634,
+        "y": 199,
+        "w": 20,
+        "h": 28
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 20,
+        "h": 28
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 28
+      }
+    },
+    "mounted_West_stagger_03.HorseTail": {
+      "frame": {
+        "x": 656,
+        "y": 199,
+        "w": 37,
+        "h": 60
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 37,
+        "h": 60
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 37,
+        "h": 60
+      }
+    },
+    "mounted_West_stagger_03.HorseSoulfire": {
+      "frame": {
+        "x": 2,
+        "y": 297,
+        "w": 74,
+        "h": 94
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 74,
+        "h": 94
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 74,
+        "h": 94
+      }
+    },
+    "mounted_West_stagger_03.Cloak": {
+      "frame": {
+        "x": 78,
+        "y": 297,
+        "w": 53,
+        "h": 48
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 53,
+        "h": 48
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 53,
+        "h": 48
+      }
+    },
+    "mounted_West_stagger_03.RiderBody": {
+      "frame": {
+        "x": 133,
+        "y": 297,
+        "w": 33,
+        "h": 66
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 33,
+        "h": 66
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 33,
+        "h": 66
+      }
+    },
+    "mounted_West_stagger_03.Weapon": {
+      "frame": {
+        "x": 168,
+        "y": 297,
+        "w": 72,
+        "h": 65
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 72,
+        "h": 65
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 72,
+        "h": 65
+      }
+    },
+    "mounted_West_stagger_03.RiderNearArm": {
+      "frame": {
+        "x": 242,
+        "y": 297,
+        "w": 23,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 23,
+        "h": 18
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 23,
+        "h": 18
+      }
+    },
+    "mounted_West_stagger_03.Crown": {
+      "frame": {
+        "x": 267,
+        "y": 297,
+        "w": 20,
+        "h": 29
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 20,
+        "h": 29
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 29
+      }
+    },
+    "mounted_West_stagger_04.HorseTail": {
+      "frame": {
+        "x": 289,
+        "y": 297,
+        "w": 36,
+        "h": 60
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 36,
+        "h": 60
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 36,
+        "h": 60
+      }
+    },
+    "mounted_West_stagger_04.HorseSoulfire": {
+      "frame": {
+        "x": 327,
+        "y": 297,
+        "w": 75,
+        "h": 94
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 75,
+        "h": 94
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 75,
+        "h": 94
+      }
+    },
+    "mounted_West_stagger_04.Cloak": {
+      "frame": {
+        "x": 404,
+        "y": 297,
+        "w": 52,
+        "h": 46
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 52,
+        "h": 46
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 52,
+        "h": 46
+      }
+    },
+    "mounted_West_stagger_04.RiderBody": {
+      "frame": {
+        "x": 458,
+        "y": 297,
+        "w": 34,
+        "h": 66
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 34,
+        "h": 66
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 34,
+        "h": 66
+      }
+    },
+    "mounted_West_stagger_04.Weapon": {
+      "frame": {
+        "x": 494,
+        "y": 297,
+        "w": 72,
+        "h": 65
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 72,
+        "h": 65
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 72,
+        "h": 65
+      }
+    },
+    "mounted_West_stagger_04.RiderNearArm": {
+      "frame": {
+        "x": 568,
+        "y": 297,
+        "w": 23,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 23,
+        "h": 18
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 23,
+        "h": 18
+      }
+    },
+    "mounted_West_stagger_04.Crown": {
+      "frame": {
+        "x": 593,
+        "y": 297,
+        "w": 20,
+        "h": 29
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 20,
+        "h": 29
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 29
+      }
+    },
+    "mounted_West_stagger_05.HorseTail": {
+      "frame": {
+        "x": 615,
+        "y": 297,
+        "w": 36,
+        "h": 60
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 36,
+        "h": 60
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 36,
+        "h": 60
+      }
+    },
+    "mounted_West_stagger_05.HorseSoulfire": {
+      "frame": {
+        "x": 653,
+        "y": 297,
+        "w": 75,
+        "h": 93
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 75,
+        "h": 93
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 75,
+        "h": 93
+      }
+    },
+    "mounted_West_stagger_05.Cloak": {
+      "frame": {
+        "x": 2,
+        "y": 393,
+        "w": 50,
+        "h": 44
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 50,
+        "h": 44
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 50,
+        "h": 44
+      }
+    },
+    "mounted_West_stagger_05.RiderBody": {
+      "frame": {
+        "x": 54,
+        "y": 393,
+        "w": 34,
+        "h": 66
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 34,
+        "h": 66
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 34,
+        "h": 66
+      }
+    },
+    "mounted_West_stagger_05.Weapon": {
+      "frame": {
+        "x": 90,
+        "y": 393,
+        "w": 72,
+        "h": 63
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 72,
+        "h": 63
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 72,
+        "h": 63
+      }
+    },
+    "mounted_West_stagger_05.RiderNearArm": {
+      "frame": {
+        "x": 164,
+        "y": 393,
+        "w": 23,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 23,
+        "h": 18
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 23,
+        "h": 18
+      }
+    },
+    "mounted_West_stagger_05.Crown": {
+      "frame": {
+        "x": 189,
+        "y": 393,
+        "w": 20,
+        "h": 29
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 20,
+        "h": 29
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 29
+      }
+    },
+    "mounted_West_stagger_06.HorseTail": {
+      "frame": {
+        "x": 211,
+        "y": 393,
+        "w": 36,
+        "h": 60
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 36,
+        "h": 60
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 36,
+        "h": 60
+      }
+    },
+    "mounted_West_stagger_06.HorseSoulfire": {
+      "frame": {
+        "x": 249,
+        "y": 393,
+        "w": 75,
+        "h": 94
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 75,
+        "h": 94
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 75,
+        "h": 94
+      }
+    },
+    "mounted_West_stagger_06.Cloak": {
+      "frame": {
+        "x": 326,
+        "y": 393,
+        "w": 48,
+        "h": 44
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 48,
+        "h": 44
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 44
+      }
+    },
+    "mounted_West_stagger_06.RiderBody": {
+      "frame": {
+        "x": 376,
+        "y": 393,
+        "w": 35,
+        "h": 66
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 35,
+        "h": 66
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 35,
+        "h": 66
+      }
+    },
+    "mounted_West_stagger_06.Weapon": {
+      "frame": {
+        "x": 413,
+        "y": 393,
+        "w": 74,
+        "h": 63
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 74,
+        "h": 63
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 74,
+        "h": 63
+      }
+    },
+    "mounted_West_stagger_06.RiderNearArm": {
+      "frame": {
+        "x": 489,
+        "y": 393,
+        "w": 22,
+        "h": 17
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 22,
+        "h": 17
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 22,
+        "h": 17
+      }
+    },
+    "mounted_West_stagger_06.Crown": {
+      "frame": {
+        "x": 513,
+        "y": 393,
+        "w": 20,
+        "h": 29
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 20,
+        "h": 29
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 29
+      }
+    },
+    "mounted_West_stagger_07.Cloak": {
+      "frame": {
+        "x": 535,
+        "y": 393,
+        "w": 45,
+        "h": 44
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 45,
+        "h": 44
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 45,
+        "h": 44
+      }
+    },
+    "mounted_West_stagger_07.Weapon": {
+      "frame": {
+        "x": 582,
+        "y": 393,
+        "w": 73,
+        "h": 61
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 73,
+        "h": 61
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 73,
+        "h": 61
+      }
+    },
+    "mounted_West_stagger_07.Crown": {
+      "frame": {
+        "x": 657,
+        "y": 393,
+        "w": 19,
+        "h": 29
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 19,
+        "h": 29
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 19,
+        "h": 29
+      }
+    },
+    "mounted_West_stagger_08.HorseTail": {
+      "frame": {
+        "x": 678,
+        "y": 393,
+        "w": 39,
+        "h": 60
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 39,
+        "h": 60
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 39,
+        "h": 60
+      }
+    },
+    "mounted_West_stagger_08.HorseSoulfire": {
+      "frame": {
+        "x": 2,
+        "y": 489,
+        "w": 75,
+        "h": 95
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 75,
+        "h": 95
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 75,
+        "h": 95
+      }
+    },
+    "mounted_West_stagger_08.Cloak": {
+      "frame": {
+        "x": 79,
+        "y": 489,
+        "w": 44,
+        "h": 45
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 44,
+        "h": 45
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 44,
+        "h": 45
+      }
+    },
+    "mounted_West_stagger_08.Weapon": {
+      "frame": {
+        "x": 125,
+        "y": 489,
+        "w": 76,
+        "h": 61
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 76,
+        "h": 61
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 76,
+        "h": 61
+      }
+    },
+    "mounted_West_stagger_08.Crown": {
+      "frame": {
+        "x": 203,
+        "y": 489,
+        "w": 18,
+        "h": 30
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 18,
+        "h": 30
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 18,
+        "h": 30
+      }
+    },
+    "mounted_West_stagger_09.HorseTail": {
+      "frame": {
+        "x": 223,
+        "y": 489,
+        "w": 39,
+        "h": 60
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 39,
+        "h": 60
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 39,
+        "h": 60
+      }
+    },
+    "mounted_West_stagger_09.HorseSoulfire": {
+      "frame": {
+        "x": 264,
+        "y": 489,
+        "w": 75,
+        "h": 95
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 75,
+        "h": 95
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 75,
+        "h": 95
+      }
+    },
+    "mounted_West_stagger_09.Cloak": {
+      "frame": {
+        "x": 341,
+        "y": 489,
+        "w": 42,
+        "h": 47
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 42,
+        "h": 47
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 42,
+        "h": 47
+      }
+    },
+    "mounted_West_stagger_09.Weapon": {
+      "frame": {
+        "x": 385,
+        "y": 489,
+        "w": 77,
+        "h": 60
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 77,
+        "h": 60
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 77,
+        "h": 60
+      }
+    },
+    "mounted_West_stagger_09.Crown": {
+      "frame": {
+        "x": 464,
+        "y": 489,
+        "w": 18,
+        "h": 29
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 18,
+        "h": 29
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 18,
+        "h": 29
+      }
+    },
+    "mounted_West_stagger_10.HorseTail": {
+      "frame": {
+        "x": 484,
+        "y": 489,
+        "w": 39,
+        "h": 60
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 39,
+        "h": 60
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 39,
+        "h": 60
+      }
+    },
+    "mounted_West_stagger_10.HorseSoulfire": {
+      "frame": {
+        "x": 525,
+        "y": 489,
+        "w": 74,
+        "h": 96
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 74,
+        "h": 96
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 74,
+        "h": 96
+      }
+    },
+    "mounted_West_stagger_10.Cloak": {
+      "frame": {
+        "x": 601,
+        "y": 489,
+        "w": 43,
+        "h": 49
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 43,
+        "h": 49
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 43,
+        "h": 49
+      }
+    },
+    "mounted_West_stagger_10.Weapon": {
+      "frame": {
+        "x": 646,
+        "y": 489,
+        "w": 76,
+        "h": 59
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 76,
+        "h": 59
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 76,
+        "h": 59
+      }
+    },
+    "mounted_West_stagger_11.HorseTail": {
+      "frame": {
+        "x": 724,
+        "y": 489,
+        "w": 40,
+        "h": 60
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 40,
+        "h": 60
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 60
+      }
+    },
+    "mounted_West_stagger_11.HorseSoulfire": {
+      "frame": {
+        "x": 2,
+        "y": 587,
+        "w": 75,
+        "h": 97
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 75,
+        "h": 97
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 75,
+        "h": 97
+      }
+    },
+    "mounted_West_stagger_11.Cloak": {
+      "frame": {
+        "x": 79,
+        "y": 587,
+        "w": 44,
+        "h": 50
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 44,
+        "h": 50
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 44,
+        "h": 50
+      }
+    },
+    "mounted_West_stagger_11.Weapon": {
+      "frame": {
+        "x": 125,
+        "y": 587,
+        "w": 77,
+        "h": 59
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 77,
+        "h": 59
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 77,
+        "h": 59
+      }
+    },
+    "mounted_West_stagger_11.Crown": {
+      "frame": {
+        "x": 204,
+        "y": 587,
+        "w": 20,
+        "h": 28
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 20,
+        "h": 28
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 28
+      }
+    },
+    "mounted_West_stagger_12.HorseTail": {
+      "frame": {
+        "x": 226,
+        "y": 587,
+        "w": 41,
+        "h": 60
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 41,
+        "h": 60
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 41,
+        "h": 60
+      }
+    },
+    "mounted_West_stagger_12.HorseSoulfire": {
+      "frame": {
+        "x": 269,
+        "y": 587,
+        "w": 76,
+        "h": 97
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 76,
+        "h": 97
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 76,
+        "h": 97
+      }
+    },
+    "mounted_West_stagger_12.Cloak": {
+      "frame": {
+        "x": 347,
+        "y": 587,
+        "w": 45,
+        "h": 52
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 45,
+        "h": 52
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 45,
+        "h": 52
+      }
+    },
+    "mounted_West_stagger_12.Weapon": {
+      "frame": {
+        "x": 394,
+        "y": 587,
+        "w": 76,
+        "h": 60
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 76,
+        "h": 60
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 76,
+        "h": 60
+      }
+    },
+    "mounted_West_stagger_12.Crown": {
+      "frame": {
+        "x": 472,
+        "y": 587,
+        "w": 20,
+        "h": 27
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 20,
+        "h": 27
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 27
+      }
+    },
+    "mounted_West_stagger_13.HorseTail": {
+      "frame": {
+        "x": 494,
+        "y": 587,
+        "w": 42,
+        "h": 60
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 42,
+        "h": 60
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 42,
+        "h": 60
+      }
+    },
+    "mounted_West_stagger_13.HorseSoulfire": {
+      "frame": {
+        "x": 538,
+        "y": 587,
+        "w": 76,
+        "h": 97
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 76,
+        "h": 97
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 76,
+        "h": 97
+      }
+    },
+    "mounted_West_stagger_13.Cloak": {
+      "frame": {
+        "x": 616,
+        "y": 587,
+        "w": 45,
+        "h": 53
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 45,
+        "h": 53
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 45,
+        "h": 53
+      }
+    },
+    "mounted_West_stagger_13.Crown": {
+      "frame": {
+        "x": 663,
+        "y": 587,
+        "w": 21,
+        "h": 27
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 21,
+        "h": 27
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 21,
+        "h": 27
+      }
+    },
+    "mounted_West_dismount_01.FarLimbs": {
+      "frame": {
+        "x": 686,
+        "y": 587,
+        "w": 61,
+        "h": 69
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 61,
+        "h": 69
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 61,
+        "h": 69
+      }
+    },
+    "mounted_West_dismount_01.HorseTail": {
+      "frame": {
+        "x": 2,
+        "y": 686,
+        "w": 42,
+        "h": 60
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 42,
+        "h": 60
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 42,
+        "h": 60
+      }
+    }
+  },
+  "meta": {
+    "image": "page59.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 768,
+      "h": 768
+    },
+    "scale": "1"
+  }
+}

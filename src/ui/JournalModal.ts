@@ -1,3 +1,4 @@
+import { lastVigilAccepted, lastVigilId } from '../systems/LastVigilProgress';
 /**
  * HOLLOW WOODS V1.2 - COMMAND C4-12-26
  * TÍCH HỢP HỆ THỐNG BẢN ĐỒ THẾ GIỚI & SỔ TAY LỮ KHÁCH (WORLD MAP & JOURNAL)
@@ -852,6 +853,7 @@ export class JournalModal {
 
     let histY = my + 114;
     const questsToDisplay = Array.from(this.playerState.quests.values()).filter(q => {
+      if (q.id === lastVigilId && !this.playerState.hasFlag(lastVigilAccepted)) return false;
       if (this.questFilter === 'main') return (q.category || 'main') === 'main';
       if (this.questFilter === 'side') return q.category === 'side';
       return true;

@@ -1,0 +1,1513 @@
+{
+  "frames": {
+    "warhorse_West_mistAppearance_09.HorseSoulfire": {
+      "frame": {
+        "x": 2,
+        "y": 2,
+        "w": 75,
+        "h": 97
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 75,
+        "h": 97
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 75,
+        "h": 97
+      }
+    },
+    "warhorse_West_mistAppearance_10.Shadow": {
+      "frame": {
+        "x": 79,
+        "y": 2,
+        "w": 69,
+        "h": 11
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 69,
+        "h": 11
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 69,
+        "h": 11
+      }
+    },
+    "warhorse_West_mistAppearance_10.FarLimbs": {
+      "frame": {
+        "x": 150,
+        "y": 2,
+        "w": 61,
+        "h": 42
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 61,
+        "h": 42
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 61,
+        "h": 42
+      }
+    },
+    "warhorse_West_mistAppearance_10.HorseTail": {
+      "frame": {
+        "x": 213,
+        "y": 2,
+        "w": 38,
+        "h": 58
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 38,
+        "h": 58
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 38,
+        "h": 58
+      }
+    },
+    "warhorse_West_mistAppearance_10.HorseBody": {
+      "frame": {
+        "x": 253,
+        "y": 2,
+        "w": 91,
+        "h": 75
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 91,
+        "h": 75
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 91,
+        "h": 75
+      }
+    },
+    "warhorse_West_mistAppearance_10.HorseNearLegs": {
+      "frame": {
+        "x": 346,
+        "y": 2,
+        "w": 63,
+        "h": 43
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 63,
+        "h": 43
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 63,
+        "h": 43
+      }
+    },
+    "warhorse_West_mistAppearance_10.HorseSoulfire": {
+      "frame": {
+        "x": 411,
+        "y": 2,
+        "w": 75,
+        "h": 97
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 75,
+        "h": 97
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 75,
+        "h": 97
+      }
+    },
+    "warhorse_West_mistAppearance_11.Shadow": {
+      "frame": {
+        "x": 488,
+        "y": 2,
+        "w": 69,
+        "h": 11
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 69,
+        "h": 11
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 69,
+        "h": 11
+      }
+    },
+    "warhorse_West_mistAppearance_11.FarLimbs": {
+      "frame": {
+        "x": 559,
+        "y": 2,
+        "w": 61,
+        "h": 43
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 61,
+        "h": 43
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 61,
+        "h": 43
+      }
+    },
+    "warhorse_West_mistAppearance_11.HorseTail": {
+      "frame": {
+        "x": 622,
+        "y": 2,
+        "w": 39,
+        "h": 59
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 39,
+        "h": 59
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 39,
+        "h": 59
+      }
+    },
+    "warhorse_West_mistAppearance_11.HorseBody": {
+      "frame": {
+        "x": 663,
+        "y": 2,
+        "w": 90,
+        "h": 76
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 90,
+        "h": 76
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 90,
+        "h": 76
+      }
+    },
+    "warhorse_West_mistAppearance_11.HorseNearLegs": {
+      "frame": {
+        "x": 2,
+        "y": 101,
+        "w": 61,
+        "h": 42
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 61,
+        "h": 42
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 61,
+        "h": 42
+      }
+    },
+    "warhorse_West_mistAppearance_11.HorseSoulfire": {
+      "frame": {
+        "x": 65,
+        "y": 101,
+        "w": 75,
+        "h": 98
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 75,
+        "h": 98
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 75,
+        "h": 98
+      }
+    },
+    "warhorse_West_mistAppearance_12.Shadow": {
+      "frame": {
+        "x": 142,
+        "y": 101,
+        "w": 69,
+        "h": 11
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 69,
+        "h": 11
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 69,
+        "h": 11
+      }
+    },
+    "warhorse_West_mistAppearance_12.FarLimbs": {
+      "frame": {
+        "x": 213,
+        "y": 101,
+        "w": 61,
+        "h": 43
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 61,
+        "h": 43
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 61,
+        "h": 43
+      }
+    },
+    "warhorse_West_mistAppearance_12.HorseTail": {
+      "frame": {
+        "x": 276,
+        "y": 101,
+        "w": 39,
+        "h": 59
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 39,
+        "h": 59
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 39,
+        "h": 59
+      }
+    },
+    "warhorse_West_mistAppearance_12.HorseBody": {
+      "frame": {
+        "x": 317,
+        "y": 101,
+        "w": 90,
+        "h": 76
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 90,
+        "h": 76
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 90,
+        "h": 76
+      }
+    },
+    "warhorse_West_mistAppearance_12.HorseNearLegs": {
+      "frame": {
+        "x": 409,
+        "y": 101,
+        "w": 61,
+        "h": 42
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 61,
+        "h": 42
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 61,
+        "h": 42
+      }
+    },
+    "warhorse_West_mistAppearance_12.HorseSoulfire": {
+      "frame": {
+        "x": 472,
+        "y": 101,
+        "w": 75,
+        "h": 98
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 75,
+        "h": 98
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 75,
+        "h": 98
+      }
+    },
+    "warhorse_West_mistAppearance_13.Shadow": {
+      "frame": {
+        "x": 549,
+        "y": 101,
+        "w": 69,
+        "h": 11
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 69,
+        "h": 11
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 69,
+        "h": 11
+      }
+    },
+    "warhorse_West_mistAppearance_13.FarLimbs": {
+      "frame": {
+        "x": 620,
+        "y": 101,
+        "w": 61,
+        "h": 43
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 61,
+        "h": 43
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 61,
+        "h": 43
+      }
+    },
+    "warhorse_West_mistAppearance_13.HorseTail": {
+      "frame": {
+        "x": 683,
+        "y": 101,
+        "w": 39,
+        "h": 58
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 39,
+        "h": 58
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 39,
+        "h": 58
+      }
+    },
+    "warhorse_West_mistAppearance_13.HorseBody": {
+      "frame": {
+        "x": 2,
+        "y": 201,
+        "w": 90,
+        "h": 76
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 90,
+        "h": 76
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 90,
+        "h": 76
+      }
+    },
+    "warhorse_West_mistAppearance_13.HorseNearLegs": {
+      "frame": {
+        "x": 94,
+        "y": 201,
+        "w": 61,
+        "h": 42
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 61,
+        "h": 42
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 61,
+        "h": 42
+      }
+    },
+    "warhorse_West_mistAppearance_13.HorseSoulfire": {
+      "frame": {
+        "x": 157,
+        "y": 201,
+        "w": 74,
+        "h": 98
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 74,
+        "h": 98
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 74,
+        "h": 98
+      }
+    },
+    "warhorse_West_mistAppearance_14.Shadow": {
+      "frame": {
+        "x": 233,
+        "y": 201,
+        "w": 69,
+        "h": 11
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 69,
+        "h": 11
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 69,
+        "h": 11
+      }
+    },
+    "warhorse_West_mistAppearance_14.FarLimbs": {
+      "frame": {
+        "x": 304,
+        "y": 201,
+        "w": 61,
+        "h": 43
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 61,
+        "h": 43
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 61,
+        "h": 43
+      }
+    },
+    "warhorse_West_mistAppearance_14.HorseTail": {
+      "frame": {
+        "x": 367,
+        "y": 201,
+        "w": 40,
+        "h": 60
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 40,
+        "h": 60
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 60
+      }
+    },
+    "warhorse_West_mistAppearance_14.HorseBody": {
+      "frame": {
+        "x": 409,
+        "y": 201,
+        "w": 90,
+        "h": 76
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 90,
+        "h": 76
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 90,
+        "h": 76
+      }
+    },
+    "warhorse_West_mistAppearance_14.HorseNearLegs": {
+      "frame": {
+        "x": 501,
+        "y": 201,
+        "w": 61,
+        "h": 42
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 61,
+        "h": 42
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 61,
+        "h": 42
+      }
+    },
+    "warhorse_West_mistAppearance_14.HorseSoulfire": {
+      "frame": {
+        "x": 564,
+        "y": 201,
+        "w": 75,
+        "h": 98
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 75,
+        "h": 98
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 75,
+        "h": 98
+      }
+    },
+    "warhorse_West_mistAppearance_15.Shadow": {
+      "frame": {
+        "x": 641,
+        "y": 201,
+        "w": 69,
+        "h": 11
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 69,
+        "h": 11
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 69,
+        "h": 11
+      }
+    },
+    "warhorse_West_mistAppearance_15.FarLimbs": {
+      "frame": {
+        "x": 2,
+        "y": 301,
+        "w": 61,
+        "h": 43
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 61,
+        "h": 43
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 61,
+        "h": 43
+      }
+    },
+    "warhorse_West_mistAppearance_15.HorseTail": {
+      "frame": {
+        "x": 65,
+        "y": 301,
+        "w": 40,
+        "h": 60
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 40,
+        "h": 60
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 60
+      }
+    },
+    "warhorse_West_mistAppearance_15.HorseBody": {
+      "frame": {
+        "x": 107,
+        "y": 301,
+        "w": 90,
+        "h": 76
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 90,
+        "h": 76
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 90,
+        "h": 76
+      }
+    },
+    "warhorse_West_mistAppearance_15.HorseNearLegs": {
+      "frame": {
+        "x": 199,
+        "y": 301,
+        "w": 61,
+        "h": 42
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 61,
+        "h": 42
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 61,
+        "h": 42
+      }
+    },
+    "warhorse_West_mistAppearance_15.HorseSoulfire": {
+      "frame": {
+        "x": 262,
+        "y": 301,
+        "w": 76,
+        "h": 98
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 76,
+        "h": 98
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 76,
+        "h": 98
+      }
+    },
+    "warhorse_West_mistAppearance_16.Shadow": {
+      "frame": {
+        "x": 340,
+        "y": 301,
+        "w": 69,
+        "h": 11
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 69,
+        "h": 11
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 69,
+        "h": 11
+      }
+    },
+    "warhorse_West_mistAppearance_16.FarLimbs": {
+      "frame": {
+        "x": 411,
+        "y": 301,
+        "w": 61,
+        "h": 43
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 61,
+        "h": 43
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 61,
+        "h": 43
+      }
+    },
+    "warhorse_West_mistAppearance_16.HorseTail": {
+      "frame": {
+        "x": 474,
+        "y": 301,
+        "w": 41,
+        "h": 60
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 41,
+        "h": 60
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 41,
+        "h": 60
+      }
+    },
+    "warhorse_West_mistAppearance_16.HorseBody": {
+      "frame": {
+        "x": 517,
+        "y": 301,
+        "w": 91,
+        "h": 76
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 91,
+        "h": 76
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 91,
+        "h": 76
+      }
+    },
+    "warhorse_West_mistAppearance_16.HorseNearLegs": {
+      "frame": {
+        "x": 610,
+        "y": 301,
+        "w": 61,
+        "h": 42
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 61,
+        "h": 42
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 61,
+        "h": 42
+      }
+    },
+    "warhorse_West_mistAppearance_16.HorseSoulfire": {
+      "frame": {
+        "x": 673,
+        "y": 301,
+        "w": 76,
+        "h": 98
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 76,
+        "h": 98
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 76,
+        "h": 98
+      }
+    },
+    "warhorse_West_mistDisappear_01.FarLimbs": {
+      "frame": {
+        "x": 2,
+        "y": 401,
+        "w": 61,
+        "h": 42
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 61,
+        "h": 42
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 61,
+        "h": 42
+      }
+    },
+    "warhorse_West_mistDisappear_01.HorseTail": {
+      "frame": {
+        "x": 65,
+        "y": 401,
+        "w": 41,
+        "h": 60
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 41,
+        "h": 60
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 41,
+        "h": 60
+      }
+    },
+    "warhorse_West_mistDisappear_01.HorseBody": {
+      "frame": {
+        "x": 108,
+        "y": 401,
+        "w": 91,
+        "h": 76
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 91,
+        "h": 76
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 91,
+        "h": 76
+      }
+    },
+    "warhorse_West_mistDisappear_01.HorseNearLegs": {
+      "frame": {
+        "x": 201,
+        "y": 401,
+        "w": 63,
+        "h": 43
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 63,
+        "h": 43
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 63,
+        "h": 43
+      }
+    },
+    "warhorse_West_mistDisappear_01.HorseSoulfire": {
+      "frame": {
+        "x": 266,
+        "y": 401,
+        "w": 76,
+        "h": 97
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 76,
+        "h": 97
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 76,
+        "h": 97
+      }
+    },
+    "warhorse_West_mistDisappear_02.FarLimbs": {
+      "frame": {
+        "x": 344,
+        "y": 401,
+        "w": 65,
+        "h": 43
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 65,
+        "h": 43
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 65,
+        "h": 43
+      }
+    },
+    "warhorse_West_mistDisappear_02.HorseTail": {
+      "frame": {
+        "x": 411,
+        "y": 401,
+        "w": 38,
+        "h": 60
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 38,
+        "h": 60
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 38,
+        "h": 60
+      }
+    },
+    "warhorse_West_mistDisappear_02.HorseBody": {
+      "frame": {
+        "x": 451,
+        "y": 401,
+        "w": 91,
+        "h": 76
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 91,
+        "h": 76
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 91,
+        "h": 76
+      }
+    },
+    "warhorse_West_mistDisappear_02.HorseNearLegs": {
+      "frame": {
+        "x": 544,
+        "y": 401,
+        "w": 67,
+        "h": 42
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 67,
+        "h": 42
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 67,
+        "h": 42
+      }
+    },
+    "warhorse_West_mistDisappear_02.HorseSoulfire": {
+      "frame": {
+        "x": 613,
+        "y": 401,
+        "w": 76,
+        "h": 96
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 76,
+        "h": 96
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 76,
+        "h": 96
+      }
+    },
+    "warhorse_West_mistDisappear_03.FarLimbs": {
+      "frame": {
+        "x": 691,
+        "y": 401,
+        "w": 65,
+        "h": 43
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 65,
+        "h": 43
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 65,
+        "h": 43
+      }
+    },
+    "warhorse_West_mistDisappear_03.HorseTail": {
+      "frame": {
+        "x": 2,
+        "y": 500,
+        "w": 38,
+        "h": 60
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 38,
+        "h": 60
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 38,
+        "h": 60
+      }
+    },
+    "warhorse_West_mistDisappear_03.HorseBody": {
+      "frame": {
+        "x": 42,
+        "y": 500,
+        "w": 91,
+        "h": 76
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 91,
+        "h": 76
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 91,
+        "h": 76
+      }
+    },
+    "warhorse_West_mistDisappear_03.HorseNearLegs": {
+      "frame": {
+        "x": 135,
+        "y": 500,
+        "w": 67,
+        "h": 42
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 67,
+        "h": 42
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 67,
+        "h": 42
+      }
+    },
+    "warhorse_West_mistDisappear_03.HorseSoulfire": {
+      "frame": {
+        "x": 204,
+        "y": 500,
+        "w": 74,
+        "h": 96
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 74,
+        "h": 96
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 74,
+        "h": 96
+      }
+    },
+    "warhorse_West_mistDisappear_04.FarLimbs": {
+      "frame": {
+        "x": 280,
+        "y": 500,
+        "w": 65,
+        "h": 43
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 65,
+        "h": 43
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 65,
+        "h": 43
+      }
+    },
+    "warhorse_West_mistDisappear_04.HorseTail": {
+      "frame": {
+        "x": 347,
+        "y": 500,
+        "w": 37,
+        "h": 59
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 37,
+        "h": 59
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 37,
+        "h": 59
+      }
+    },
+    "warhorse_West_mistDisappear_04.HorseBody": {
+      "frame": {
+        "x": 386,
+        "y": 500,
+        "w": 91,
+        "h": 76
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 91,
+        "h": 76
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 91,
+        "h": 76
+      }
+    },
+    "warhorse_West_mistDisappear_04.HorseNearLegs": {
+      "frame": {
+        "x": 479,
+        "y": 500,
+        "w": 67,
+        "h": 42
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 67,
+        "h": 42
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 67,
+        "h": 42
+      }
+    },
+    "warhorse_West_mistDisappear_04.HorseSoulfire": {
+      "frame": {
+        "x": 548,
+        "y": 500,
+        "w": 74,
+        "h": 96
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 74,
+        "h": 96
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 74,
+        "h": 96
+      }
+    },
+    "warhorse_West_mistDisappear_05.FarLimbs": {
+      "frame": {
+        "x": 624,
+        "y": 500,
+        "w": 65,
+        "h": 43
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 65,
+        "h": 43
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 65,
+        "h": 43
+      }
+    },
+    "warhorse_West_mistDisappear_05.HorseTail": {
+      "frame": {
+        "x": 691,
+        "y": 500,
+        "w": 36,
+        "h": 59
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 36,
+        "h": 59
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 36,
+        "h": 59
+      }
+    },
+    "warhorse_West_mistDisappear_05.HorseBody": {
+      "frame": {
+        "x": 2,
+        "y": 598,
+        "w": 90,
+        "h": 76
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 90,
+        "h": 76
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 90,
+        "h": 76
+      }
+    },
+    "warhorse_West_mistDisappear_05.HorseNearLegs": {
+      "frame": {
+        "x": 94,
+        "y": 598,
+        "w": 67,
+        "h": 42
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 67,
+        "h": 42
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 67,
+        "h": 42
+      }
+    },
+    "warhorse_West_mistDisappear_05.HorseSoulfire": {
+      "frame": {
+        "x": 163,
+        "y": 598,
+        "w": 74,
+        "h": 96
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 74,
+        "h": 96
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 74,
+        "h": 96
+      }
+    },
+    "warhorse_West_mistDisappear_06.FarLimbs": {
+      "frame": {
+        "x": 239,
+        "y": 598,
+        "w": 65,
+        "h": 43
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 65,
+        "h": 43
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 65,
+        "h": 43
+      }
+    },
+    "warhorse_West_mistDisappear_06.HorseTail": {
+      "frame": {
+        "x": 306,
+        "y": 598,
+        "w": 36,
+        "h": 59
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 36,
+        "h": 59
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 36,
+        "h": 59
+      }
+    },
+    "warhorse_West_mistDisappear_06.HorseBody": {
+      "frame": {
+        "x": 344,
+        "y": 598,
+        "w": 90,
+        "h": 76
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 90,
+        "h": 76
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 90,
+        "h": 76
+      }
+    },
+    "warhorse_West_mistDisappear_06.HorseNearLegs": {
+      "frame": {
+        "x": 436,
+        "y": 598,
+        "w": 67,
+        "h": 42
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 67,
+        "h": 42
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 67,
+        "h": 42
+      }
+    },
+    "warhorse_West_mistDisappear_06.HorseSoulfire": {
+      "frame": {
+        "x": 505,
+        "y": 598,
+        "w": 74,
+        "h": 96
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 74,
+        "h": 96
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 74,
+        "h": 96
+      }
+    },
+    "warhorse_West_mistDisappear_07.FarLimbs": {
+      "frame": {
+        "x": 581,
+        "y": 598,
+        "w": 65,
+        "h": 43
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 65,
+        "h": 43
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 65,
+        "h": 43
+      }
+    },
+    "warhorse_West_mistDisappear_07.HorseTail": {
+      "frame": {
+        "x": 648,
+        "y": 598,
+        "w": 36,
+        "h": 59
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 36,
+        "h": 59
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 36,
+        "h": 59
+      }
+    }
+  },
+  "meta": {
+    "image": "page70.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 768,
+      "h": 768
+    },
+    "scale": "1"
+  }
+}

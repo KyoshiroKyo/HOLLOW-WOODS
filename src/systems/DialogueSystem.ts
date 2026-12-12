@@ -1,3 +1,4 @@
+import lastVigilDialogues from '../data/lastVigilDialogues.json';
 import * as Phaser from 'phaser';
 import dialoguesData from '../data/dialogues.json';
 import { PlayerState } from '../state/PlayerState';
@@ -183,7 +184,8 @@ export class DialogueSystem {
       }
     }
 
-    const rawData = (dialoguesData.dialogues as Record<string, DialoguePayload>)[dialogueKey];
+    const rawData = (lastVigilDialogues as Record<string, DialoguePayload>)[dialogueKey] ??
+      (dialoguesData.dialogues as Record<string, DialoguePayload>)[dialogueKey];
     if (!rawData) {
       console.warn(`Không tìm thấy đoạn hội thoại: ${dialogueKey}`);
       return;

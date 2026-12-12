@@ -1,3 +1,4 @@
+import { lastVigilAccepted, lastVigilId, lastVigilQuest, vigilJournal } from '../systems/LastVigilProgress';
 import * as Phaser from 'phaser';
 import itemsData from '../data/items.json';
 import loreData from '../data/lore.json';
@@ -140,6 +141,8 @@ export class PlayerState extends Phaser.Events.EventEmitter {
       }
     }
 
+    this.quests.set(lastVigilId, { ...lastVigilQuest, act: 3, category: 'side', tasks: lastVigilQuest.tasks.map(task => ({ ...task })) });
+
     // 4. Mở khóa trang nhật ký ban đầu
     this.unlockedLore.push(loreData.loreEntries[0] as LoreEntry);
 
@@ -200,6 +203,8 @@ export class PlayerState extends Phaser.Events.EventEmitter {
         });
       }
     }
+
+    this.quests.set(lastVigilId, { ...lastVigilQuest, act: 3, category: 'side', tasks: lastVigilQuest.tasks.map(task => ({ ...task })) });
 
     this.unlockedLore = [loreData.loreEntries[0] as LoreEntry];
     this.initDefaultBestiary();
@@ -747,13 +752,15 @@ export class PlayerState extends Phaser.Events.EventEmitter {
   }
 
   public getQuestsByCategory(category: 'main' | 'side'): Quest[] {
-    return Array.from(this.quests.values()).filter(q => (q.category || 'main') === category);
+    return Array.from(this.quests.values()).filter(q => (q.category || 'main') === category &&
+      (q.id !== lastVigilId || this.hasFlag(lastVigilAccepted)));
   }
 
   public unlockLore(loreId: string, fallbackEntry?: Partial<LoreEntry>): void {
     if (this.unlockedLore.some(l => l.id === loreId)) return;
     const allLore = [
       ...loreData.loreEntries,
+      ...vigilJournal,
       ...(((loreData as any).subAreaLoreEntries as LoreEntry[]) || [])
     ];
     let lore = allLore.find(l => l.id === loreId);
@@ -1135,5 +1142,3 @@ export class PlayerState extends Phaser.Events.EventEmitter {
     return this.legacyExtraData ? this.legacyExtraData[key] : undefined;
   }
 }
-
-

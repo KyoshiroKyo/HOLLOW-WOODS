@@ -1,0 +1,267 @@
+import * as Phaser from 'phaser';
+import { DEPTH_GROUND_BASE } from '../config/Constants';
+import type { ZoneId } from '../types';
+import type { PlayerState } from '../state/PlayerState';
+import type { Box } from '../entities/warden/WardenNavigation';
+import type { Point } from '../entities/warden/WardenData';
+import type { VigilAppearance, VigilBounds } from '../entities/warden/VigilAppearance';
+import data from '../data/lastVigil.json';
+import { GraphicsQualitySystem } from './GraphicsQualitySystem';
+import { lastVigilAccepted,lastVigilReady,syncLastVigil } from './LastVigilProgress';
+
+interface Site { id:string; zone:ZoneId; point:Point; title:string }
+const sites:Site[]=data.sites.map(([id,zone,x,y,title])=>({
+  id:String(id),zone:zone as ZoneId,point:[Number(x),Number(y)],title:String(title),
+}));
+const stoneIds=['stone1','stone2','stone3'];
+const trailIds=['trail1','trail2','trail3'];
+const flags=(id:string)=>'wdn05_'+id;
+const clues:Record<string,string>={
+  hoof:'Dấu móng hằn sâu rồi quay lại. Vết khắc trên đá cũng hướng về lối bắc.',
+  ember:'Tàn lửa xanh nằm lạnh dưới rễ đá. Một dấu tuần đường chỉ về Xưởng Chuông Bỏ Hoang.',
+  ledger:'Sổ gác ghi ba dấu đục trên bia dọc lối đá Rừng Sâu. Số dấu đục tăng dần theo hướng người đi.',
+  stone1:'“Khi người đi đường trở lại…”',
+  stone2:'“Chớ đóng lối…”',
+  stone3:'“Cho tới khi nghe lời hồi đáp.”',
+  trail1:'Vết móng quay lên bắc, về phía phiến đá thứ hai.',
+  trail2:'Trên đá có dấu lửa xanh. Lối lên sân gác đi qua mốc cuối.',
+  trail3:'Hai mép sân còn trống. Con đường cũ vẫn là lối trở về.',
+};
+const arenaKey='char006.wdn.vigil-courtyard';
+
+export interface VigilHost {
+  zone():ZoneId;
+  position():Point;
+  bounds(zone:ZoneId):VigilBounds|undefined;
+  boxes(zone:ZoneId):Box[];
+  busy():boolean;
+  message(text:string):void;
+  hoofbeats():void;
+  dialogue(key:string):void;
+  changed():void;
+}
+export class LastVigil {
+  private stoneStep=0;
+  private zone?:ZoneId;
+  private markers=new Map<string,Phaser.GameObjects.Container>();
+  private appearance?:VigilAppearance;
+  private request=0;
+  private loading=false;
+  private retryAt=0;
+  private dying=false;
+  private arena?:Phaser.GameObjects.Image;
+  private arenaPending=false;
+  private ownTexture=false;
+  private pendingFinal=false;
+  private sight?:ReturnType<VigilAppearance['snapshot']>;
+  private current?:Site;
+  constructor(private readonly scene:Phaser.Scene,private readonly state:PlayerState,private readonly host:VigilHost){
+    syncLastVigil(state);
+  }
+  private has(id:string):boolean {return this.state.hasFlag(flags(id));}
+  private all(ids:readonly string[]):boolean{return ids.every(id=>this.has(id));}
+  private mark(id:string):void{
+    if(this.has(id))return;
+    this.state.setFlag(flags(id));
+    syncLastVigil(this.state);
+    this.host.changed();
+  }
+  mordric():string|undefined{
+    if(!this.state.hasFlag('boss_hooded_knight_defeated')||!this.state.hasFlag('mordric_memory_intro_heard'))return undefined;
+    if(!this.state.hasFlag('campfire_knight_q3_completed')&&!this.state.isQuestTaskCompleted('SQ08_PURIFY_FALLEN','t3'))return 'wdn05_mordric_crest';
+    return !this.state.hasFlag(lastVigilAccepted)?'wdn05_mordric_offer':undefined;
+  }
+  vaelen():boolean {
+    return this.has('accepted')&&this.has('oath_read')&&!this.has('vaelen_heard');
+  }
+  dialogueCompleted(flag?:string):void {
+    if(flag===lastVigilAccepted){
+      syncLastVigil(this.state,true);
+      this.host.message('Phiên Gác Cuối Cùng · Tìm hai dấu vết ở lề Bắc Đường Mòn Quanh Co [J].');
+    }else if(flag==='wdn05_vaelen_heard'||flag===lastVigilReady){
+      syncLastVigil(this.state);
+      this.host.message(flag===lastVigilReady?'Chương V · Đã đến phiên gác. Cuộc đối đầu chưa bắt đầu.':'Tìm điểm nghe vọng ở mép Khoảng Trống Thì Thầm [J].');
+    }else return;
+    this.host.changed();
+  }
+  private available(site:Site):boolean{
+    if(site.zone!==this.zone)return false;
+    if(site.id==='hoof'||site.id==='ember')return !this.has('traces')&&!this.has(site.id);
+    if(site.id==='ledger')return this.has('traces')&&!this.has('ledger');
+    if(stoneIds.includes(site.id))return this.has('ledger')&&!this.has('oath_read');
+    if(site.id==='watch')return this.has('vaelen_heard')&&!this.has('sighting');
+    if(trailIds.includes(site.id))return this.has('sighting')&&!this.has(site.id);
+    return this.has('sighting')&&this.all(trailIds);
+  }
+  private setZone(next:ZoneId):void{
+    if(this.zone===next)return;
+    this.zone=next;
+    this.stoneStep=0;
+    this.current=undefined;
+    this.clearAppearance();
+    this.arena?.setVisible(next==='deep_forest');
+    for(const image of this.markers.values())image.destroy();
+    this.markers.clear();
+  }
+  private renderMarker(site:Site):void{
+    if(this.markers.has(site.id))return;
+    const [x,y]=site.point;
+    const halo=this.scene.add.ellipse(0,-2,23,9,0x71b35c,.24);
+    const rune=this.scene.add.text(0,-7,site.id.startsWith('stone')?'⌑':'·',{
+      color:'#bbdda5',fontSize:'19px',fontFamily:'Georgia',stroke:'#17251b',strokeThickness:2,
+    }).setOrigin(.5);
+    this.markers.set(site.id,this.scene.add.container(x,y,[halo,rune]).setDepth(y+1));
+  }
+  candidate(): {x:number;y:number;dist:number;promptText:string;action:()=>void}|undefined{
+    const site=this.current;
+    if(!site||!this.available(site))return undefined;
+    const [x,y]=site.point,p=this.host.position();
+    const dist=Math.hypot(x-p[0],y-p[1]);
+    if(dist>52)return undefined;
+    let title=site.title;
+    if(site.id==='watch'&&this.appearance)title=this.appearance.canSkip?'Bỏ qua cảnh quan sát':'Rời điểm quan sát';
+    if(stoneIds.includes(site.id)&&this.all(stoneIds))title='Đối chiếu '+site.title.toLowerCase();
+    return {x,y,dist,promptText:'[E] '+title,action:()=>this.interact(site)};
+  }
+  update(dt:number):void{
+    if(this.dying||!this.has('accepted'))return;
+    this.setZone(this.host.zone());
+    const p=this.host.position();
+    this.current=undefined;
+    let nearest=53;
+    for(const site of sites){
+      if(!this.available(site)){
+        this.markers.get(site.id)?.destroy();
+        this.markers.delete(site.id);
+        continue;
+      }
+      const distance=Math.hypot(site.point[0]-p[0],site.point[1]-p[1]);
+      if(distance<190)this.renderMarker(site);
+      this.markers.get(site.id)?.setVisible(distance<190);
+      if(distance<nearest){nearest=distance;this.current=site;}
+    }
+    const arena=sites.find(site=>site.id==='arena')!;
+    const nearArena=this.available(arena)&&Math.hypot(arena.point[0]-p[0],arena.point[1]-p[1])<250;
+    if(nearArena)this.prepareArena();
+    if(this.appearance?.kind==='sighting'){
+      const watch=sites.find(site=>site.id==='watch')!;
+      if(Math.hypot(watch.point[0]-p[0],watch.point[1]-p[1])>107){
+        this.clearAppearance();
+        this.host.message('Tiếng vó tan trong sương. Có thể quay lại điểm quan sát.');
+      }
+    }else if(this.appearance?.kind==='arena'&&!nearArena){
+      this.clearAppearance();
+    }
+    if(nearArena&&!this.appearance&&!this.loading&&performance.now()>this.retryAt){
+      void this.begin('arena',arena);
+    }
+    if(this.appearance?.update(dt,GraphicsQualitySystem.getInstance().getQuality()))this.finishSighting();
+    if(this.pendingFinal&&this.appearance?.ready&&this.current?.id==='arena'&&!this.host.busy()){
+      this.pendingFinal=false;
+      this.host.dialogue(this.has('ready')?'wdn05_final_return':'wdn05_final');
+    }
+  }
+  private interact(site:Site):void{
+    if(!this.available(site))return;
+    if(site.id==='watch'){
+      if(this.appearance?.canSkip){this.finishSighting();return;}
+      if(this.appearance||this.loading){this.clearAppearance();return;}
+      this.host.hoofbeats();
+      this.host.message('Một tiếng… hai tiếng… Đừng bước vào vòng đá.');
+      void this.begin('sighting',site);
+      return;
+    }
+    if(site.id==='arena'){
+      this.pendingFinal=true;
+      if(!this.appearance&&!this.loading)void this.begin('arena',site);
+      return;
+    }
+    if(stoneIds.includes(site.id)){
+      if(!this.all(stoneIds)){
+        this.mark(site.id);
+        this.host.message(clues[site.id]+(this.all(stoneIds)?' · Đối chiếu theo số vết đục từ một đến ba.':''));
+        return;
+      }
+      if(stoneIds[this.stoneStep]!==site.id){
+        this.stoneStep=0;
+        this.host.message('Thứ tự chưa khớp. Bắt đầu ở mảnh có một vết đục.');
+        return;
+      }
+      this.stoneStep++;
+      if(this.stoneStep===stoneIds.length){
+        this.mark('oath_read');
+        this.host.message('Lời thề đã liền mạch. Hỏi Vaelen ở Trạm Lửa Rừng Ngoại Vi.');
+      }else this.host.message(clues[site.id]);
+      return;
+    }
+    this.mark(site.id);
+    this.host.message(clues[site.id]);
+    if(this.all(['hoof','ember'])&&!this.has('traces'))this.mark('traces');
+  }
+  private async begin(kind:'sighting'|'arena',site:Site):Promise<void>{
+    const generation=++this.request,zone=site.zone;
+    this.loading=true;
+    const bounds=this.host.bounds(zone);
+    if(!bounds){this.loading=false;return;}
+    try{
+      const {VigilAppearance}=await import('../entities/warden/VigilAppearance');
+      if(this.dying||generation!==this.request||zone!==this.host.zone())return;
+      const p:Point=kind==='arena'?[site.point[0]+57,site.point[1]-11]:[1800,-108];
+      this.appearance=new VigilAppearance(this.scene,kind,p,this.host.position(),bounds,this.host.boxes(zone));
+      await this.appearance.start();
+      if(this.dying||generation!==this.request||zone!==this.host.zone())return;
+      if(kind==='sighting')this.host.message('Tiếng thứ ba tắt hẳn. Có người đang đi qua sương.');
+    }catch(error){
+      if(this.dying||generation!==this.request)return;
+      console.warn('[The Last Vigil]',error);
+      this.clearAppearance();
+      this.retryAt=performance.now()+3000;
+      this.host.message('Đường gác đang khuất. Hãy lùi lại một bước rồi thử lại.');
+    }finally{
+      if(generation===this.request)this.loading=false;
+    }
+  }
+  private finishSighting():void{
+    this.sight=this.appearance?.snapshot();
+    this.clearAppearance();
+    this.mark('sighting');
+    this.host.message('Người cưỡi đã khuất. Hãy theo ba mốc lối đá ở Rừng Sâu [J].');
+  }
+  private clearAppearance():void{
+    this.request++;
+    this.appearance?.destroy();
+    this.appearance=undefined;
+    this.loading=false;
+    this.pendingFinal=false;
+  }
+  private prepareArena():void{
+    if(this.arena||this.arenaPending)return;
+    this.arenaPending=true;
+    const place=()=>{
+      if(this.dying)return;
+      const a=data.arena;
+      this.arena=this.scene.add.image(a.x,a.y,arenaKey).setOrigin(0).setDepth(DEPTH_GROUND_BASE + 1).setVisible(this.zone==='deep_forest');
+    };
+    if(this.scene.textures.exists(arenaKey)){place();return;}
+    const image=new Image();
+    image.onload=()=>{
+      if(this.dying)return;
+      this.ownTexture=!!this.scene.textures.addImage(arenaKey,image);
+      if(this.ownTexture){
+        this.scene.textures.get(arenaKey).setFilter(Phaser.Textures.FilterMode.NEAREST);
+        place();
+      }
+    };
+    image.onerror=()=>{this.arenaPending=false;};
+    image.src=new URL('assets/char006/arena/last-vigil-arena.png',document.baseURI).href;
+  }
+  inspect(){return {site:this.current?.id,appearance:this.appearance?.snapshot(),lastSighting:this.sight,zone:this.zone};}
+  destroy():void{
+    this.dying=true;
+    this.clearAppearance();
+    this.arena?.destroy();
+    if(this.ownTexture)this.scene.textures.remove(arenaKey);
+    for(const image of this.markers.values())image.destroy();
+    this.markers.clear();
+  }
+}

@@ -1,3 +1,4 @@
+import { lastVigilDestination, lastVigilId } from './LastVigilProgress';
 /**
  * HOLLOW WOODS V1.5 - STEP V15-60
  * QUEST SYSTEM & MULTI-BRANCHING EXPLORATION ROUTE (A -> E -> B -> D -> F -> E -> C)
@@ -262,7 +263,8 @@ export class QuestSystem {
       (quest.id === 'Q06_RETRIEVE_CLAPPER' && nextTask?.id === 't1' && stage.stageNumber === 7)
     );
     const route = nextTask && followsRoute ? stage : undefined;
-    const targetZone = nextTask ? route?.targetZone ?? this.getQuestDestination(quest.id, nextTask.id) : undefined;
+    const targetZone = nextTask ? (quest.id === lastVigilId ? lastVigilDestination(ps) :
+      route?.targetZone ?? this.getQuestDestination(quest.id, nextTask.id)) : undefined;
     const targetName = route?.targetZoneName ??
       (targetZone && ZoneConnectionRegistry.getInstance().getZoneNode(targetZone)?.titleVietnamese);
     return {

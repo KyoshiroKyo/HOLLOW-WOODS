@@ -4,6 +4,7 @@ import { ContentEntry, AssetRecord } from './types';
  * TẦNG 3: BẢNG QUẢN LÝ TÀI NGUYÊN ASSET (ASSET REGISTRY)
  */
 export const INITIAL_ASSETS: AssetRecord[] = [
+  { assetId: 'HW-AST-CHAR-HEADLESSWARDEN', category: 'CHAR', filePath: 'assets/char006/art/RUNTIME_METADATA.json', licenseRef: 'V3.2 Original WDN-03B-R1; rights unverified' },
   // Icon Assets
   { assetId: 'HW-AST-ICON-000001', category: 'ICON', filePath: 'assets/icons/dry_wood.png', dimensions: { width: 24, height: 24 }, licenseRef: 'Custom Pixel Art' },
   { assetId: 'HW-AST-ICON-000002', category: 'ICON', filePath: 'assets/icons/flint.png', dimensions: { width: 24, height: 24 }, licenseRef: 'Custom Pixel Art' },

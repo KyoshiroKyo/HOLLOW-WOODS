@@ -1,12 +1,12 @@
 import * as Phaser from 'phaser';
-import { Animations } from './WardenData';
-import type { Direction, Form, Point, Quality } from './WardenData';
-import { HeadlessWarden, SpectralWarhorseController } from './HeadlessWarden';
-import type { Intent, WardenHooks } from './HeadlessWarden';
-import { decodeTiled, WardenNavigation } from './WardenNavigation';
-import type { TiledMap } from './WardenNavigation';
-import { WardenAtlases } from './WardenAtlases';
-import { overlapsContact } from './WardenCombat';
+import { Animations } from '../../entities/warden/WardenData';
+import type { Direction, Form, Point, Quality } from '../../entities/warden/WardenData';
+import { HeadlessWarden, SpectralWarhorseController } from '../../entities/warden/HeadlessWarden';
+import type { Intent, WardenHooks } from '../../entities/warden/HeadlessWarden';
+import { decodeTiled, WardenNavigation } from '../../entities/warden/WardenNavigation';
+import type { TiledMap } from '../../entities/warden/WardenNavigation';
+import { WardenAtlases } from '../../entities/warden/WardenAtlases';
+import { overlapsContact } from '../../entities/warden/WardenCombat';
 
 const base=new URL('./wdn-assets/',location.href);
 const node=<T extends HTMLElement>(id:string):T=>document.getElementById(id) as T;

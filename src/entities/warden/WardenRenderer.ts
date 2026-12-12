@@ -9,6 +9,7 @@ export class WardenRenderer {
   private readonly pins: Phaser.GameObjects.Graphics;
   quality: Quality = 'HIGH';
   guides = false;
+  recognition = 0;
   constructor(scene: Phaser.Scene, private readonly data: Animations, private readonly atlases: WardenAtlases) {
     this.container = scene.add.container();
     this.images = data.manifest.layers.map(() => new Phaser.GameObjects.Image(scene, 0, 0, '__MISSING').setOrigin(0).setVisible(false));
@@ -28,6 +29,7 @@ export class WardenRenderer {
       }
       const key = this.atlases.key(manifest.textures[part.handle].page);
       if (image.texture.key !== key || image.frame.name !== part.handle) image.setTexture(key, part.handle);
+      if(slot==='Crown')image.setTint(this.recognition>.34?0xc4ebad:0xffffff);
       image.setPosition((part.x-ground[0])*scale, (part.y-ground[1])*scale)
         .setScale(scale).setAlpha(slot==='WeaponSoulfire' && this.quality==='MEDIUM' ? .55 : 1).setVisible(true);
     }

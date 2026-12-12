@@ -1,0 +1,143 @@
+{
+  "wdn05_mordric_offer": {
+    "speaker": "Sir Mordric — Hiệp sĩ của Bellhollow",
+    "portrait": "portrait_hooded_knight",
+    "lines": [
+      "Ta từng nghe ba tiếng vó ở đường cũ. Hai tiếng trở về, một tiếng dừng lại.",
+      "Người cưỡi không còn khuôn mặt. Chiến mã để lại những đốm lửa xanh, nhưng chẳng thứ gì bén cháy."
+    ],
+    "choices": [
+      {
+        "text": "Ông biết gì về Kỵ Sĩ Vô Diện?",
+        "nextDialogueKey": "wdn05_mordric_rider"
+      },
+      {
+        "text": "Hãy kể về chiến mã.",
+        "nextDialogueKey": "wdn05_mordric_horse"
+      },
+      {
+        "text": "Người ấy còn giữ lời thề nào?",
+        "nextDialogueKey": "wdn05_mordric_oath"
+      },
+      {
+        "text": "Ta sẽ lần theo dấu vó.",
+        "nextDialogueKey": "wdn05_mordric_accept"
+      },
+      {
+        "text": "Ta sẽ quay lại sau.",
+        "nextDialogueKey": "wdn05_mordric_defer"
+      }
+    ]
+  },
+  "wdn05_mordric_rider": {
+    "speaker": "Sir Mordric — Hiệp sĩ của Bellhollow",
+    "portrait": "portrait_hooded_knight",
+    "lines": [
+      "Ta không biết tên người ấy. Chỉ biết ở ngã rẽ đó, người ấy luôn chừa một lối cho người đi bộ."
+    ],
+    "choices": [
+      {
+        "text": "Ta còn điều muốn hỏi.",
+        "nextDialogueKey": "wdn05_mordric_offer"
+      },
+      {
+        "text": "Ta sẽ lần theo dấu vó.",
+        "nextDialogueKey": "wdn05_mordric_accept"
+      }
+    ]
+  },
+  "wdn05_mordric_horse": {
+    "speaker": "Sir Mordric — Hiệp sĩ của Bellhollow",
+    "portrait": "portrait_hooded_knight",
+    "lines": [
+      "Tiếng vó nghe như đá ướt gõ vào nhau. Lửa ở bờm lắng xuống mỗi khi chiến mã dừng."
+    ],
+    "choices": [
+      {
+        "text": "Ta còn điều muốn hỏi.",
+        "nextDialogueKey": "wdn05_mordric_offer"
+      },
+      {
+        "text": "Ta sẽ lần theo dấu vó.",
+        "nextDialogueKey": "wdn05_mordric_accept"
+      }
+    ]
+  },
+  "wdn05_mordric_oath": {
+    "speaker": "Sir Mordric — Hiệp sĩ của Bellhollow",
+    "portrait": "portrait_hooded_knight",
+    "lines": [
+      "Ta từng nghĩ một lời thề phải có người đứng ra nhận. Rồi ta nghe tiếng vó ấy trở lại, hết đêm này đến đêm khác."
+    ],
+    "choices": [
+      {
+        "text": "Ta còn điều muốn hỏi.",
+        "nextDialogueKey": "wdn05_mordric_offer"
+      },
+      {
+        "text": "Ta sẽ lần theo dấu vó.",
+        "nextDialogueKey": "wdn05_mordric_accept"
+      }
+    ]
+  },
+  "wdn05_mordric_accept": {
+    "speaker": "Sir Mordric — Hiệp sĩ của Bellhollow",
+    "portrait": "portrait_hooded_knight",
+    "lines": [
+      "Tìm vũng bùn và rễ đá ở lề Bắc Đường Mòn Quanh Co. Nếu tiếng vó im bặt, hãy nhìn xuống cạnh cột đá."
+    ],
+    "onCompleteFlag": "wdn05_accepted"
+  },
+  "wdn05_mordric_defer": {
+    "speaker": "Sir Mordric — Hiệp sĩ của Bellhollow",
+    "portrait": "portrait_hooded_knight",
+    "lines": [
+      "Ta vẫn ở đây. Khi đường của ngài dẫn trở lại, chúng ta sẽ nói tiếp."
+    ]
+  },
+  "wdn05_mordric_crest": {
+    "speaker": "Sir Mordric — Hiệp sĩ của Bellhollow",
+    "portrait": "portrait_hooded_knight",
+    "lines": [
+      "Nếu ngài vẫn giữ huy hiệu, hãy mang nó về bên ngọn lửa của Vaelen. Sau đó, ta còn một chuyện về con đường cũ muốn kể."
+    ]
+  },
+  "wdn05_vaelen_oath": {
+    "speaker": "Sir Vaelen — Kỵ Sĩ Trầm Mặc",
+    "portrait": "portrait_campfire_knight",
+    "lines": [
+      "Ba dấu đục. Ta đã thấy cách khắc này trong sổ gác cũ. Đọc theo dấu mài của người đi đường, từ một đến ba.",
+      "Người lập lời thề muốn giữ lối mở cho tới khi nghe hồi đáp. Phần tên đã mòn. Ta không thể nói ai đã khắc nó hay người ấy đang chờ ai.",
+      "Nếu ngài muốn nghe nhịp vó ấy, hãy đến mép Khoảng Trống Thì Thầm. Đứng ngoài vòng đá, để cho ba tiếng vọng tự tắt."
+    ],
+    "onCompleteFlag": "wdn05_vaelen_heard"
+  },
+  "wdn05_final": {
+    "speaker": "Kỵ Sĩ Vô Diện",
+    "lines": [
+      "Một nhịp chân quen… Nhưng tiếng đáp đâu?"
+    ],
+    "choices": [
+      {
+        "text": "Ta chỉ nghe tiếng vó. Ta đã lần theo nó đến đây.",
+        "nextDialogueKey": "wdn05_final_hold"
+      }
+    ],
+    "portrait": ""
+  },
+  "wdn05_final_return": {
+    "speaker": "Kỵ Sĩ Vô Diện",
+    "lines": [
+      "Ta vẫn giữ lối. Khi đã sẵn sàng, hãy trở lại."
+    ],
+    "portrait": ""
+  },
+  "wdn05_final_hold": {
+    "speaker": "Kỵ Sĩ Vô Diện",
+    "lines": [
+      "Vậy hãy đứng ngoài đường thương. Lối trở về vẫn mở."
+    ],
+    "onCompleteFlag": "wdn05_ready",
+    "portrait": ""
+  }
+}

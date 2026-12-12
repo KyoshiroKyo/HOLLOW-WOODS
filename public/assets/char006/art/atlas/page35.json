@@ -1,0 +1,1993 @@
+{
+  "frames": {
+    "mounted_East_stop_10.HorseSoulfire": {
+      "frame": {
+        "x": 2,
+        "y": 2,
+        "w": 82,
+        "h": 99
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 82,
+        "h": 99
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 82,
+        "h": 99
+      }
+    },
+    "mounted_East_stop_11.FarLimbs": {
+      "frame": {
+        "x": 86,
+        "y": 2,
+        "w": 67,
+        "h": 67
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 67,
+        "h": 67
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 67,
+        "h": 67
+      }
+    },
+    "mounted_East_stop_11.HorseTail": {
+      "frame": {
+        "x": 155,
+        "y": 2,
+        "w": 42,
+        "h": 59
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 42,
+        "h": 59
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 42,
+        "h": 59
+      }
+    },
+    "mounted_East_stop_11.HorseBody": {
+      "frame": {
+        "x": 199,
+        "y": 2,
+        "w": 102,
+        "h": 76
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 102,
+        "h": 76
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 102,
+        "h": 76
+      }
+    },
+    "mounted_East_stop_11.HorseNearLegs": {
+      "frame": {
+        "x": 303,
+        "y": 2,
+        "w": 54,
+        "h": 43
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 54,
+        "h": 43
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 54,
+        "h": 43
+      }
+    },
+    "mounted_East_stop_11.HorseSoulfire": {
+      "frame": {
+        "x": 359,
+        "y": 2,
+        "w": 81,
+        "h": 99
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 81,
+        "h": 99
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 81,
+        "h": 99
+      }
+    },
+    "mounted_East_stop_11.Cloak": {
+      "frame": {
+        "x": 442,
+        "y": 2,
+        "w": 48,
+        "h": 47
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 48,
+        "h": 47
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 47
+      }
+    },
+    "mounted_East_stop_11.RiderBody": {
+      "frame": {
+        "x": 492,
+        "y": 2,
+        "w": 40,
+        "h": 63
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 40,
+        "h": 63
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 63
+      }
+    },
+    "mounted_East_stop_11.Weapon": {
+      "frame": {
+        "x": 534,
+        "y": 2,
+        "w": 58,
+        "h": 77
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 58,
+        "h": 77
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 58,
+        "h": 77
+      }
+    },
+    "mounted_East_stop_11.RiderNearArm": {
+      "frame": {
+        "x": 594,
+        "y": 2,
+        "w": 18,
+        "h": 19
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 18,
+        "h": 19
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 18,
+        "h": 19
+      }
+    },
+    "mounted_East_stop_11.Crown": {
+      "frame": {
+        "x": 614,
+        "y": 2,
+        "w": 22,
+        "h": 24
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 22,
+        "h": 24
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 22,
+        "h": 24
+      }
+    },
+    "mounted_East_stop_12.FarLimbs": {
+      "frame": {
+        "x": 638,
+        "y": 2,
+        "w": 67,
+        "h": 68
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 67,
+        "h": 68
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 67,
+        "h": 68
+      }
+    },
+    "mounted_East_stop_12.HorseTail": {
+      "frame": {
+        "x": 707,
+        "y": 2,
+        "w": 43,
+        "h": 59
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 43,
+        "h": 59
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 43,
+        "h": 59
+      }
+    },
+    "mounted_East_stop_12.HorseBody": {
+      "frame": {
+        "x": 2,
+        "y": 103,
+        "w": 102,
+        "h": 76
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 102,
+        "h": 76
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 102,
+        "h": 76
+      }
+    },
+    "mounted_East_stop_12.HorseNearLegs": {
+      "frame": {
+        "x": 106,
+        "y": 103,
+        "w": 53,
+        "h": 43
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 53,
+        "h": 43
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 53,
+        "h": 43
+      }
+    },
+    "mounted_East_stop_12.HorseSoulfire": {
+      "frame": {
+        "x": 161,
+        "y": 103,
+        "w": 80,
+        "h": 99
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 80,
+        "h": 99
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 80,
+        "h": 99
+      }
+    },
+    "mounted_East_stop_12.Cloak": {
+      "frame": {
+        "x": 243,
+        "y": 103,
+        "w": 46,
+        "h": 47
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 46,
+        "h": 47
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 46,
+        "h": 47
+      }
+    },
+    "mounted_East_stop_12.RiderBody": {
+      "frame": {
+        "x": 291,
+        "y": 103,
+        "w": 40,
+        "h": 63
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 40,
+        "h": 63
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 63
+      }
+    },
+    "mounted_East_stop_12.Weapon": {
+      "frame": {
+        "x": 333,
+        "y": 103,
+        "w": 59,
+        "h": 77
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 59,
+        "h": 77
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 59,
+        "h": 77
+      }
+    },
+    "mounted_East_stop_12.RiderNearArm": {
+      "frame": {
+        "x": 394,
+        "y": 103,
+        "w": 18,
+        "h": 19
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 18,
+        "h": 19
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 18,
+        "h": 19
+      }
+    },
+    "mounted_East_stop_12.Crown": {
+      "frame": {
+        "x": 414,
+        "y": 103,
+        "w": 21,
+        "h": 24
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 21,
+        "h": 24
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 21,
+        "h": 24
+      }
+    },
+    "mounted_East_stop_13.FarLimbs": {
+      "frame": {
+        "x": 437,
+        "y": 103,
+        "w": 68,
+        "h": 67
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 68,
+        "h": 67
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 68,
+        "h": 67
+      }
+    },
+    "mounted_East_stop_13.HorseTail": {
+      "frame": {
+        "x": 507,
+        "y": 103,
+        "w": 44,
+        "h": 59
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 44,
+        "h": 59
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 44,
+        "h": 59
+      }
+    },
+    "mounted_East_stop_13.HorseBody": {
+      "frame": {
+        "x": 553,
+        "y": 103,
+        "w": 102,
+        "h": 76
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 102,
+        "h": 76
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 102,
+        "h": 76
+      }
+    },
+    "mounted_East_stop_13.HorseNearLegs": {
+      "frame": {
+        "x": 657,
+        "y": 103,
+        "w": 56,
+        "h": 43
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 56,
+        "h": 43
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 56,
+        "h": 43
+      }
+    },
+    "mounted_East_stop_13.HorseSoulfire": {
+      "frame": {
+        "x": 2,
+        "y": 204,
+        "w": 81,
+        "h": 98
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 81,
+        "h": 98
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 81,
+        "h": 98
+      }
+    },
+    "mounted_East_stop_13.Cloak": {
+      "frame": {
+        "x": 85,
+        "y": 204,
+        "w": 43,
+        "h": 47
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 43,
+        "h": 47
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 43,
+        "h": 47
+      }
+    },
+    "mounted_East_stop_13.RiderBody": {
+      "frame": {
+        "x": 130,
+        "y": 204,
+        "w": 40,
+        "h": 63
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 40,
+        "h": 63
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 63
+      }
+    },
+    "mounted_East_stop_13.Weapon": {
+      "frame": {
+        "x": 172,
+        "y": 204,
+        "w": 58,
+        "h": 78
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 58,
+        "h": 78
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 58,
+        "h": 78
+      }
+    },
+    "mounted_East_stop_13.RiderNearArm": {
+      "frame": {
+        "x": 232,
+        "y": 204,
+        "w": 18,
+        "h": 19
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 18,
+        "h": 19
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 18,
+        "h": 19
+      }
+    },
+    "mounted_East_stop_13.Crown": {
+      "frame": {
+        "x": 252,
+        "y": 204,
+        "w": 24,
+        "h": 24
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 24,
+        "h": 24
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 24
+      }
+    },
+    "mounted_East_stop_14.HorseTail": {
+      "frame": {
+        "x": 278,
+        "y": 204,
+        "w": 44,
+        "h": 59
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 44,
+        "h": 59
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 44,
+        "h": 59
+      }
+    },
+    "mounted_East_stop_14.HorseBody": {
+      "frame": {
+        "x": 324,
+        "y": 204,
+        "w": 102,
+        "h": 75
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 102,
+        "h": 75
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 102,
+        "h": 75
+      }
+    },
+    "mounted_East_stop_14.HorseSoulfire": {
+      "frame": {
+        "x": 428,
+        "y": 204,
+        "w": 81,
+        "h": 98
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 81,
+        "h": 98
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 81,
+        "h": 98
+      }
+    },
+    "mounted_East_stop_14.Cloak": {
+      "frame": {
+        "x": 511,
+        "y": 204,
+        "w": 39,
+        "h": 47
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 39,
+        "h": 47
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 39,
+        "h": 47
+      }
+    },
+    "mounted_East_stop_14.RiderBody": {
+      "frame": {
+        "x": 552,
+        "y": 204,
+        "w": 39,
+        "h": 63
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 39,
+        "h": 63
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 39,
+        "h": 63
+      }
+    },
+    "mounted_East_stop_14.Weapon": {
+      "frame": {
+        "x": 593,
+        "y": 204,
+        "w": 56,
+        "h": 78
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 56,
+        "h": 78
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 56,
+        "h": 78
+      }
+    },
+    "mounted_East_stop_14.RiderNearArm": {
+      "frame": {
+        "x": 651,
+        "y": 204,
+        "w": 18,
+        "h": 19
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 18,
+        "h": 19
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 18,
+        "h": 19
+      }
+    },
+    "mounted_East_spearAttack_01.HorseBody": {
+      "frame": {
+        "x": 2,
+        "y": 304,
+        "w": 102,
+        "h": 74
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 102,
+        "h": 74
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 102,
+        "h": 74
+      }
+    },
+    "mounted_East_spearAttack_01.HorseSoulfire": {
+      "frame": {
+        "x": 106,
+        "y": 304,
+        "w": 81,
+        "h": 97
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 81,
+        "h": 97
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 81,
+        "h": 97
+      }
+    },
+    "mounted_East_spearAttack_01.Cloak": {
+      "frame": {
+        "x": 189,
+        "y": 304,
+        "w": 36,
+        "h": 46
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 36,
+        "h": 46
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 36,
+        "h": 46
+      }
+    },
+    "mounted_East_spearAttack_01.RiderBody": {
+      "frame": {
+        "x": 227,
+        "y": 304,
+        "w": 39,
+        "h": 63
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 39,
+        "h": 63
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 39,
+        "h": 63
+      }
+    },
+    "mounted_East_spearAttack_01.Weapon": {
+      "frame": {
+        "x": 268,
+        "y": 304,
+        "w": 47,
+        "h": 85
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 47,
+        "h": 85
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 47,
+        "h": 85
+      }
+    },
+    "mounted_East_spearAttack_01.RiderNearArm": {
+      "frame": {
+        "x": 317,
+        "y": 304,
+        "w": 21,
+        "h": 19
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 21,
+        "h": 19
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 21,
+        "h": 19
+      }
+    },
+    "mounted_East_spearAttack_02.HorseBody": {
+      "frame": {
+        "x": 340,
+        "y": 304,
+        "w": 102,
+        "h": 73
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 102,
+        "h": 73
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 102,
+        "h": 73
+      }
+    },
+    "mounted_East_spearAttack_02.HorseSoulfire": {
+      "frame": {
+        "x": 444,
+        "y": 304,
+        "w": 82,
+        "h": 96
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 82,
+        "h": 96
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 82,
+        "h": 96
+      }
+    },
+    "mounted_East_spearAttack_02.Cloak": {
+      "frame": {
+        "x": 528,
+        "y": 304,
+        "w": 36,
+        "h": 47
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 36,
+        "h": 47
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 36,
+        "h": 47
+      }
+    },
+    "mounted_East_spearAttack_02.RiderBody": {
+      "frame": {
+        "x": 566,
+        "y": 304,
+        "w": 39,
+        "h": 63
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 39,
+        "h": 63
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 39,
+        "h": 63
+      }
+    },
+    "mounted_East_spearAttack_02.Weapon": {
+      "frame": {
+        "x": 607,
+        "y": 304,
+        "w": 37,
+        "h": 88
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 37,
+        "h": 88
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 37,
+        "h": 88
+      }
+    },
+    "mounted_East_spearAttack_02.RiderNearArm": {
+      "frame": {
+        "x": 646,
+        "y": 304,
+        "w": 24,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 24,
+        "h": 18
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 18
+      }
+    },
+    "mounted_East_spearAttack_02.Crown": {
+      "frame": {
+        "x": 672,
+        "y": 304,
+        "w": 24,
+        "h": 24
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 24,
+        "h": 24
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 24
+      }
+    },
+    "mounted_East_spearAttack_03.HorseBody": {
+      "frame": {
+        "x": 2,
+        "y": 403,
+        "w": 102,
+        "h": 74
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 102,
+        "h": 74
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 102,
+        "h": 74
+      }
+    },
+    "mounted_East_spearAttack_03.HorseSoulfire": {
+      "frame": {
+        "x": 106,
+        "y": 403,
+        "w": 82,
+        "h": 96
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 82,
+        "h": 96
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 82,
+        "h": 96
+      }
+    },
+    "mounted_East_spearAttack_03.Cloak": {
+      "frame": {
+        "x": 190,
+        "y": 403,
+        "w": 37,
+        "h": 47
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 37,
+        "h": 47
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 37,
+        "h": 47
+      }
+    },
+    "mounted_East_spearAttack_03.RiderBody": {
+      "frame": {
+        "x": 229,
+        "y": 403,
+        "w": 39,
+        "h": 63
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 39,
+        "h": 63
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 39,
+        "h": 63
+      }
+    },
+    "mounted_East_spearAttack_03.Weapon": {
+      "frame": {
+        "x": 270,
+        "y": 403,
+        "w": 28,
+        "h": 91
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 28,
+        "h": 91
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 28,
+        "h": 91
+      }
+    },
+    "mounted_East_spearAttack_03.RiderNearArm": {
+      "frame": {
+        "x": 300,
+        "y": 403,
+        "w": 27,
+        "h": 15
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 27,
+        "h": 15
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 27,
+        "h": 15
+      }
+    },
+    "mounted_East_spearAttack_03.Crown": {
+      "frame": {
+        "x": 329,
+        "y": 403,
+        "w": 22,
+        "h": 24
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 22,
+        "h": 24
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 22,
+        "h": 24
+      }
+    },
+    "mounted_East_spearAttack_04.Cloak": {
+      "frame": {
+        "x": 353,
+        "y": 403,
+        "w": 38,
+        "h": 47
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 38,
+        "h": 47
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 38,
+        "h": 47
+      }
+    },
+    "mounted_East_spearAttack_04.RiderBody": {
+      "frame": {
+        "x": 393,
+        "y": 403,
+        "w": 39,
+        "h": 63
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 39,
+        "h": 63
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 39,
+        "h": 63
+      }
+    },
+    "mounted_East_spearAttack_04.Weapon": {
+      "frame": {
+        "x": 434,
+        "y": 403,
+        "w": 25,
+        "h": 94
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 25,
+        "h": 94
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 25,
+        "h": 94
+      }
+    },
+    "mounted_East_spearAttack_04.RiderNearArm": {
+      "frame": {
+        "x": 461,
+        "y": 403,
+        "w": 30,
+        "h": 13
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 30,
+        "h": 13
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 30,
+        "h": 13
+      }
+    },
+    "mounted_East_spearAttack_04.Crown": {
+      "frame": {
+        "x": 493,
+        "y": 403,
+        "w": 21,
+        "h": 24
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 21,
+        "h": 24
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 21,
+        "h": 24
+      }
+    },
+    "mounted_East_spearAttack_05.HorseSoulfire": {
+      "frame": {
+        "x": 516,
+        "y": 403,
+        "w": 82,
+        "h": 96
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 82,
+        "h": 96
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 82,
+        "h": 96
+      }
+    },
+    "mounted_East_spearAttack_05.Cloak": {
+      "frame": {
+        "x": 600,
+        "y": 403,
+        "w": 42,
+        "h": 47
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 42,
+        "h": 47
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 42,
+        "h": 47
+      }
+    },
+    "mounted_East_spearAttack_05.RiderBody": {
+      "frame": {
+        "x": 644,
+        "y": 403,
+        "w": 39,
+        "h": 63
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 39,
+        "h": 63
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 39,
+        "h": 63
+      }
+    },
+    "mounted_East_spearAttack_05.Weapon": {
+      "frame": {
+        "x": 685,
+        "y": 403,
+        "w": 28,
+        "h": 93
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 28,
+        "h": 93
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 28,
+        "h": 93
+      }
+    },
+    "mounted_East_spearAttack_05.RiderNearArm": {
+      "frame": {
+        "x": 715,
+        "y": 403,
+        "w": 31,
+        "h": 14
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 31,
+        "h": 14
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 31,
+        "h": 14
+      }
+    },
+    "mounted_East_spearAttack_05.Crown": {
+      "frame": {
+        "x": 2,
+        "y": 501,
+        "w": 21,
+        "h": 24
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 21,
+        "h": 24
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 21,
+        "h": 24
+      }
+    },
+    "mounted_East_spearAttack_06.HorseSoulfire": {
+      "frame": {
+        "x": 25,
+        "y": 501,
+        "w": 82,
+        "h": 96
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 82,
+        "h": 96
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 82,
+        "h": 96
+      }
+    },
+    "mounted_East_spearAttack_06.Cloak": {
+      "frame": {
+        "x": 109,
+        "y": 501,
+        "w": 44,
+        "h": 47
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 44,
+        "h": 47
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 44,
+        "h": 47
+      }
+    },
+    "mounted_East_spearAttack_06.RiderBody": {
+      "frame": {
+        "x": 155,
+        "y": 501,
+        "w": 39,
+        "h": 63
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 39,
+        "h": 63
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 39,
+        "h": 63
+      }
+    },
+    "mounted_East_spearAttack_06.Weapon": {
+      "frame": {
+        "x": 196,
+        "y": 501,
+        "w": 32,
+        "h": 91
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 32,
+        "h": 91
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 32,
+        "h": 91
+      }
+    },
+    "mounted_East_spearAttack_06.RiderNearArm": {
+      "frame": {
+        "x": 230,
+        "y": 501,
+        "w": 33,
+        "h": 14
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 33,
+        "h": 14
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 33,
+        "h": 14
+      }
+    },
+    "mounted_East_spearAttack_06.Crown": {
+      "frame": {
+        "x": 265,
+        "y": 501,
+        "w": 23,
+        "h": 24
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 23,
+        "h": 24
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 23,
+        "h": 24
+      }
+    },
+    "mounted_East_spearAttack_07.HorseSoulfire": {
+      "frame": {
+        "x": 290,
+        "y": 501,
+        "w": 82,
+        "h": 97
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 82,
+        "h": 97
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 82,
+        "h": 97
+      }
+    },
+    "mounted_East_spearAttack_07.Cloak": {
+      "frame": {
+        "x": 374,
+        "y": 501,
+        "w": 49,
+        "h": 45
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 49,
+        "h": 45
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 49,
+        "h": 45
+      }
+    },
+    "mounted_East_spearAttack_07.RiderBody": {
+      "frame": {
+        "x": 425,
+        "y": 501,
+        "w": 41,
+        "h": 63
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 41,
+        "h": 63
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 41,
+        "h": 63
+      }
+    },
+    "mounted_East_spearAttack_07.Weapon": {
+      "frame": {
+        "x": 468,
+        "y": 501,
+        "w": 64,
+        "h": 72
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 64,
+        "h": 72
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 72
+      }
+    },
+    "mounted_East_spearAttack_07.RiderNearArm": {
+      "frame": {
+        "x": 534,
+        "y": 501,
+        "w": 18,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 18,
+        "h": 18
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 18,
+        "h": 18
+      }
+    },
+    "mounted_East_spearAttack_07.Crown": {
+      "frame": {
+        "x": 554,
+        "y": 501,
+        "w": 24,
+        "h": 24
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 24,
+        "h": 24
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 24
+      }
+    },
+    "mounted_East_spearAttack_08.Cloak": {
+      "frame": {
+        "x": 580,
+        "y": 501,
+        "w": 53,
+        "h": 42
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 53,
+        "h": 42
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 53,
+        "h": 42
+      }
+    },
+    "mounted_East_spearAttack_08.RiderBody": {
+      "frame": {
+        "x": 635,
+        "y": 501,
+        "w": 43,
+        "h": 62
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 43,
+        "h": 62
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 43,
+        "h": 62
+      }
+    },
+    "mounted_East_spearAttack_08.Weapon": {
+      "frame": {
+        "x": 680,
+        "y": 501,
+        "w": 85,
+        "h": 43
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 85,
+        "h": 43
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 85,
+        "h": 43
+      }
+    },
+    "mounted_East_spearAttack_08.RiderNearArm": {
+      "frame": {
+        "x": 2,
+        "y": 600,
+        "w": 20,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 20,
+        "h": 18
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 20,
+        "h": 18
+      }
+    },
+    "mounted_East_spearAttack_08.Crown": {
+      "frame": {
+        "x": 24,
+        "y": 600,
+        "w": 23,
+        "h": 25
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 23,
+        "h": 25
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 23,
+        "h": 25
+      }
+    },
+    "mounted_East_spearAttack_09.HorseSoulfire": {
+      "frame": {
+        "x": 49,
+        "y": 600,
+        "w": 81,
+        "h": 97
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 81,
+        "h": 97
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 81,
+        "h": 97
+      }
+    },
+    "mounted_East_spearAttack_09.Cloak": {
+      "frame": {
+        "x": 132,
+        "y": 600,
+        "w": 54,
+        "h": 42
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 54,
+        "h": 42
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 54,
+        "h": 42
+      }
+    },
+    "mounted_East_spearAttack_09.RiderBody": {
+      "frame": {
+        "x": 188,
+        "y": 600,
+        "w": 43,
+        "h": 62
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 43,
+        "h": 62
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 43,
+        "h": 62
+      }
+    },
+    "mounted_East_spearAttack_09.Weapon": {
+      "frame": {
+        "x": 233,
+        "y": 600,
+        "w": 86,
+        "h": 45
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 86,
+        "h": 45
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 86,
+        "h": 45
+      }
+    },
+    "mounted_East_spearAttack_09.RiderNearArm": {
+      "frame": {
+        "x": 321,
+        "y": 600,
+        "w": 22,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 22,
+        "h": 18
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 22,
+        "h": 18
+      }
+    },
+    "mounted_East_spearAttack_09.Crown": {
+      "frame": {
+        "x": 345,
+        "y": 600,
+        "w": 23,
+        "h": 24
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 23,
+        "h": 24
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 23,
+        "h": 24
+      }
+    },
+    "mounted_East_spearAttack_10.HorseBody": {
+      "frame": {
+        "x": 370,
+        "y": 600,
+        "w": 102,
+        "h": 76
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 102,
+        "h": 76
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 102,
+        "h": 76
+      }
+    },
+    "mounted_East_spearAttack_10.HorseSoulfire": {
+      "frame": {
+        "x": 474,
+        "y": 600,
+        "w": 81,
+        "h": 98
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 81,
+        "h": 98
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 81,
+        "h": 98
+      }
+    },
+    "mounted_East_spearAttack_10.Cloak": {
+      "frame": {
+        "x": 557,
+        "y": 600,
+        "w": 54,
+        "h": 43
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 54,
+        "h": 43
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 54,
+        "h": 43
+      }
+    },
+    "mounted_East_spearAttack_10.RiderBody": {
+      "frame": {
+        "x": 613,
+        "y": 600,
+        "w": 43,
+        "h": 63
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 43,
+        "h": 63
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 43,
+        "h": 63
+      }
+    },
+    "mounted_East_spearAttack_10.Weapon": {
+      "frame": {
+        "x": 658,
+        "y": 600,
+        "w": 83,
+        "h": 47
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 83,
+        "h": 47
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 83,
+        "h": 47
+      }
+    },
+    "mounted_East_spearAttack_10.RiderNearArm": {
+      "frame": {
+        "x": 743,
+        "y": 600,
+        "w": 21,
+        "h": 17
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 21,
+        "h": 17
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 21,
+        "h": 17
+      }
+    },
+    "mounted_East_spearAttack_10.Crown": {
+      "frame": {
+        "x": 2,
+        "y": 700,
+        "w": 22,
+        "h": 24
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 22,
+        "h": 24
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 22,
+        "h": 24
+      }
+    }
+  },
+  "meta": {
+    "image": "page35.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 768,
+      "h": 768
+    },
+    "scale": "1"
+  }
+}
