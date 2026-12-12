@@ -4293,14 +4293,23 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
     this.bossHealthContainer.add([panel, this.bossHealthFill, this.bossHealthText]);
   }
 
-  public updateBossHealth(name?: string, hp = 0, maxHp = 1): void {
+  public updateBossHealth(name?: string, hp = 0, maxHp = 1, phase?: string): void {
     if (!this.bossHealthContainer?.scene) return;
     const maximum = Math.max(1, Math.round(maxHp));
     const current = Phaser.Math.Clamp(Math.round(hp), 0, maximum);
+    const wasVisible = this.bossHealthContainer.visible;
     this.bossHealthContainer.setVisible(this.hudVisible && !!name);
     if (!name) return;
+    if (phase && !wasVisible && this.activePopup?.visible && this.activePopup.y < 160) {
+      this.activePopupTween?.stop();
+      this.activePopup.setVisible(false);
+      this.activePopup = undefined;
+      this.activePopupTween = undefined;
+    }
     this.zoneBannerContainer?.setVisible(false);
-    const label = name + '  ' + current + ' / ' + maximum + ' HP';
+    const label = name + '  ' + current + ' / ' + maximum + ' HP' + (phase ? '\n'+phase : '');
+    this.bossHealthText.setFontSize(phase ? 11 : 13);
+    this.bossHealthText.setY(phase ? -4 : -3);
     if (this.bossHealthDisplay === label) return;
     this.bossHealthDisplay = label;
     this.bossHealthText.setText(label);

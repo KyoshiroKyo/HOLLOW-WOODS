@@ -1,0 +1,39 @@
+{
+  "intro": [
+    [
+      "warden",
+      "Dừng lại, lữ khách. Con đường này không dành cho ngươi."
+    ],
+    [
+      "player",
+      "Ngươi vẫn đang bảo vệ nơi này sao?"
+    ],
+    [
+      "warden",
+      "Ta không còn nhớ mình đã đứng gác bao lâu."
+    ],
+    [
+      "warden",
+      "Nhưng chừng nào Linh Hỏa còn cháy, không một kẻ nào được vượt qua lời thề của ta."
+    ]
+  ],
+  "transition": [
+    "Chiến mã có thể ngừng bước…",
+    "Nhưng phiên gác của ta vẫn chưa kết thúc.",
+    "Chừng nào Linh Hỏa còn cháy, lời thề ấy vẫn còn tồn tại."
+  ],
+  "recognition": [
+    [
+      "warden",
+      "Thanh kiếm ấy… Ta đã từng nhìn thấy nó."
+    ],
+    [
+      "warden",
+      "Ta không còn nhớ ngươi là ai."
+    ],
+    [
+      "warden",
+      "Nhưng lời thề này… Dường như ta đã từng nói nó trước mặt ngươi."
+    ]
+  ]
+}

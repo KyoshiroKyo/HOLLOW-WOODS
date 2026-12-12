@@ -6,6 +6,7 @@ export const lastVigilQuest = data.quest;
 export const lastVigilId = lastVigilQuest.id;
 export const lastVigilAccepted = 'wdn05_accepted';
 export const lastVigilReady = 'wdn05_ready';
+export const lastVigilVictorious = 'wdn06_victory';
 
 export const vigilJournal = data.journal.map(([number,title,content]): LoreEntry=>({
   id:'lore_wdn05_'+number, act:3, title:'Phiên Gác Cuối Cùng · '+number+' · '+title,
@@ -31,6 +32,10 @@ export function syncLastVigil(state: PlayerState, track=false): void {
     if(!state.hasFlag(flag))break;
     state.completeQuestTask(lastVigilId,'t'+(index+1));
     state.unlockLore(vigilJournal[index].id);
+  }
+  if(state.hasFlag(lastVigilReady)&&state.hasFlag(lastVigilVictorious)){
+    for(const task of ['t6','t7'])state.completeQuestTask(lastVigilId,task);
+    for(const entry of vigilJournal.slice(5))state.unlockLore(entry.id);
   }
   if(track)state.trackQuest(lastVigilId);
 }

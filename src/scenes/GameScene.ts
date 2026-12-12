@@ -1,3 +1,5 @@
+import { PORTRAIT_PILOT_WAYFARER } from '../config/Constants';
+import type { WardenHit } from '../entities/warden/WardenEncounter';
 import { LastVigil } from '../systems/LastVigil';
 import { isVillageSanctuary } from '../world/ZoneSafety';
 import * as Phaser from 'phaser';
@@ -521,6 +523,7 @@ export class GameScene extends Phaser.Scene {
 
     // V152-05 / M2: Lắng nghe sự kiện Parry thành công từ nhân vật (phản đòn toàn diện cận chiến)
     this.player.on('lantern_ignited', (x: number, y: number) => {
+      this.lastVigil?.lantern([x,y]);
       this.wildlifeSystem?.getHoodedKnight()?.interruptWithLight(x, y);
     });
 
@@ -532,6 +535,7 @@ export class GameScene extends Phaser.Scene {
       if (this.uiScene) {
         this.uiScene.showPopupMessage('🛡️ PHẢN ĐÒN HOÀN HẢO! (+15 Thể Lực) Làm choáng kẻ địch cận chiến!');
       }
+      if (this.lastVigil?.parry(data.source)) return;
       if (this.wildlifeSystem) {
         const parryCfg = BALANCE_CONFIG.combat.parry;
         for (const fk of this.wildlifeSystem.getFallenKnights()) {
@@ -625,6 +629,21 @@ export class GameScene extends Phaser.Scene {
       hoofbeats: () => this.audioManager.playVigilHoofbeats(),
       dialogue: key => this.dialogueSystem.startDialogue(key),
       changed: () => this.uiScene?.updateQuestTracker(),
+      hitPlayer: hit => this.hitFromHeadlessWarden(hit),
+      preBattleSave: () => {
+        const x = this.player.x, y = this.player.y;
+        SaveManager.saveGame('TRƯỚC PHIÊN GÁC', this.currentZoneId, x, y);
+        return SaveManager.buildSaveData('TRƯỚC PHIÊN GÁC', this.currentZoneId, x, y);
+      },
+      savedAfterBattle: () => SaveManager.saveGame('PHIÊN GÁC · HẮC KIẾM ĐÃ HẠ', this.currentZoneId, this.player.x, this.player.y),
+      battleCinematic: (beats, finished) => {
+        if (!this.uiScene) { finished(); return; }
+        this.uiScene.playCinematicDialogue({
+          id: 'char006.wdn.battle', leftSpeakerName: 'Lữ khách', leftPortraitKey: PORTRAIT_PILOT_WAYFARER,
+          rightSpeakerName: 'Kỵ Sĩ Vô Diện', rightPortraitKey: '', beats,
+          onComplete: () => { this.player.endCinematicInputShield(300); finished(); },
+        });
+      },
     });
     this.events.once('shutdown', () => {
       this.lastVigil?.destroy();
@@ -1274,6 +1293,8 @@ export class GameScene extends Phaser.Scene {
   }
 
   public captureCurrentSaveState(checkpointName?: string): SaveData {
+    const retry = this.lastVigil?.checkpoint();
+    if (retry) return retry;
     const zone = this.worldBuilder ? this.worldBuilder.getActiveZone() : null;
     const zoneName = zone ? zone.atmosphere.titleVietnamese : this.currentZoneId;
     const cpName = checkpointName || `TIẾN TRÌNH (${zoneName})`;
@@ -1288,6 +1309,10 @@ export class GameScene extends Phaser.Scene {
   }
 
   private handleSaveManual(onLocalSave?: (saved: boolean) => void): boolean {
+    if (this.lastVigil?.checkpoint()) {
+      this.uiScene?.showPopupMessage('Phiên gác đang diễn ra. Continue dùng điểm lưu trước trận.');
+      return false;
+    }
     const zone = this.worldBuilder.getActiveZone();
     const zoneName = zone ? zone.atmosphere.titleVietnamese : this.currentZoneId;
     return SaveManager.saveGame(`LƯU THỦ CÔNG (${zoneName})`, this.currentZoneId, this.player.x, this.player.y, onLocalSave);
@@ -2513,6 +2538,7 @@ export class GameScene extends Phaser.Scene {
 
     // C4-13-03: Khóa toàn bộ điều khiển và xử lý khi nhân vật đã tử vong hoặc Game Over đang kích hoạt
     if (this.isGameOverPending || (this.player && this.player.isDead())) {
+      this.lastVigil?.death();
       if (this.player && this.player.body) {
         (this.player.body as Phaser.Physics.Arcade.Body).setVelocity(0, 0);
         this.player.resetAllInputState();
@@ -3510,7 +3536,8 @@ export class GameScene extends Phaser.Scene {
     const scaledDmg = Math.max(1, Math.round(baseDmg * atkMult));
     const noiseRad = weaponDef.noiseRadius || 120;
     const soundVol = noiseRad / 120;
-    let didHitAny = false;
+    let didHitAny = this.lastVigil?.strike(hitbox,scaledDmg) ?? false;
+    if(didHitAny)this.createHitSpark(hitbox.x,hitbox.y);
     this.createSlashArc(hitbox);
 
     // 1. V1.4 - P8-03: Mọi cú vung vũ khí đều phát ra sóng âm bán kính 120px báo động The Listener ở gần
@@ -5376,6 +5403,7 @@ export class GameScene extends Phaser.Scene {
     // PASS T13, T15, T16 & C4-13-11: Khi hộp thoại đang mở hoặc Modal (Chế tạo, Sổ tay, Tạm dừng) mở, BẮT BUỘC ẩn ngay lập tức nhãn gợi ý và nhãn NPC
     if (
       this.dialogueSystem.isActive ||
+      this.lastVigil?.inBattle ||
       this.craftingModal.isOpen ||
       this.journalModal.isOpen ||
       this.pauseModal.isOpen ||
@@ -7753,8 +7781,25 @@ export class GameScene extends Phaser.Scene {
   /**
    * Kích hoạt trận đấu trùm Miếu Chuông / Mạch Rễ
    */
+  private hitFromHeadlessWarden(hit:WardenHit):boolean {
+    if(this.isGameplayInputLocked()||this.dialogueSystem.isActive||this.uiScene?.cinematicPilot?.isActive()||
+       this.isTransitioning||this.player.isHurt()||this.player.isDead())return false;
+    const theta=Math.atan2(this.player.y-hit.origin[1],this.player.x-hit.origin[0]);
+    if(!this.player.playHurt(Math.cos(theta)*132,Math.sin(theta)*132,hit.source))return false;
+    this.playerState.stats.health=Math.max(0,this.playerState.stats.health-hit.hp);
+    this.playerState.stats.composure=Math.max(5,this.playerState.stats.composure-hit.sanity);
+    this.cameraSystem.shake(190,.009);
+    if(this.playerState.stats.health<=0)this.triggerPlayerDeath('Ngã xuống tại phiên gác cổ…');
+    return true;
+  }
+
   private updateEncounterHealthHud(): void {
     if (!this.uiScene) return;
+    const vigil=this.lastVigil?.hud();
+    if(vigil){
+      this.uiScene.updateBossHealth(vigil.name,vigil.hp,vigil.maxHp,vigil.phase);
+      return;
+    }
     const warden = this.mireWardenBoss;
     const inRange = (boss: { x: number; y: number }) =>
       Math.hypot(boss.x - this.player.x, boss.y - this.player.y) <= 300;

@@ -9,7 +9,7 @@ import { WardenRenderer } from './WardenRenderer';
 import { resolveContact } from './WardenCombat';
 import type { ContactWindow } from './WardenCombat';
 
-export interface Intent { heading: Direction | null; pace: 'walk' | 'trot' | 'fast'; guard: boolean }
+export interface Intent { heading: Direction | null; pace: 'walk' | 'trot' | 'fast'; guard: boolean; multiplier?: number }
 export interface WardenHooks {
   marker: (event: Marker, clip: Clip) => void;
   contact: (window: ContactWindow) => void;
@@ -40,6 +40,7 @@ export class HeadlessWarden {
   private interrupted = false;
   private defeat = false;
   private previousSpeed = 0;
+  private holdAction?: string;
   constructor(
     scene: Phaser.Scene, private readonly animations: Animations, private readonly atlases: WardenAtlases,
     private readonly navigation: WardenNavigation, spawn: Point, form: Form, direction: Direction,
@@ -55,6 +56,16 @@ export class HeadlessWarden {
   get facing(): Direction { return this.facingValue; }
   get clip(): Clip | undefined { return this.clock?.clip; }
   get frame(): Frame | undefined { return this.clock?.frame; }
+  get combatSource(): Phaser.GameObjects.Container { return this.renderer.container; }
+  get canAct(): boolean { return !!this.clock && !this.pending && (this.clock.clip.loop || this.clock.done); }
+  canDismountHere(): boolean {
+    const clip=this.animations.clip(this.form,this.facing,'dismount');
+    return !!clip&&this.canDismount(clip);
+  }
+  async act(action:string,hold=false):Promise<boolean>{
+    this.holdAction=hold?action:undefined;
+    return this.play(action);
+  }
   async enter(): Promise<void> { await this.play('idle'); }
   async enterPrepared(actions: readonly string[]): Promise<void> {
     const clips=actions.map(action=>this.animations.clip(this.form,this.facing,action))
@@ -200,7 +211,7 @@ export class HeadlessWarden {
       this.draw();
       if(clock.done){
         if(clip.action==='dismount')void this.finishDismount();
-        else if(clip.action==='defeat')this.defeat=true;
+        else if(clip.action==='defeat'||clip.action===this.holdAction)this.defeat=clip.action==='defeat';
         else void this.play('idle');
       }
       return;
@@ -222,11 +233,12 @@ export class HeadlessWarden {
       const cycle=gait[action==='walk'?(this.form==='dismounted'?'dismountedWalk':'horseWalk'):action];
       const speed=(cycle[0]*scale/cycle[1])/(clip.durationMs/1000);
       this.previousSpeed=speed;
-      const distance=speed*dt/1000;
+      const pace=dt*(input.multiplier??1);
+      const distance=speed*pace/1000;
       const next=this.navigation.move(this.point,vector[input.heading],distance,this.form);
       const moved=Math.hypot(next[0]-this.point[0],next[1]-this.point[1]);
       this.pointValue=next;
-      if(distance>0) this.dispatch(clock.advance(dt*moved/distance),clip);
+      if(distance>0) this.dispatch(clock.advance(pace*moved/distance),clip);
       this.draw();
       return;
     }else if(clip.action!=='idle'){
@@ -237,7 +249,7 @@ export class HeadlessWarden {
   }
   snapshot() {
     return { id:this.characterId,form:this.form,facing:this.facing,point:this.point,clip:this.clip?.id,
-      frame:this.clock?.index,pending:this.pending,owner:this.frame?.ownership.riderRoot,
+      index:this.clock?.index,frame:this.clock?.index,pending:this.pending,owner:this.frame?.ownership.riderRoot,
       horseRoot:this.separatedHorse,poseAngle:this.frame?.artAngle };
   }
   destroy(): void {

@@ -228,33 +228,19 @@ export class CinematicDialoguePlayer {
       this.rootContainer.add(this.titleGroup);
     }
 
-    if (this.config.mode !== 'silence') {
-      // 2 Chân dung nền trong suốt hòa trực tiếp vào cảnh (không khung chữ nhật, giữ giáp đen đặc sắc nét)
-      // Meliodas bên trái (438x268 native -> ~315x193, đặt sâu phần vai vào dải gradient tối đáy màn hình)
-      const leftBuilt = this.createBorderlessPortrait(
-        192,
-        524,
-        this.config.leftPortraitKey,
-        0.72,
-        true,
-        false
-      );
-      this.leftCard = leftBuilt.card;
-      this.leftImg = leftBuilt.img;
-
-      // Edda bên phải (96x96 original pixel art -> integer 2x = 192x192, không phóng đại vỡ nét)
-      const rightBuilt = this.createBorderlessPortrait(
-        1084,
-        508,
-        this.config.rightPortraitKey,
-        this.config.rightPortraitIsPixelArt ? 2.0 : 0.72,
-        true,
-        true // Edda ban đầu hướng mắt sang trái nhìn Meliodas
-      );
-      this.rightCard = rightBuilt.card;
-      this.rightImg = rightBuilt.img;
-
-      this.rootContainer.add([this.leftCard, this.rightCard]);
+    if(this.config.mode!=='silence'){
+      if(this.config.leftPortraitKey&&this.scene.textures.exists(this.config.leftPortraitKey)){
+        const {card,img}=this.createBorderlessPortrait(192,524,this.config.leftPortraitKey,.72,true,false);
+        this.leftCard=card;
+        this.leftImg=img;
+        this.rootContainer.add(card);
+      }
+      if(this.config.rightPortraitKey&&this.scene.textures.exists(this.config.rightPortraitKey)){
+        const {card,img}=this.createBorderlessPortrait(1084,508,this.config.rightPortraitKey,this.config.rightPortraitIsPixelArt?2:.72,true,true);
+        this.rightCard=card;
+        this.rightImg=img;
+        this.rootContainer.add(card);
+      }
     }
 
     // Bố cục thoại Gothic tối giản trên nền gradient tối đáy màn hình

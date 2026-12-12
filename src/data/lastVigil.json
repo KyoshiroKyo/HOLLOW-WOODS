@@ -31,7 +31,17 @@
       },
       {
         "id": "t6",
-        "text": "Chương VI · Cuộc đối đầu chưa bắt đầu",
+        "text": "VI · Ngọn Thương Linh Hồn — đáp lời thách đấu tại Sân Gác",
+        "done": false
+      },
+      {
+        "id": "t7",
+        "text": "VII · Hắc Kiếm Linh Hỏa — vượt qua hai hình thái của Người Gác",
+        "done": false
+      },
+      {
+        "id": "t8",
+        "text": "VIII · Phiên Gác Cuối Cùng — câu chuyện còn bỏ ngỏ",
         "done": false
       }
     ]
@@ -61,6 +71,16 @@
       "V",
       "Người Gác Đường Cổ",
       "Người gác còn giữ lối. Cuộc đối đầu chưa bắt đầu. Có thể rời sân gác và quay lại sau."
+    ],
+    [
+      "VI",
+      "Ngọn Thương Linh Hồn",
+      "Chiến mã ngừng bước và người gác rời yên. Trường thương tan thành Linh Hỏa."
+    ],
+    [
+      "VII",
+      "Hắc Kiếm Linh Hỏa",
+      "Người gác hạ kiếm và khựng lại trước một nhịp chân quen. Lời thề vẫn còn bỏ ngỏ."
     ]
   ],
   "sites": [
@@ -143,9 +163,9 @@
     ]
   ],
   "arena": {
-    "x": 2144,
-    "y": -610,
-    "width": 384,
-    "height": 224
+    "x": 2024,
+    "y": -618,
+    "width": 576,
+    "height": 320
   }
 }
