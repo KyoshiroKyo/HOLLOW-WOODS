@@ -1,0 +1,242 @@
+import type * as Phaser from 'phaser';
+import { adjacent, attach, characterId, isGait, scale, vector } from './WardenData';
+import type { Animations, Clip, Direction, Form, Frame, Point, Quality } from './WardenData';
+import type { WardenNavigation } from './WardenNavigation';
+import { Timeline } from './Timeline';
+import type { Marker } from './Timeline';
+import type { AtlasLease, WardenAtlases } from './WardenAtlases';
+import { WardenRenderer } from './WardenRenderer';
+import { resolveContact } from './WardenCombat';
+import type { ContactWindow } from './WardenCombat';
+
+export interface Intent { heading: Direction | null; pace: 'walk' | 'trot' | 'fast'; guard: boolean }
+export interface WardenHooks {
+  marker: (event: Marker, clip: Clip) => void;
+  contact: (window: ContactWindow) => void;
+  detached: (point: Point, direction: Direction) => void;
+  error: (message: string) => void;
+}
+const gait: Record<string, readonly [number,number]> = {
+  run:[38,.35], trot:[29,.50], gallop:[42,.34], dismountedWalk:[24,.62], horseWalk:[21,.62],
+};
+
+export class HeadlessWarden {
+  readonly characterId = characterId;
+  private clock: Timeline | null = null;
+  private lease: AtlasLease | null = null;
+  private revision = 0;
+  private pending: string | null = null;
+  private dead = false;
+  private request: { action: string; expires: number } | null = null;
+  private readonly renderer: WardenRenderer;
+  private formValue: Form;
+  private facingValue: Direction;
+  private pointValue: Point;
+  private time = 0;
+  private dismountOrigin: Point | null = null;
+  private separatedHorse: Point | null = null;
+  private handoff = false;
+  private interrupted = false;
+  private defeat = false;
+  private previousSpeed = 0;
+  constructor(
+    scene: Phaser.Scene, private readonly animations: Animations, private readonly atlases: WardenAtlases,
+    private readonly navigation: WardenNavigation, spawn: Point, form: Form, direction: Direction,
+    private readonly hooks: WardenHooks,
+  ) {
+    this.renderer = new WardenRenderer(scene,animations,atlases);
+    this.pointValue=spawn;
+    this.formValue=form;
+    this.facingValue=direction;
+  }
+  get point(): Point { return this.pointValue; }
+  get form(): Form { return this.formValue; }
+  get facing(): Direction { return this.facingValue; }
+  get clip(): Clip | undefined { return this.clock?.clip; }
+  get frame(): Frame | undefined { return this.clock?.frame; }
+  async enter(): Promise<void> { await this.play('idle'); }
+  display(quality: Quality, guides: boolean): void {
+    if(this.renderer.quality===quality&&this.renderer.guides===guides)return;
+    this.renderer.quality=quality;
+    this.renderer.guides=guides;
+    this.draw();
+  }
+  private draw(): void {
+    if(this.frame){
+      const y=Math.max(this.point[1],this.separatedHorse?.[1]??this.point[1]);
+      this.renderer.show(this.frame,this.dismountOrigin??this.point,y);
+    }
+  }
+  private dispatch(events: readonly Marker[],clip: Clip): void {
+    for(const event of events){
+      if(event.name==='facing_commit'&&clip.to)this.facingValue=clip.to;
+      if(event.name==='handoff'&&!this.handoff&&this.dismountOrigin){
+        this.handoff=true;
+        this.formValue='dismounted';
+        this.updateRoots(event.frame);
+      }
+      const window=resolveContact(clip,event,this.point);
+      if(window)this.hooks.contact(window);
+      this.hooks.marker(event,clip);
+    }
+  }
+  private updateRoots(frame: Frame): void {
+    if(!this.dismountOrigin||!this.handoff)return;
+    const {anchors}=frame;
+    if(anchors.riderRoot)this.pointValue=attach(this.dismountOrigin,anchors.riderRoot,anchors.ground);
+    if(anchors.horseRoot)this.separatedHorse=attach(this.dismountOrigin,anchors.horseRoot,anchors.ground);
+  }
+  private canDismount(clip: Clip): boolean {
+    return clip.entries.every(({anchors:a}) => a.horseRoot&&a.riderRoot&&
+      this.navigation.allows(attach(this.point,a.horseRoot,a.ground),'warhorse')&&
+      this.navigation.allows(attach(this.point,a.riderRoot,a.ground),'dismounted'));
+  }
+  private async play(action: string): Promise<boolean> {
+    const clip=this.animations.clip(this.form,this.facing,action);
+    if(this.dead||!clip||this.pending===clip.id)return false;
+    if(action==='dismount'&&!this.canDismount(clip)){
+      this.hooks.error('Cần chỗ trống để xuống ngựa.');
+      return false;
+    }
+    const previous=this.lease;
+    const ticket=++this.revision;
+    this.pending=clip.id;
+    const reserve=action==='dismount'?
+      [this.animations.clip('dismounted',this.facing,'idle'),this.animations.clip('warhorse',this.facing,'idle')]
+        .filter((item):item is Clip=>!!item):[];
+    try{
+      const lease=await this.atlases.acquire(clip,...reserve);
+      if(this.dead||ticket!==this.revision){lease.release();return false;}
+      this.pending=null;
+      this.lease=lease;
+      this.clock=new Timeline(clip);
+      if(action==='dismount'){
+        this.dismountOrigin=this.point;
+        this.handoff=false;
+        this.interrupted=false;
+      }
+      this.dispatch(this.clock.enter(),clip);
+      this.draw();
+      previous?.release();
+      return true;
+    }catch(error){
+      if(!this.dead&&ticket===this.revision){
+        this.pending=null;
+        this.hooks.error(String(error));
+      }
+      return false;
+    }
+  }
+  queue(action: string): void { this.request={action,expires:this.time+550}; }
+  interrupt(): void {
+    this.request=null;
+    if(this.dead||!this.clock)return;
+    const action=this.clock.clip.action;
+    if(action==='defeat')return;
+    if(action==='dismount'&&this.interrupted)return;
+    if(!this.clock.done&&!this.clock.clip.loop)this.dispatch(this.clock.interrupt(),this.clock.clip);
+    if(action==='dismount'&&this.handoff){
+      // Root transfer is committed. Finish the authored landing once, with no combat.
+      this.interrupted=true;
+      return;
+    }
+    this.revision++;
+    this.pending=null;
+    this.dismountOrigin=null;
+    this.separatedHorse=null;
+    void this.play('idle');
+  }
+  private async finishDismount(): Promise<void> {
+    const horse=this.separatedHorse;
+    const origin=this.dismountOrigin;
+    const old=this.clock;
+    this.dismountOrigin=null;
+    this.separatedHorse=null;
+    const switched=await this.play('idle');
+    if(this.dead)return;
+    if(switched&&horse)this.hooks.detached(horse,this.facing);
+    else if(this.clock===old){
+      this.dismountOrigin=origin;
+      this.separatedHorse=horse;
+    }
+  }
+  update(delta: number, input: Intent): void {
+    const clock=this.clock;
+    if(this.dead||!clock)return;
+    const dt=Math.max(0,Math.min(250,delta));
+    this.time+=dt;
+    if(this.request&&this.request.expires<this.time)this.request=null;
+    if(this.pending)return;
+    const {clip}=clock;
+    if(!clip.loop){
+      if(clock.done)return;
+      const start=clock.progress;
+      const events=clock.advance(dt);
+      if(clip.action==='dodge'){
+        const phase=(t:number)=>Math.max(0,Math.min(1,(t-.15)/.45));
+        const [x,y]=vector[this.facing];
+        this.pointValue=this.navigation.move(this.point,[-x,-y],20*(phase(clock.progress)-phase(start)),this.form);
+      }else if(clip.action==='stop'){
+        const distance=this.previousSpeed*(1-clock.progress)**2*dt/1000;
+        this.pointValue=this.navigation.move(this.point,vector[this.facing],distance,this.form);
+      }
+      this.dispatch(events,clip);
+      this.updateRoots(clock.frame);
+      this.draw();
+      if(clock.done){
+        if(clip.action==='dismount')void this.finishDismount();
+        else if(clip.action==='defeat')this.defeat=true;
+        else void this.play('idle');
+      }
+      return;
+    }
+    if(this.defeat)return;
+    if(this.request){
+      const {action}=this.request;
+      this.request=null;
+      if(this.animations.clip(this.form,this.facing,action)){void this.play(action);return;}
+    }
+    if(input.guard&&this.form==='dismounted'){
+      if(clip.action!=='guard')void this.play('guard');
+    }else if(input.heading&&input.heading!==this.facing){
+      void this.play('turn'+adjacent(this.facing,input.heading));
+    }else if(input.heading){
+      const action=input.pace==='fast'?(this.form==='dismounted'?'run':'gallop'):
+        input.pace==='trot'&&this.form!=='dismounted'?'trot':'walk';
+      if(clip.action!==action){void this.play(action);return;}
+      const cycle=gait[action==='walk'?(this.form==='dismounted'?'dismountedWalk':'horseWalk'):action];
+      const speed=(cycle[0]*scale/cycle[1])/(clip.durationMs/1000);
+      this.previousSpeed=speed;
+      const distance=speed*dt/1000;
+      const next=this.navigation.move(this.point,vector[input.heading],distance,this.form);
+      const moved=Math.hypot(next[0]-this.point[0],next[1]-this.point[1]);
+      this.pointValue=next;
+      if(distance>0) this.dispatch(clock.advance(dt*moved/distance),clip);
+      this.draw();
+      return;
+    }else if(clip.action!=='idle'){
+      void this.play(isGait(clip.action)&&this.form!=='dismounted'?'stop':'idle');
+    }
+    this.dispatch(clock.advance(dt),clip);
+    this.draw();
+  }
+  snapshot() {
+    return { id:this.characterId,form:this.form,facing:this.facing,point:this.point,clip:this.clip?.id,
+      frame:this.clock?.index,pending:this.pending,owner:this.frame?.ownership.riderRoot,
+      horseRoot:this.separatedHorse,poseAngle:this.frame?.artAngle };
+  }
+  destroy(): void {
+    if(this.dead)return;
+    this.dead=true;
+    this.revision++;
+    this.renderer.destroy();
+    this.lease?.release();
+  }
+}
+
+export class SpectralWarhorseController extends HeadlessWarden {
+  constructor(scene: Phaser.Scene, animations: Animations, atlases: WardenAtlases,
+    navigation: WardenNavigation, spawn: Point, direction: Direction, hooks: WardenHooks) {
+    super(scene,animations,atlases,navigation,spawn,'warhorse',direction,hooks);
+  }
+}

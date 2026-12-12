@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Hollow Woods · The Headless Warden</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,sans-serif;background:#141913;color:#ece6d7}
+body{max-width:1320px;margin:18px auto;padding:0 20px}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px}
+h1{font:31px Georgia,serif;margin:6px 0;color:#e5cc9d}
+.controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:12px 0}
+select,button{font:inherit;background:#222b22;color:#eadfc7;border:1px solid #627057;border-radius:4px;padding:6px 9px}
+button:hover{background:#344034} a{color:#dcc18b}
+#stage{outline:1px solid #72745c;max-width:1280px}
+canvas{display:block;width:100%;height:auto;image-rendering:pixelated}
+#status,#warning{font-family:ui-monospace,monospace;min-height:1.2em;margin:8px 0}
+#warning{color:#efbbaa} .keys{font-size:14px;color:#d0caad;margin:9px 0}
+</style>
+</head>
+<body>
+<header><h1>The Headless Warden · CHAR-006</h1></header>
+<div class="controls">
+<label>Form <select id="form"><option value="mounted">Cưỡi ngựa</option><option value="dismounted">Bộ chiến</option><option value="warhorse">Chiến Mã U Linh</option></select></label>
+<label>Hướng đầu <select id="direction"><option>West</option><option>North</option><option>East</option><option>South</option></select></label>
+<label>Đồ họa <select id="quality"><option>HIGH</option><option>MEDIUM</option><option>LOW</option></select></label>
+<label><input type="checkbox" id="anchors"> Neo</label>
+<button id="pause">Dừng / Tiếp</button><button id="zone">Rời sân thử</button>
+</div>
+<p class="keys">WASD di chuyển · Shift chạy / gallop · T trot · J đánh · G thủ · K né · X xuống ngựa · B đổi điều khiển rider / ngựa đã tách · Esc ngắt</p>
+<div id="stage" tabindex="0"><div id="game"></div></div>
+<p id="status" role="status"></p><p id="warning" role="alert"></p>
+<div class="controls">
+<button data-act="dummy">Dời bia tập</button><button data-act="hurt">Hurt</button><button data-act="stagger">Stagger</button>
+<button data-act="defeat">Defeat</button><button data-act="soulRecognition">Recognition</button><button data-act="soulAwakening">Soulfire Awakening</button>
+</div>
+<script type="module" src="../../../src/preview/warden/PreviewEntry.ts"></script>
+</body>
+</html>
