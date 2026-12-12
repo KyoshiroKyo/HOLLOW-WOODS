@@ -127,7 +127,7 @@ export class LastVigil {
     }).setOrigin(.5);
     this.markers.set(site.id,this.scene.add.container(x,y,[halo,rune]).setDepth(y+1));
   }
-  candidate(): {x:number;y:number;dist:number;promptText:string;action:()=>void}|undefined{
+  candidate(): {x:number;y:number;dist:number;promptText:string;hasQuestPriority:boolean;action:()=>void}|undefined{
     const site=this.current;
     if(!site||!this.available(site))return undefined;
     const [x,y]=site.point,p=this.host.position();
@@ -140,7 +140,8 @@ export class LastVigil {
     }
     if(site.id==='watch'&&this.appearance)title=this.appearance.canSkip?'Bỏ qua cảnh quan sát':'Rời điểm quan sát';
     if(stoneIds.includes(site.id)&&this.all(stoneIds))title='Đối chiếu '+site.title.toLowerCase();
-    return {x,y,dist,promptText:'[E] '+title,action:()=>this.interact(site)};
+    return {x,y,dist,promptText:'[E] '+title,hasQuestPriority:site.id==='arena'&&this.has('ready'),
+      action:()=>this.interact(site)};
   }
   update(dt:number):void{
     if(this.dying||this.playerDead||!this.has('accepted'))return;

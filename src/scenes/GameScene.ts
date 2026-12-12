@@ -6077,7 +6077,7 @@ export class GameScene extends Phaser.Scene {
       }
       if (c.kind === 'boss') score -= 60;
       else if (c.kind === 'npc') score -= (c.hasQuestPriority ? 28 : 22);
-      else if (c.kind === 'vigil') score -= c.dist < 28 ? 25 : 2;
+      else if (c.kind === 'vigil') score -= c.hasQuestPriority ? 100 : c.dist < 28 ? 25 : 2;
       else if (c.kind === 'station') score -= 2;
       else if (c.kind === 'gather') score += 6;
       else if (c.kind === 'hiding') score += 18;
