@@ -1665,7 +1665,7 @@
           "name": "sm_bound_left_bridge_top",
           "x": 0,
           "y": 300,
-          "width": 30,
+          "width": 24,
           "height": 10,
           "rotation": 0,
           "visible": true

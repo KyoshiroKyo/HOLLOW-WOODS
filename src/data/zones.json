@@ -1062,7 +1062,7 @@
           "id": "sm_bound_left_bridge_top",
           "x": 2880,
           "y": 400,
-          "width": 30,
+          "width": 24,
           "height": 10,
           "type": "boundary",
           "isSolid": true

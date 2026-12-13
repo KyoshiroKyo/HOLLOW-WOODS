@@ -5060,7 +5060,10 @@ export class GameScene extends Phaser.Scene {
         (this.transitionCooldown > 0 || performance.now() < this.transitionCooldownUntil))) return;
 
     const gating = WorldGatingSystem.getInstance();
-    const isUnlocked = gating.isZoneUnlocked(trans.toZone, this.playerState);
+    // The fallen trunk has a local latch. Unlocking the destination alone cannot lower it.
+    const trunkLocked = (trans.id === 'to_outer_woods_via_shortcut' || trans.id === 'to_silent_mire_via_shortcut') &&
+      !this.playerState.hasFlag('titan_trunk_shortcut_unlocked');
+    const isUnlocked = !trunkLocked && gating.isZoneUnlocked(trans.toZone, this.playerState);
     const evaluation = gating.evaluateTransition(trans.fromZone, trans.toZone, this.playerState);
 
     // TRƯỜNG HỢP 1: VÙNG ĐÍCH ĐANG KHÓA HOẶC CHỜ HOÀN THIỆN
@@ -5075,8 +5078,10 @@ export class GameScene extends Phaser.Scene {
       }
       this.player.forceIdleSync();
 
-      const reason = evaluation.reason || 'Khu vực này hiện đang bị phong ấn hoặc chưa hoàn thiện lối đi!';
-      const hint = evaluation.hint ? `\n💡 ${evaluation.hint}` : '';
+      const reason = trunkLocked
+        ? (trans.fromZone === 'silent_mire' ? 'Nhấn [E] để hạ thân cây làm cầu.' : 'Hãy mở chốt cầu từ phía Đầm Lầy Tĩnh Lặng.')
+        : evaluation.reason || 'Khu vực này hiện đang bị phong ấn hoặc chưa hoàn thiện lối đi!';
+      const hint = !trunkLocked && evaluation.hint ? `\n💡 ${evaluation.hint}` : '';
       if (this.uiScene) {
         this.uiScene.showPopupMessage(`🔒 ${reason} ${hint}`);
       }
