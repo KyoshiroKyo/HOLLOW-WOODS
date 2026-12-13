@@ -647,7 +647,7 @@ export class GameScene extends Phaser.Scene {
         if (!this.uiScene) { finished(); return; }
         this.uiScene.playCinematicDialogue({
           id: 'char006.wdn.battle', leftSpeakerName: 'Lữ khách', leftPortraitKey: PORTRAIT_PILOT_WAYFARER,
-          rightSpeakerName: 'Kỵ Sĩ Vô Diện', rightPortraitKey: '', beats,
+          rightSpeakerName: 'Kỵ Sĩ Vô Diện', rightPortraitKey: 'portrait_headless_warden', beats,
           onComplete: () => { this.player.endCinematicInputShield(300); finished(); },
         });
       },

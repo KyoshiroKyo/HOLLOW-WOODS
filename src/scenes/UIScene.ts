@@ -4090,7 +4090,11 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
         this.dialoguePortraitSprite.texture?.setFilter(Phaser.Textures.FilterMode.NEAREST);
         const frame = this.dialoguePortraitSprite.frame;
         const maxDim = Math.max(frame.width, frame.height);
-        if (resolvedKey === 'pilot_edda_bust') {
+        if (resolvedKey === 'portrait_headless_warden') {
+          this.dialoguePortraitSprite.setScale(0.72);
+          this.dialoguePortraitSprite.setFlipX(true);
+          this.dialoguePortraitSprite.setPosition(1084, 508);
+        } else if (resolvedKey === 'pilot_edda_bust') {
           this.dialoguePortraitSprite.setScale(2.0);
           this.dialoguePortraitSprite.setFlipX(true);
           this.dialoguePortraitSprite.setPosition(1084, 514);

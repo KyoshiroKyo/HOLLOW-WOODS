@@ -123,14 +123,14 @@
         "nextDialogueKey": "wdn05_final_hold"
       }
     ],
-    "portrait": ""
+    "portrait": "portrait_headless_warden"
   },
   "wdn05_final_return": {
     "speaker": "Kỵ Sĩ Vô Diện",
     "lines": [
       "Ta vẫn giữ lối. Khi đã sẵn sàng, hãy trở lại."
     ],
-    "portrait": ""
+    "portrait": "portrait_headless_warden"
   },
   "wdn05_final_hold": {
     "speaker": "Kỵ Sĩ Vô Diện",
@@ -138,7 +138,7 @@
       "Vậy hãy đứng ngoài đường thương. Lối trở về vẫn mở."
     ],
     "onCompleteFlag": "wdn05_ready",
-    "portrait": ""
+    "portrait": "portrait_headless_warden"
   },
   "wdn06_sanctum_lake": {
     "speaker": "Lữ khách",

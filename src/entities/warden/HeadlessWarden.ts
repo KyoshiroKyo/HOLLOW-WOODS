@@ -9,7 +9,7 @@ import { WardenRenderer } from './WardenRenderer';
 import { resolveContact } from './WardenCombat';
 import type { ContactWindow } from './WardenCombat';
 
-export interface Intent { heading: Direction | null; pace: 'walk' | 'trot' | 'fast'; guard: boolean; multiplier?: number }
+export interface Intent { heading: Direction | null; pace: 'walk' | 'trot' | 'fast'; guard: boolean; multiplier?: number; travel?: Point; combat?: boolean; maxStep?: number }
 export interface WardenHooks {
   marker: (event: Marker, clip: Clip) => void;
   contact: (window: ContactWindow) => void;
@@ -19,6 +19,13 @@ export interface WardenHooks {
 const gait: Record<string, readonly [number,number]> = {
   run:[38,.35], trot:[29,.50], gallop:[42,.34], dismountedWalk:[24,.62], horseWalk:[21,.62],
 };
+
+function combatTempo(action: string): number {
+  if (action==='turn') return 2.15;
+  if (action==='hurt'||action==='dodge') return 1.55;
+  if (action==='rear'||action.startsWith('swordAttack')||action.startsWith('spearAttack')) return 1.32;
+  return 1;
+}
 
 export class HeadlessWarden {
   readonly characterId = characterId;
@@ -61,6 +68,15 @@ export class HeadlessWarden {
   canDismountHere(): boolean {
     const clip=this.animations.clip(this.form,this.facing,'dismount');
     return !!clip&&this.canDismount(clip);
+  }
+  // Give the loader the warning interval to decode the next action.
+  async prepare(action:string):Promise<void>{
+    const clip=this.animations.clip(this.form,this.facing,action);
+    if(!clip||this.dead)return;
+    try{
+      const lease=await this.atlases.acquire(clip);
+      lease.release();
+    }catch(error){if(!this.dead)this.hooks.error(String(error));}
   }
   async act(action:string,hold=false):Promise<boolean>{
     this.holdAction=hold?action:undefined;
@@ -197,7 +213,9 @@ export class HeadlessWarden {
     if(!clip.loop){
       if(clock.done)return;
       const start=clock.progress;
-      const events=clock.advance(dt);
+      // Advance authored poses and contact markers on the same clock. Never retime handoff.
+      const rate = input.combat ? combatTempo(clip.action) : 1;
+      const events=clock.advance(dt*rate);
       if(clip.action==='dodge'){
         const phase=(t:number)=>Math.max(0,Math.min(1,(t-.15)/.45));
         const [x,y]=vector[this.facing];
@@ -235,14 +253,16 @@ export class HeadlessWarden {
       this.previousSpeed=speed;
       const pace=dt*(input.multiplier??1);
       const distance=speed*pace/1000;
-      const next=this.navigation.move(this.point,vector[input.heading],distance,this.form);
+      const next=this.navigation.move(this.point,input.travel??vector[input.heading],
+        Math.min(input.maxStep??Infinity,distance),this.form);
       const moved=Math.hypot(next[0]-this.point[0],next[1]-this.point[1]);
       this.pointValue=next;
       if(distance>0) this.dispatch(clock.advance(pace*moved/distance),clip);
       this.draw();
       return;
     }else if(clip.action!=='idle'){
-      void this.play(isGait(clip.action)&&this.form!=='dismounted'?'stop':'idle');
+      // A stationary windup must not slide forward under a locked telegraph.
+      void this.play(!input.combat&&isGait(clip.action)&&this.form!=='dismounted'?'stop':'idle');
     }
     this.dispatch(clock.advance(dt),clip);
     this.draw();

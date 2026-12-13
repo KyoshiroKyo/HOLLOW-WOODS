@@ -9,6 +9,8 @@ import { Animations, vector } from './WardenData';
 import type { Clip, Direction, Form, Point } from './WardenData';
 import { HeadlessWarden, SpectralWarhorseController } from './HeadlessWarden';
 import type { Intent, WardenHooks } from './HeadlessWarden';
+import { advanceSpell, advice, drawSpell, isSpell, planSpell, type Cast, type Spell } from './WardenSpell';
+import { Soulfire } from './Soulfire';
 import { WardenAtlases } from './WardenAtlases';
 import type { AtlasLease } from './WardenAtlases';
 import { overlapsContact } from './WardenCombat';
@@ -20,16 +22,14 @@ export type EncounterState = 'DORMANT'|'INTRO'|'MOUNTED_COMBAT'|'TRANSITION_PEND
 type Move = keyof typeof cfg.moves;
 type AttackStage = 'warning'|'strike'|'recovery';
 type Attack = {move:Move; stage:AttackStage; time:number; origin:Point; direction:Direction;
-  tested:boolean};
+  tested:boolean; cast?:Cast; impact?:number};
 const neutral:Intent={ heading:null,pace:'walk',guard:false };
 const phaseHp=Math.round(cfg.hp*cfg.phaseThresholdRatio);
 const active=(state:EncounterState)=>state==='MOUNTED_COMBAT'||state==='DISMOUNTED_COMBAT';
-const mountedPlan:Move[]=['charge','spearI','hoof','spearII','veil'];
-const footPlan:Move[]=['swordI','swordII','resonance','swordIII'];
 const actorName=cfg.name;
 const point=(list:number[]):Point=>[list[0],list[1]];
 const scalePoint=(p:Point, vec:Point, n:number):Point=>[p[0]+vec[0]*n,p[1]+vec[1]*n];
-const mountedSpeed='trot';
+
 export const battleZone=cfg.arena;
 export interface WardenHit { hp:number; sanity:number; origin:Point; source:Phaser.GameObjects.GameObject }
 export interface WardenPlayerStrike {
@@ -68,7 +68,15 @@ export class WardenEncounter {
   private dodgeCooldown=0;
   private poise=0;
   private poiseTime=0;
-  private plan=0;
+  private readonly casts=new Map<Spell,number>();
+  private lastMove?:Move;
+  private nextSpell=1800;
+  private lastPlayerHit=-Infinity;
+  private previousTarget?:Point;
+  private velocity:Point=[0,0];
+  private readonly magic:Soulfire;
+  private readonly cameraZoom:number;
+  private framing=false;
   private recentHit=0;
   private mountedStalls=0;
   private recognized=false;
@@ -82,7 +90,9 @@ export class WardenEncounter {
   private error?:string;
   constructor(private readonly scene:Phaser.Scene,boxes:Box[],private readonly host:WardenBattleHost,private readonly won:boolean, private readonly resumeOnFoot = false) {
     this.navigation=new ArenaNavigation(battleZone,boxes);
-    this.field=scene.add.graphics().setDepth(-9850);
+    this.field=scene.add.graphics().setDepth(-6500);
+    this.magic=new Soulfire(scene);
+    this.cameraZoom=scene.cameras.main.zoom;
   }
   get busy():boolean{return !this.won&&this.state!=='DEFEATED'&&this.state!=='RECOGNITION'&&this.state!=='POST_ENCOUNTER';}
   get recognitionPoint():Point|undefined { return this.state==='DEFEATED'||this.state==='POST_ENCOUNTER'?this.actor?.point:undefined; }
@@ -109,7 +119,9 @@ export class WardenEncounter {
           this.transitionPeak=this.atlas?.stats().peak??0;
           this.warmed?.release();
           this.warmed=undefined;
-          this.plan=0;
+          this.casts.clear();
+          this.guard=0;
+          this.nextSpell=this.meter+1750;
           this.attackCooldown=1100;
           this.select('DISMOUNTED_COMBAT');
           this.host.phaseTwo();
@@ -124,7 +136,7 @@ export class WardenEncounter {
     const base=new URL('../',new URL(asset,document.baseURI));
     this.animation=await Animations.load(base,this.abort.signal);
     this.abort.signal.throwIfAborted();
-    this.atlas=new WardenAtlases(this.scene.textures,this.animation,base,1);
+    this.atlas=new WardenAtlases(this.scene.textures,this.animation,base,5);
     const form:Form=this.won||this.resumeOnFoot?'dismounted':'mounted';
     const spawn=this.navigation.nearest(point(form==='dismounted'?cfg.arena.recognition:cfg.arena.spawn),form);
     if(!spawn)throw Error('Sân gác chưa có điểm đứng an toàn.');
@@ -140,6 +152,8 @@ export class WardenEncounter {
       if(horse)this.makeHorse(horse,'East');
       return;
     }
+    this.framing=true;
+    this.frameDuel(0,true);
     if(this.resumeOnFoot){
       const horse=this.navigation.nearest(point(cfg.arena.horseRefuge),'warhorse');
       if(horse)this.makeHorse(horse,'East');
@@ -183,6 +197,7 @@ export class WardenEncounter {
     this.attack=undefined;
     this.pendingPlan=undefined;
     this.field.clear();
+    this.magic.clear();
   }
   private route(to:Point,form:Form):Direction|null {
     return this.actor?this.navigation.heading(this.actor.point,to,form):null;
@@ -213,32 +228,38 @@ export class WardenEncounter {
   private resolveStrike(a:Attack):void {
     if(a.tested)return;
     const info=cfg.moves[a.move],player=this.host.player(),origin=this.actor?.point??a.origin;
+    a.impact=a.time;
+    if(a.cast){
+      this.advanceCast(a);
+      return;
+    }
     if(a.move==='hoof'){
       if(distance(origin,player)<=info.range)this.hit(origin,a.move);
-    }else if(a.move==='veil'){
-      if(this.veilCenters(a).some(p=>distance(p,player)<=info.range))this.hit(origin,a.move);
     }else if(overlapsContact({origin,axis:vector[a.direction],reach:info.range,halfWidth:info.halfWidth},player,6)){
       this.hit(origin,a.move);
     }
     a.tested=true;
   }
-  private veilCenters(a:Attack):Point[]{
-    const v=vector[a.direction],side:Point=[-v[1],v[0]];
-    const center=scalePoint(a.origin,v,46);
-    return [scalePoint(center,side,-57),center,scalePoint(center,side,57)];
+  private advanceCast(a:Attack):void {
+    const cast=a.cast;
+    if(!cast||a.impact===undefined)return;
+    if(advanceSpell(cast,a.time-a.impact,this.host.player())&&!a.tested)this.hit(a.origin,a.move);
+    if(cast.elapsed>=cast.duration)a.tested=true;
   }
+  private magicFrame(a:Attack):void {
+    if(!a.cast)return;
+    const progress=a.stage==='strike'?1:Math.min(1,a.time/cfg.moves[a.move].warn);
+    this.magic.begin(this.meter);
+    drawSpell(this.magic,a.cast,progress,a.impact===undefined?-1:a.time-a.impact);
+  }
+
   private drawTelegraph(a:Attack):void {
     const info=cfg.moves[a.move],v=vector[a.direction],side:Point=[-v[1],v[0]];
     const [x,y]=a.origin;
     this.field.clear();
     const opacity=GraphicsQualitySystem.getInstance().getQuality()==='LOW'?.12:.21;
-    const glowing=a.move==='veil'||a.move==='resonance';
-    this.field.fillStyle(glowing?0x63894d:0xaf7138,opacity).lineStyle(1.8,glowing?0xdbeb9a:0xf1c76c,.90);
+    this.field.fillStyle(0xeb9147,opacity).lineStyle(1.8,0xffcc72,.94);
     if(a.move==='hoof'){this.field.fillCircle(x,y,info.range).strokeCircle(x,y,info.range);return;}
-    if(a.move==='veil'){
-      for(const p of this.veilCenters(a))this.field.fillCircle(p[0],p[1],info.range).strokeCircle(p[0],p[1],info.range);
-      return;
-    }
     const tail=scalePoint(a.origin,v,-5);
     const front=a.move==='charge'?this.navigation.move(a.origin,v,info.range,'mounted'):scalePoint(a.origin,v,info.range);
     const corners=[scalePoint(tail,side,info.halfWidth),scalePoint(front,side,info.halfWidth),
@@ -250,8 +271,16 @@ export class WardenEncounter {
     if(!actor)return;
     this.pendingPlan=undefined;
     this.attack={move,stage:'warning',time:0,origin:actor.point,direction:actor.facing,tested:false};
-    this.drawTelegraph(this.attack);
-    if(move==='veil'||move==='resonance'||move==='counter')this.host.notify(cfg.moves[move].name+' · Né khỏi vệt sáng.');
+    const a=this.attack;
+    void actor.prepare(cfg.moves[move].action);
+    if(isSpell(move)){
+      const lead=move==='veil'||move==='march'?.23:.16;
+      a.cast=planSpell(move,a.origin,vector[a.direction],this.predict(lead),this.navigation);
+      this.casts.set(move,this.meter);
+      this.nextSpell=this.meter+(this.ascended?3400:4500);
+      this.magicFrame(a);
+      this.host.notify(cfg.moves[move].name+' · '+advice[move]);
+    }else this.drawTelegraph(a);
     this.trace('telegraph:'+move);
   }
   private strikeUpdate(delta:number):Intent {
@@ -259,9 +288,11 @@ export class WardenEncounter {
     if(!a||!actor)return neutral;
     a.time+=delta;
     const info=cfg.moves[a.move];
+    if(a.stage==='strike'&&a.cast)this.advanceCast(a);
+    if(this.attack!==a)return neutral;
+    if(a.stage!=='recovery')this.magicFrame(a);
     if(a.stage==='warning'){
       if(a.time<info.warn)return neutral;
-      this.field.clear();
       a.stage='strike';
       a.time=0;
       if(a.move==='charge'){
@@ -274,7 +305,7 @@ export class WardenEncounter {
     if(a.stage==='recovery'){
       if(a.time>=info.recovery){
         this.clearAttack();
-        this.attackCooldown=180;
+        this.attackCooldown=65;
       }
       return neutral;
     }
@@ -282,28 +313,85 @@ export class WardenEncounter {
       const [vx,vy]=vector[a.direction],p=actor.point,target=this.host.player();
       const dx=target[0]-p[0],dy=target[1]-p[1];
       if(dx*vx+dy*vy>=-13&&dx*vx+dy*vy<27&&Math.abs(dx*(-vy)+dy*vx)<info.halfWidth+6)this.hit(p,a.move);
-      if(a.time>=info.active||!this.navigation.allows(scalePoint(p,[vx,vy],7),'mounted')){
+      if(this.attack!==a)return neutral;
+      const remaining=info.range-distance(a.origin,p);
+      if(remaining<=.1||a.time>=info.active||!this.navigation.allows(scalePoint(p,[vx,vy],7),'mounted')){
         a.stage='recovery';
         a.time=0;
+        this.field.clear();
         this.trace('recovery:'+a.move);
         return neutral;
       }
-      return {heading:a.direction,pace:'fast',guard:false,multiplier:cfg.chargeMultiplier};
+      return {heading:a.direction,pace:'fast',guard:false,multiplier:cfg.chargeMultiplier,maxStep:remaining};
     }
-    if(a.move==='veil'||a.move==='hoof'){
+    if(a.move==='veil'||a.move==='hoof'||a.move==='prison'){
       const frame=actor.snapshot().index??0;
-      const trigger=a.move==='veil'?cfg.moves.veil.impactFrame:cfg.moves.hoof.impactFrame;
-      if(!a.tested&&actor.clip?.action==='rear'&&frame>=trigger){
+      const trigger=cfg.moves[a.move].impactFrame;
+      if(a.impact===undefined&&actor.clip?.action==='rear'&&frame>=trigger){
         this.trace('contact:'+a.move);
         this.resolveStrike(a);
       }
     }
-    if(a.time>info.active||(a.time>250&&actor.canAct&&actor.clip?.action!==info.action)){
+    if(this.attack!==a)return neutral;
+    if(a.tested)this.field.clear();
+    if(a.time>info.active||(a.time>250&&actor.canAct&&actor.clip?.action!==info.action&&
+        (!a.cast||a.cast.elapsed>=a.cast.duration))){
+      this.field.clear();
+      this.magic.clear();
       a.stage='recovery';
       a.time=0;
       this.trace('recovery:'+a.move);
     }
     return neutral;
+  }
+  private track(delta:number):void{
+    const now=this.host.player(),last=this.previousTarget;
+    this.previousTarget=[now[0],now[1]];
+    if(!last||delta<=0)return;
+    const gain=1-Math.exp(-delta/96);
+    const dx=now[0]-last[0],dy=now[1]-last[1];
+    const factor=Math.min(1000/delta,140/Math.max(.01,Math.hypot(dx,dy)));
+    this.velocity=[this.velocity[0]*(1-gain)+dx*factor*gain,this.velocity[1]*(1-gain)+dy*factor*gain];
+  }
+  private predict(seconds:number):Point{
+    return scalePoint(this.host.player(),this.velocity,seconds);
+  }
+  private pursue(actor:HeadlessWarden,target:Point,mounted:boolean):Intent {
+    const from=actor.point, gap=distance(from,target);
+    if(gap<6)return neutral;
+    const dx=target[0]-from[0],dy=target[1]-from[1];
+    const travel:Point=[dx/gap,dy/gap];
+    // Keep the directional art stable near the diagonal. Sweep the actual diagonal against Tiled.
+    const [u,v]=vector[actor.facing];
+    const ahead=dx*u+dy*v,side=Math.abs(dy*u-dx*v);
+    let heading:Direction|null=ahead>side*.76?actor.facing:toward(from,target);
+    const step=Math.min(15,gap);
+    const direct=distance(from,this.navigation.move(from,travel,step,actor.form))>=step-.1;
+    if(!direct)heading=this.route(target,actor.form);
+    return {heading,travel:direct?travel:undefined,pace:mounted&&gap<119?'trot':'fast',
+      guard:false,multiplier:mounted?(gap<119?1.52:1.2):(this.ascended?1.32:1.17),maxStep:gap};
+  }
+  private chooseSpell(mounted:boolean,gap:number,circling:boolean,retreating:boolean):Spell|undefined {
+    if(this.meter<this.nextSpell||gap>196)return;
+    // Prefer the least recently used spell that fits the current spacing.
+    // Ties favour cutting off moving targets or breaking close pressure.
+    const options:Spell[]=[];
+    if(mounted){
+      if(gap>55&&retreating)options.push('march');
+      if(gap>=58&&circling)options.push('trident');
+      if(gap<=cfg.moves.veil.castRange)options.push('veil');
+      if(gap<=108)options.push('prison');
+      if(gap>=25)options.push('march');
+      if(gap>=46)options.push('trident');
+    }else{
+      if(gap>112)options.push('rift');
+      if(circling)options.push('cross');
+      if(gap>=32&&gap<=116)options.push('resonance');
+      options.push('cross');
+      if(gap>=25)options.push('wisp');
+      if(gap>=36)options.push('rift');
+    }
+    return options.sort((a,b)=>(this.casts.get(a)??0)-(this.casts.get(b)??0))[0];
   }
   private combat(delta:number):Intent {
     const actor=this.actor;
@@ -311,41 +399,57 @@ export class WardenEncounter {
     const mounted=this.state==='MOUNTED_COMBAT';
     if(this.attack)return this.strikeUpdate(delta);
     if(this.guard>0)return {...neutral,guard:true};
-    if(this.attackCooldown>0||!actor.canAct)return neutral;
+    if(!actor.canAct||this.attackCooldown>0)return neutral;
     if(!mounted&&!this.ascended&&this.hp<=Math.round(cfg.hp*cfg.ascensionRatio)){
       this.ascended=true;
-      this.attackCooldown=1780;
+      this.attackCooldown=1050;
       this.host.notify('Soulfire Ascension · Linh Hỏa thức tỉnh.');
       this.trace('ascension');
       void actor.act('soulAwakening');
       return neutral;
     }
-    const target=this.host.player();
-    const gap=distance(actor.point,target);
-    if(!mounted&&this.guardCooldown<=0&&gap<61&&this.plan%3===1){
-      this.guard=cfg.guardMs;
-      this.guardCooldown=cfg.guardCooldownMs;
-      this.trace('guard');
-      return {...neutral,guard:true};
+    const target=this.host.player(),from=actor.point,gap=distance(from,target);
+    const dx=target[0]-from[0],dy=target[1]-from[1];
+    const aim=toward(from,target),[u,v]=vector[aim];
+    const lateral=Math.abs(dx*v-dy*u);
+    const retreating=(this.velocity[0]*dx+this.velocity[1]*dy)/Math.max(1,gap)>46;
+    const circling=Math.abs(this.velocity[0]*v-this.velocity[1]*u)>50;
+    const spell=this.chooseSpell(mounted,gap,circling,retreating);
+    let move:Move;
+    if(mounted){
+      const lined=gap>=88&&gap<=212&&lateral<=19;
+      if(spell)move=spell;
+      else if(lined&&this.lastMove!=='charge'&&
+        distance(from,this.navigation.move(from,vector[aim],cfg.moves.charge.range,'mounted'))>=Math.max(gap-8,cfg.minimumChargeLane)){
+        move='charge';
+      }else if(gap<=50&&this.lastMove!=='hoof'&&(gap<32||circling||this.lastMove==='spearII')){
+        move='hoof';
+      }else move=circling||lateral>11||this.lastMove==='spearI'?'spearII':'spearI';
+    }else{
+      if(this.pendingPlan&&gap>78)this.pendingPlan=undefined;
+      if(this.pendingPlan)move=this.pendingPlan;
+      else if(spell)move=spell;
+      else if(this.guardCooldown<=0&&gap<62&&this.meter-this.lastPlayerHit<1100&&this.lastMove!=='counter'){
+        this.guard=cfg.guardMs;
+        this.guardCooldown=cfg.guardCooldownMs;
+        this.trace('guard');
+        return {...neutral,guard:true};
+      }else if(this.lastMove==='swordII'||(gap>53&&gap<=62&&!circling))move='swordIII';
+      else move=circling||lateral>16||this.lastMove==='swordI'?'swordII':'swordI';
     }
-    const moves=mounted?mountedPlan:footPlan;
-    const planned=this.pendingPlan??moves[this.plan%moves.length];
-    const aim=toward(actor.point,target),v=vector[aim],dx=target[0]-actor.point[0],dy=target[1]-actor.point[1];
-    const lane=planned==='charge'?distance(actor.point,this.navigation.move(actor.point,v,cfg.moves.charge.range,actor.form)):Infinity;
-    const move=lane<cfg.minimumChargeLane
-      ? (this.plan%2===0?'spearI':'spearII') : planned;
-    const info=cfg.moves[move],lateral=Math.abs(dx*(-v[1])+dy*v[0]);
-    if(gap>Math.min(info.range+5,move==='charge'?184:126)||lateral>Math.max(18,info.halfWidth-4)){
-      const p:Point=lateral>Math.max(18,info.halfWidth-4)
-        ?(v[0]?[actor.point[0],target[1]]:[target[0],actor.point[1]]):target;
-      const heading=this.route(p,actor.form)??this.route(target,actor.form);
-      return {heading,pace:mounted?(gap>165?'fast':mountedSpeed):gap>91?'fast':'walk',guard:false};
+    const info=cfg.moves[move];
+    const radial=move==='hoof'||move==='veil'||move==='resonance'||move==='prison'||move==='cross';
+    if(!radial&&!isSpell(move)&&(gap>info.range||lateral>info.halfWidth+1)){
+      const lead=this.predict(gap>100?.18:.075);
+      const goal=this.navigation.allows(lead,actor.form)?lead:target;
+      return this.pursue(actor,goal,mounted);
     }
-    if(actor.facing!==aim)return {heading:aim,pace:'walk',guard:false};
-    this.plan++;
+    if(!radial&&actor.facing!==aim)return {heading:aim,pace:'walk',guard:false};
+    this.lastMove=move;
     this.beginStrike(move);
     return neutral;
   }
+
   private updateDismount(delta:number):Intent {
     const actor=this.actor;
     if(!actor)return neutral;
@@ -368,6 +472,22 @@ export class WardenEncounter {
     const way=this.route(point(cfg.arena.handoff),'mounted');
     return {heading:way??(this.mountedStalls%2?'South':'West'),pace:'walk',guard:false};
   }
+  // Both fighters stay inside the playable strip between the HUD and the inventory.
+  private frameDuel(ms:number,snap=false):void {
+    if(!this.actor||!this.framing)return;
+    const camera=this.scene.cameras.main,player=this.host.player(),enemy=this.actor.point;
+    const x=Phaser.Math.Clamp((player[0]-enemy[0])*.41,-122,122);
+    const y=Phaser.Math.Clamp((player[1]-enemy[1])*.46+28,-78,112);
+    const blend=snap?1:1-Math.exp(-ms/120);
+    camera.setFollowOffset(Phaser.Math.Linear(camera.followOffset.x,x,blend),
+      Phaser.Math.Linear(camera.followOffset.y,y,blend));
+    camera.setZoom(1.8);
+  }
+  private releaseCamera():void{
+    if(!this.framing)return;
+    this.framing=false;
+    this.scene.cameras.main?.setFollowOffset(0,0).setZoom(this.cameraZoom);
+  }
   update(delta:number):void {
     const actor=this.actor;
     if(!actor||this.abort.signal.aborted||this.state==='DORMANT')return;
@@ -386,7 +506,11 @@ export class WardenEncounter {
     this.poiseTime=Math.max(0,this.poiseTime-dt);
     if(!this.poiseTime)this.poise=0;
     let intent=neutral;
-    if(active(this.state))intent=this.combat(dt);
+    if(active(this.state)){
+      this.track(dt);
+      intent={...this.combat(dt),combat:true};
+    }
+    this.frameDuel(dt);
     if(this.state==='TRANSITION_PENDING'||this.state==='DISMOUNTING')intent=this.updateDismount(delta);
     if(this.state==='DEFEATED'||this.state==='RECOGNITION'){
       this.defeatedMotion+=dt;
@@ -417,6 +541,7 @@ export class WardenEncounter {
       this.select('RECOGNITION');
       this.clearAttack();
       this.actor.interrupt();
+      this.releaseCamera();
       this.host.victory();
     }
   }
@@ -428,13 +553,14 @@ export class WardenEncounter {
     if(!hit.isAoE&&dx*(hit.x-hit.playerX)+dy*(hit.y-hit.playerY)<-20)return false;
     if(Math.hypot(hit.x-nearestX,hit.y-nearestY)>hit.radius)return false;
     const heavy=!!(hit.isHeavy||hit.isWeaponArt);
+    this.lastPlayerHit=this.meter;
     const guarded=this.guard>0&&!heavy;
     const vulnerability=this.attack?.stage==='recovery'?cfg.recoveryPunishFactor:1;
     this.damage(Math.max(1,Math.round(damage*(guarded?cfg.guardDamageFactor:vulnerability))));
     if(!active(this.state))return true;
     if(guarded){
       this.guard=0;
-      this.attackCooldown=260;
+      this.attackCooldown=125;
       this.pendingPlan='counter';
       this.trace('guard_counter_armed');
     }else{
@@ -442,7 +568,7 @@ export class WardenEncounter {
       this.poiseTime=cfg.poiseResetMs;
       if(this.poise>=cfg.poiseThreshold){
         this.stagger(cfg.staggerMs);
-      }else if(!this.attack&&!mounted&&this.dodgeCooldown<=0&&this.plan%3===2){
+      }else if(!this.attack&&!mounted&&this.dodgeCooldown<=0&&heavy&&this.actor.canAct&&Math.hypot(dx,dy)<57&&this.guard<=0){
         this.dodgeCooldown=cfg.dodgeCooldownMs;
         void this.actor.act('dodge');
         this.trace('dodge');
@@ -463,7 +589,7 @@ export class WardenEncounter {
   }
   lantern(p:Point):void {
     if(!this.actor||!active(this.state)||this.attack?.stage!=='warning'||
-      (this.attack.move!=='veil'&&this.attack.move!=='resonance')||distance(this.actor.point,p)>cfg.lightRadius)return;
+      !isSpell(this.attack.move)||distance(this.actor.point,p)>cfg.lightRadius)return;
     this.trace('lantern_interrupt');
     this.stagger(cfg.staggerMs);
   }
@@ -498,6 +624,8 @@ export class WardenEncounter {
     this.horse?.destroy();
     this.warmed?.release();
     this.atlas?.destroy();
+    this.releaseCamera();
+    this.magic.destroy();
     this.field.destroy();
   }
 }
