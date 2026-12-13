@@ -8213,48 +8213,16 @@ export class WorldBuilder {
 
   private renderSubRootCellarDecorations(zone: ZoneData): void {
     const b = zone.bounds;
-    // Cột trụ đá trung tâm với rễ cây đại thụ đâm xuyên vách đá
-    const pillarGfx = this.scene.add.graphics();
-    pillarGfx.fillStyle(0x242d25, 1);
-    pillarGfx.fillRoundedRect(b.x + 280, b.y + 160, 80, 60, 6);
-    pillarGfx.lineStyle(2, 0x4a6b4e, 0.85);
-    pillarGfx.strokeRoundedRect(b.x + 280, b.y + 160, 80, 60, 6);
-    pillarGfx.setDepth(b.y + 190);
-    this.registerCullable(pillarGfx, b.x + 320, b.y + 190, 60);
-
-    // Dây leo và rễ cây đại thụ xoắn quanh cột vách đá
-    const rootsGfx = this.scene.add.graphics();
-    rootsGfx.lineStyle(3, 0x5a4228, 0.9);
-    rootsGfx.lineBetween(b.x + 270, b.y + 150, b.x + 370, b.y + 230);
-    rootsGfx.lineBetween(b.x + 370, b.y + 150, b.x + 270, b.y + 230);
-    rootsGfx.lineBetween(b.x + 250, b.y + 130, b.x + 300, b.y + 180);
-    rootsGfx.setDepth(b.y + 195);
-    this.registerCullable(rootsGfx, b.x + 320, b.y + 190, 60);
-
-    // Vũng nước ngầm thanh khiết trong vắt để nấu trà
-    const springGfx = this.scene.add.graphics();
-    springGfx.fillStyle(0x1a4850, 0.75);
-    springGfx.fillEllipse(b.x + 420, b.y + 240, 56, 34);
-    springGfx.lineStyle(1.5, 0x38b2ac, 0.65);
-    springGfx.strokeEllipse(b.x + 420, b.y + 240, 56, 34);
-    springGfx.setDepth(b.y + 230);
-    this.registerCullable(springGfx, b.x + 420, b.y + 240, 50);
-
+    // Masonry, spring and fungus have a single owner in the Tiled scene.
     // Khóm nấm rừng quý hiếm phát huỳnh quang lam ngọc
     const bioGfx = this.scene.add.graphics();
-    bioGfx.fillStyle(0x38b2ac, 0.28);
+    bioGfx.fillStyle(0x38b2ac, 0.11);
     bioGfx.fillCircle(b.x + 120, b.y + 140, 36);
     bioGfx.fillCircle(b.x + 200, b.y + 180, 50);
     bioGfx.fillCircle(b.x + 440, b.y + 180, 50);
 
-    // Mũ nấm tí hon phát sáng
-    bioGfx.fillStyle(0x4fd1c5, 0.9);
-    bioGfx.fillCircle(b.x + 115, b.y + 138, 4);
-    bioGfx.fillCircle(b.x + 123, b.y + 142, 3);
-    bioGfx.fillCircle(b.x + 195, b.y + 176, 5);
-    bioGfx.fillCircle(b.x + 204, b.y + 182, 4);
     bioGfx.setDepth(DEPTH_GROUND_DECALS);
-    this.registerCullable(bioGfx, b.x + 320, b.y + 180, 150);
+    this.registerCullable(bioGfx, b.x + 320, b.y + 180, 240);
   }
 
   private renderSubWhisperingClearingDecorations(zone: ZoneData): void {

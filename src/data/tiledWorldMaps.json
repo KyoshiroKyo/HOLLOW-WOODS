@@ -200,7 +200,8 @@
       "../../environment/v14/village/prop_barrel_aged_v14.png",
       "../../environment/props/prop_lantern_post.png",
       "../../environment/foliage/decal_pebbles_stones.png",
-      "../../environment/props/prop_cauldron_tripod.png"
+      "../../environment/props/prop_cauldron_tripod.png",
+      "../../environment/v14/tiles/tile_stone_floor_v14.png"
     ]
   },
   {
@@ -217,7 +218,11 @@
       "../../environment/v14/foliage/prop_swamp_cattails_v14.png",
       "../../environment/vigil/iris.png",
       "../../environment/props/prop_cauldron_tripod.png",
-      "../../environment/v14/village/prop_chopped_wood_v14.png"
+      "../../environment/v14/village/prop_chopped_wood_v14.png",
+      "../../environment/v14/tiles/tile_stone_floor_v14.png",
+      "../../environment/v14/props/rock_large_mossy_v14.png",
+      "../../environment/v14/props/prop_ancient_monolith_v14.png",
+      "../../environment/foliage/decal_swamp_puddle.png"
     ]
   }
 ]
