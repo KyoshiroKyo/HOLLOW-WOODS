@@ -235,7 +235,7 @@ export class WorldBuilder {
 
     this.composeNestedGround('deep_forest', 'sub_whispering_clearing', 46);
     this.buildMordricOathGate();
-    this.composeNestedGround('silent_mire', 'ancient_rune_puzzle', 0);
+    this.composeNestedGround('silent_mire', 'ancient_rune_puzzle', 42);
     for (const zone of this.zones.values()) {
       if (zone.id !== 'forgotten_sanctum' || this.tiledMaps.has(zone.id)) this.setupZoneColliders(zone);
       this.setupZoneInteractables(zone);

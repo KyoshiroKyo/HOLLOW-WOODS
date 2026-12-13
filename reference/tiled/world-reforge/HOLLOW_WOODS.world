@@ -120,6 +120,13 @@
       "y": 1440,
       "width": 1120,
       "height": 640
+    },
+    {
+      "fileName": "../../../public/assets/maps/forgotten-sanctum/forgotten_sanctum.tmj",
+      "x": 6144,
+      "y": -2880,
+      "width": 3328,
+      "height": 2560
     }
   ]
 }

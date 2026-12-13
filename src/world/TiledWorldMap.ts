@@ -278,6 +278,16 @@ export class TiledWorldMap {
       for (const layer of this.layers) {
         const columns = layer.width!;
         context.globalAlpha = layer.opacity;
+        // A sequential painted sheet needs a single blit, not one draw per cell.
+        // Tiled edits, flipped gids and sparse overlays retain the per-tile path.
+        if (layer.name === 'Ground') {
+          const ground = tilesets.find(s => s.firstgid === layer.data![0]);
+          if (ground && !ground.spacing && !ground.margin && ground.columns === columns &&
+              layer.data!.every((gid,i) => gid === ground.firstgid+i)) {
+            context.drawImage(ground.source,0,0);
+            continue;
+          }
+        }
         layer.data!.forEach((rawGid, index) => {
           const gid = rawGid & GID_MASK;
           if (gid === 0) return;
