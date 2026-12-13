@@ -735,6 +735,14 @@ export class ZoneConnectionRegistry {
   // ===========================================================================
 
   private registerSanctumPortalConnections(): void {
+    const clearing = zonesData.zones.find(zone => zone.id === 'sub_whispering_clearing');
+    if (clearing && !this.zoneNodes.has('sub_whispering_clearing')) {
+      this.zoneNodes.set('sub_whispering_clearing', {
+        id: 'sub_whispering_clearing', displayName: clearing.name, titleVietnamese: clearing.titleVietnamese,
+        tier: 'LAYER_2_FRONTIER', tierName: clearing.tierName ?? '', bounds: clearing.bounds,
+        defaultSpawn: clearing.defaultSpawn, status: 'active', neighbors: [],
+      });
+    }
     for (const from of ['sub_whispering_clearing', 'forgotten_sanctum'] as const) {
       const route = this.getRuntimeExits(from).find(exit => exit.toZone ===
         (from === 'forgotten_sanctum' ? 'sub_whispering_clearing' : 'forgotten_sanctum'));
