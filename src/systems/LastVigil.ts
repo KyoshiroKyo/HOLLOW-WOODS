@@ -18,6 +18,7 @@ const sites:Site[]=data.sites.map(([id,zone,x,y,title])=>({
 }));
 const stoneIds=['stone1','stone2','stone3'];
 const trailIds=['trail1','trail2','trail3'];
+const phaseTwoCheckpoint='wdn06r1_phase2_checkpoint';
 const flags=(id:string)=>'wdn05_'+id;
 const clues:Record<string,string>={
   hoof:'Dấu móng hằn sâu rồi quay lại. Vết khắc trên đá cũng hướng về lối bắc.',
@@ -45,7 +46,7 @@ export interface VigilHost {
   changed():void;
   battleCinematic(beats:CinematicDialogueBeat[],finished:()=>void):void;
   hitPlayer(hit:WardenHit):boolean;
-  preBattleSave():SaveData;
+  battleSave(name:string, position?:{x:number;y:number}):SaveData;
   savedAfterBattle():void;
 }
 export class LastVigil {
@@ -290,7 +291,8 @@ export class LastVigil {
     const ticket=++this.battleLoad;
     this.battleStarting=true;
     this.clearAppearance();
-    if(!won)this.recovery=this.host.preBattleSave();
+    const resumeOnFoot=!won&&this.state.hasFlag(phaseTwoCheckpoint);
+    if(!won)this.recovery=this.host.battleSave(resumeOnFoot?'PHIÊN GÁC · HẮC KIẾM':'TRƯỚC PHIÊN GÁC');
     try{
       const { WardenEncounter }=await import('../entities/warden/WardenEncounter');
       if(ticket!==this.battleLoad||this.dying)return;
@@ -300,9 +302,15 @@ export class LastVigil {
         cinematic:(beats,onDone)=>this.host.battleCinematic(beats,onDone),
         notify:text=>this.host.message(text),
         hitPlayer:hit=>this.host.hitPlayer(hit),
+        phaseTwo:()=>{
+          if(this.state.hasFlag(phaseTwoCheckpoint))return;
+          this.state.setFlag(phaseTwoCheckpoint);
+          this.recovery=this.host.battleSave('PHIÊN GÁC · HẮC KIẾM',this.recovery?.playerPos);
+        },
         victory:()=>{
           if(this.state.hasFlag(lastVigilVictorious))return;
           this.state.setFlag(lastVigilVictorious);
+          this.state.flags.delete(phaseTwoCheckpoint);
           syncLastVigil(this.state);
           this.recovery=undefined;
           this.host.changed();
@@ -316,7 +324,7 @@ export class LastVigil {
           }
         },
         hoofSfx:()=>this.host.hoofbeats(),
-      },won);
+      },won,resumeOnFoot);
       await this.battle.open();
     }catch(error){
       if(ticket!==this.battleLoad)return;

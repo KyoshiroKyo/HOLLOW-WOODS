@@ -11,7 +11,7 @@
   "tilewidth": 32,
   "tileheight": 32,
   "nextlayerid": 10,
-  "nextobjectid": 1574,
+  "nextobjectid": 1601,
   "properties": [
     {
       "name": "zoneId",
@@ -36176,6 +36176,234 @@
           "rotation": 0,
           "visible": true,
           "gid": 110
+        },
+        {
+          "id": 1526,
+          "name": "fern",
+          "type": "",
+          "x": 986.5,
+          "y": 2037,
+          "width": 37,
+          "height": 23,
+          "rotation": 0,
+          "visible": true,
+          "gid": 109
+        },
+        {
+          "id": 1527,
+          "name": "fern",
+          "type": "",
+          "x": 951,
+          "y": 2048,
+          "width": 30,
+          "height": 19,
+          "rotation": 0,
+          "visible": true,
+          "gid": 109
+        },
+        {
+          "id": 1528,
+          "name": "fern",
+          "type": "",
+          "x": 908,
+          "y": 2068,
+          "width": 44,
+          "height": 26,
+          "rotation": 0,
+          "visible": true,
+          "gid": 109
+        },
+        {
+          "id": 1529,
+          "name": "mossRock",
+          "type": "",
+          "x": 942,
+          "y": 2079,
+          "width": 38,
+          "height": 27,
+          "rotation": 0,
+          "visible": true,
+          "gid": 105
+        },
+        {
+          "id": 1530,
+          "name": "mushrooms",
+          "type": "",
+          "x": 1007.5,
+          "y": 1999,
+          "width": 29,
+          "height": 22,
+          "rotation": 0,
+          "visible": true,
+          "gid": 108
+        },
+        {
+          "id": 1531,
+          "name": "mushrooms",
+          "type": "",
+          "x": 2057.5,
+          "y": 1979,
+          "width": 37,
+          "height": 26,
+          "rotation": 0,
+          "visible": true,
+          "gid": 108
+        },
+        {
+          "id": 1532,
+          "name": "mushrooms",
+          "type": "",
+          "x": 2110,
+          "y": 1961,
+          "width": 32,
+          "height": 25,
+          "rotation": 0,
+          "visible": true,
+          "gid": 108
+        },
+        {
+          "id": 1533,
+          "name": "mushrooms",
+          "type": "",
+          "x": 2145.5,
+          "y": 1950,
+          "width": 33,
+          "height": 24,
+          "rotation": 0,
+          "visible": true,
+          "gid": 108
+        },
+        {
+          "id": 1534,
+          "name": "mushrooms",
+          "type": "",
+          "x": 2183.5,
+          "y": 1937,
+          "width": 31,
+          "height": 25,
+          "rotation": 0,
+          "visible": true,
+          "gid": 108
+        },
+        {
+          "id": 1535,
+          "name": "fern",
+          "type": "",
+          "x": 2131.5,
+          "y": 1964,
+          "width": 45,
+          "height": 30,
+          "rotation": 0,
+          "visible": true,
+          "gid": 109
+        },
+        {
+          "id": 1536,
+          "name": "mossRock",
+          "type": "",
+          "x": 2080,
+          "y": 2035,
+          "width": 42,
+          "height": 28,
+          "rotation": 0,
+          "visible": true,
+          "gid": 105
+        },
+        {
+          "id": 1537,
+          "name": "mossRock",
+          "type": "",
+          "x": 935,
+          "y": 1142,
+          "width": 44,
+          "height": 35,
+          "rotation": 0,
+          "visible": true,
+          "gid": 105
+        },
+        {
+          "id": 1538,
+          "name": "fern",
+          "type": "",
+          "x": 968.5,
+          "y": 1137,
+          "width": 29,
+          "height": 22,
+          "rotation": 0,
+          "visible": true,
+          "gid": 109
+        },
+        {
+          "id": 1539,
+          "name": "fern",
+          "type": "",
+          "x": 1059,
+          "y": 1130,
+          "width": 40,
+          "height": 28,
+          "rotation": 0,
+          "visible": true,
+          "gid": 109
+        },
+        {
+          "id": 1540,
+          "name": "mossRock",
+          "type": "",
+          "x": 1072,
+          "y": 1099,
+          "width": 36,
+          "height": 29,
+          "rotation": 0,
+          "visible": true,
+          "gid": 105
+        },
+        {
+          "id": 1541,
+          "name": "mossRock",
+          "type": "",
+          "x": 1605,
+          "y": 1617,
+          "width": 32,
+          "height": 21,
+          "rotation": 0,
+          "visible": true,
+          "gid": 105
+        },
+        {
+          "id": 1542,
+          "name": "mossRock",
+          "type": "",
+          "x": 1761,
+          "y": 1620,
+          "width": 30,
+          "height": 20,
+          "rotation": 0,
+          "visible": true,
+          "gid": 105
+        },
+        {
+          "id": 1543,
+          "name": "mossRock",
+          "type": "",
+          "x": 1600,
+          "y": 1424,
+          "width": 32,
+          "height": 21,
+          "rotation": 0,
+          "visible": true,
+          "gid": 105
+        },
+        {
+          "id": 1544,
+          "name": "mossRock",
+          "type": "",
+          "x": 1767.5,
+          "y": 1430,
+          "width": 31,
+          "height": 19,
+          "rotation": 0,
+          "visible": true,
+          "gid": 105
         }
       ],
       "visible": true,
@@ -42586,7 +42814,55 @@
           "gid": 104
         },
         {
-          "id": 1526,
+          "id": 1545,
+          "name": "oak",
+          "type": "",
+          "x": 1096,
+          "y": 2052,
+          "width": 160,
+          "height": 154,
+          "rotation": 0,
+          "visible": true,
+          "gid": 100
+        },
+        {
+          "id": 1546,
+          "name": "willow",
+          "type": "",
+          "x": 601,
+          "y": 2029,
+          "width": 154,
+          "height": 150,
+          "rotation": 0,
+          "visible": true,
+          "gid": 101
+        },
+        {
+          "id": 1547,
+          "name": "monolith",
+          "type": "",
+          "x": 926.5,
+          "y": 1143,
+          "width": 31,
+          "height": 53,
+          "rotation": 0,
+          "visible": true,
+          "gid": 104
+        },
+        {
+          "id": 1548,
+          "name": "monolith",
+          "type": "",
+          "x": 1081.5,
+          "y": 1088,
+          "width": 35,
+          "height": 57,
+          "rotation": 0,
+          "visible": true,
+          "gid": 104
+        },
+        {
+          "id": 1549,
           "name": "monolith",
           "type": "",
           "x": 2045,
@@ -42598,7 +42874,7 @@
           "gid": 104
         },
         {
-          "id": 1528,
+          "id": 1551,
           "name": "monolith",
           "type": "",
           "x": 1923,
@@ -42610,7 +42886,7 @@
           "gid": 104
         },
         {
-          "id": 1530,
+          "id": 1553,
           "name": "monolith",
           "type": "",
           "x": 1271,
@@ -42622,7 +42898,7 @@
           "gid": 104
         },
         {
-          "id": 1532,
+          "id": 1555,
           "name": "monolith",
           "type": "",
           "x": 1149,
@@ -42634,7 +42910,7 @@
           "gid": 104
         },
         {
-          "id": 1534,
+          "id": 1557,
           "name": "monolith",
           "type": "",
           "x": 1147,
@@ -42646,7 +42922,7 @@
           "gid": 104
         },
         {
-          "id": 1536,
+          "id": 1559,
           "name": "monolith",
           "type": "",
           "x": 1265,
@@ -42658,7 +42934,7 @@
           "gid": 104
         },
         {
-          "id": 1538,
+          "id": 1561,
           "name": "monolith",
           "type": "",
           "x": 1478,
@@ -42670,7 +42946,7 @@
           "gid": 104
         },
         {
-          "id": 1540,
+          "id": 1563,
           "name": "monolith",
           "type": "",
           "x": 1716,
@@ -42682,7 +42958,7 @@
           "gid": 104
         },
         {
-          "id": 1542,
+          "id": 1565,
           "name": "monolith",
           "type": "",
           "x": 1921,
@@ -42694,7 +42970,7 @@
           "gid": 104
         },
         {
-          "id": 1544,
+          "id": 1567,
           "name": "monolith",
           "type": "",
           "x": 2039,
@@ -51155,7 +51431,7 @@
           "visible": true
         },
         {
-          "id": 1527,
+          "id": 1550,
           "name": "monolith",
           "type": "",
           "x": 2055.8,
@@ -51166,7 +51442,7 @@
           "visible": true
         },
         {
-          "id": 1529,
+          "id": 1552,
           "name": "monolith",
           "type": "",
           "x": 1935,
@@ -51177,7 +51453,7 @@
           "visible": true
         },
         {
-          "id": 1531,
+          "id": 1554,
           "name": "monolith",
           "type": "",
           "x": 1281.8,
@@ -51188,7 +51464,7 @@
           "visible": true
         },
         {
-          "id": 1533,
+          "id": 1556,
           "name": "monolith",
           "type": "",
           "x": 1161,
@@ -51199,7 +51475,7 @@
           "visible": true
         },
         {
-          "id": 1535,
+          "id": 1558,
           "name": "monolith",
           "type": "",
           "x": 1160.2,
@@ -51210,7 +51486,7 @@
           "visible": true
         },
         {
-          "id": 1537,
+          "id": 1560,
           "name": "monolith",
           "type": "",
           "x": 1279.4,
@@ -51221,7 +51497,7 @@
           "visible": true
         },
         {
-          "id": 1539,
+          "id": 1562,
           "name": "monolith",
           "type": "",
           "x": 1488.8,
@@ -51232,7 +51508,7 @@
           "visible": true
         },
         {
-          "id": 1541,
+          "id": 1564,
           "name": "monolith",
           "type": "",
           "x": 1728,
@@ -51243,7 +51519,7 @@
           "visible": true
         },
         {
-          "id": 1543,
+          "id": 1566,
           "name": "monolith",
           "type": "",
           "x": 1934.2,
@@ -51254,7 +51530,7 @@
           "visible": true
         },
         {
-          "id": 1545,
+          "id": 1568,
           "name": "monolith",
           "type": "",
           "x": 2053.4,
@@ -51277,7 +51553,7 @@
       "name": "Sanctum Landmarks",
       "objects": [
         {
-          "id": 1546,
+          "id": 1569,
           "name": "arena",
           "type": "",
           "x": 1648,
@@ -51288,7 +51564,7 @@
           "visible": true
         },
         {
-          "id": 1547,
+          "id": 1570,
           "name": "boss_spawn",
           "type": "",
           "x": 1712,
@@ -51299,7 +51575,7 @@
           "visible": true
         },
         {
-          "id": 1548,
+          "id": 1571,
           "name": "handoff",
           "type": "",
           "x": 1650,
@@ -51310,7 +51586,7 @@
           "visible": true
         },
         {
-          "id": 1549,
+          "id": 1572,
           "name": "refuge",
           "type": "",
           "x": 1920,
@@ -51321,7 +51597,7 @@
           "visible": true
         },
         {
-          "id": 1550,
+          "id": 1573,
           "name": "recognition",
           "type": "",
           "x": 1630,
@@ -51332,7 +51608,7 @@
           "visible": true
         },
         {
-          "id": 1551,
+          "id": 1574,
           "name": "arena_bounds",
           "type": "",
           "x": 1090,
@@ -51343,7 +51619,7 @@
           "visible": true
         },
         {
-          "id": 1552,
+          "id": 1575,
           "name": "garden",
           "type": "",
           "x": 2118,
@@ -51354,7 +51630,7 @@
           "visible": true
         },
         {
-          "id": 1553,
+          "id": 1576,
           "name": "lake",
           "type": "",
           "x": 1023,
@@ -51365,7 +51641,7 @@
           "visible": true
         },
         {
-          "id": 1554,
+          "id": 1577,
           "name": "bridge",
           "type": "",
           "x": 1710,
@@ -51376,7 +51652,7 @@
           "visible": true
         },
         {
-          "id": 1555,
+          "id": 1578,
           "name": "ruins",
           "type": "",
           "x": 1057,
@@ -51387,7 +51663,7 @@
           "visible": true
         },
         {
-          "id": 1556,
+          "id": 1579,
           "name": "entry",
           "type": "",
           "x": 1648,
@@ -51398,7 +51674,7 @@
           "visible": true
         },
         {
-          "id": 1557,
+          "id": 1580,
           "name": "trail1",
           "type": "",
           "x": 1470,
@@ -51409,7 +51685,7 @@
           "visible": true
         },
         {
-          "id": 1558,
+          "id": 1581,
           "name": "trail2",
           "type": "",
           "x": 1710,
@@ -51420,7 +51696,7 @@
           "visible": true
         },
         {
-          "id": 1559,
+          "id": 1582,
           "name": "trail3",
           "type": "",
           "x": 1530,
@@ -51443,7 +51719,7 @@
       "name": "Sanctum Effects",
       "objects": [
         {
-          "id": 1560,
+          "id": 1583,
           "name": "cascade",
           "type": "",
           "x": 2490,
@@ -51454,7 +51730,7 @@
           "visible": true
         },
         {
-          "id": 1561,
+          "id": 1584,
           "name": "cascade",
           "type": "",
           "x": 2560,
@@ -51465,7 +51741,7 @@
           "visible": true
         },
         {
-          "id": 1562,
+          "id": 1585,
           "name": "water_ripples",
           "type": "",
           "x": 2520,
@@ -51476,7 +51752,7 @@
           "visible": true
         },
         {
-          "id": 1563,
+          "id": 1586,
           "name": "water_ripples",
           "type": "",
           "x": 567,
@@ -51487,7 +51763,7 @@
           "visible": true
         },
         {
-          "id": 1564,
+          "id": 1587,
           "name": "water_ripples",
           "type": "",
           "x": 1717,
@@ -51498,7 +51774,7 @@
           "visible": true
         },
         {
-          "id": 1565,
+          "id": 1588,
           "name": "mist",
           "type": "",
           "x": 1648,
@@ -51509,7 +51785,7 @@
           "visible": true
         },
         {
-          "id": 1566,
+          "id": 1589,
           "name": "mist",
           "type": "",
           "x": 699,
@@ -51520,7 +51796,7 @@
           "visible": true
         },
         {
-          "id": 1567,
+          "id": 1590,
           "name": "mist",
           "type": "",
           "x": 1628,
@@ -51531,7 +51807,7 @@
           "visible": true
         },
         {
-          "id": 1568,
+          "id": 1591,
           "name": "mist",
           "type": "",
           "x": 2450,
@@ -51542,7 +51818,7 @@
           "visible": true
         },
         {
-          "id": 1569,
+          "id": 1592,
           "name": "soulfire",
           "type": "",
           "x": 2124,
@@ -51553,7 +51829,7 @@
           "visible": true
         },
         {
-          "id": 1570,
+          "id": 1593,
           "name": "soulfire",
           "type": "",
           "x": 1066,
@@ -51564,7 +51840,7 @@
           "visible": true
         },
         {
-          "id": 1571,
+          "id": 1594,
           "name": "soulfire",
           "type": "",
           "x": 1653,
@@ -51575,7 +51851,7 @@
           "visible": true
         },
         {
-          "id": 1572,
+          "id": 1595,
           "name": "light",
           "type": "",
           "x": 2116,
@@ -51586,13 +51862,57 @@
           "visible": true
         },
         {
-          "id": 1573,
+          "id": 1596,
           "name": "light",
           "type": "",
           "x": 1270,
           "y": 902,
           "width": 175,
           "height": 122,
+          "rotation": 0,
+          "visible": true
+        },
+        {
+          "id": 1597,
+          "name": "light",
+          "type": "",
+          "x": 1182,
+          "y": 2007,
+          "width": 162,
+          "height": 146,
+          "rotation": 0,
+          "visible": true
+        },
+        {
+          "id": 1598,
+          "name": "mist",
+          "type": "",
+          "x": 913,
+          "y": 1880,
+          "width": 236,
+          "height": 92,
+          "rotation": 0,
+          "visible": true
+        },
+        {
+          "id": 1599,
+          "name": "mist",
+          "type": "",
+          "x": 1571,
+          "y": 1500,
+          "width": 220,
+          "height": 86,
+          "rotation": 0,
+          "visible": true
+        },
+        {
+          "id": 1600,
+          "name": "soulfire",
+          "type": "",
+          "x": 1016,
+          "y": 2036,
+          "width": 195,
+          "height": 91,
           "rotation": 0,
           "visible": true
         }

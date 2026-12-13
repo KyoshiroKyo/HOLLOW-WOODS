@@ -173,6 +173,22 @@ for(const [key,x,y,w,h,solid] of [
  ['mossRock',2550,481,103,77,true],['mossRock',2580,528,90,65,true],['mossRock',2575,600,112,71,true],
  ['gate',1648,972,138,86,false],['monolith',1545,961,34,62,true],['monolith',1766,958,34,62,true]
 ])prop(key,x,y,w,h,solid);
+// Authored clusters follow shores, the formal entrance, and the old route.
+for (const [key,x,y,w,h] of [
+  ['fern',1005,2037,37,23],['fern',966,2048,30,19],['fern',930,2068,44,26],
+  ['mossRock',961,2079,38,27],['mushrooms',1022,1999,29,22],
+  ['mushrooms',2076,1979,37,26],['mushrooms',2126,1961,32,25],
+  ['mushrooms',2162,1950,33,24],['mushrooms',2199,1937,31,25],
+  ['fern',2154,1964,45,30],['mossRock',2101,2035,42,28],
+  ['mossRock',957,1142,44,35],['fern',983,1137,29,22],
+  ['fern',1079,1130,40,28],['mossRock',1090,1099,36,29],
+  ['mossRock',1621,1617,32,21],['mossRock',1776,1620,30,20],
+  ['mossRock',1616,1424,32,21],['mossRock',1783,1430,31,19]
+]) prop(key,x,y,w,h,false,'details');
+prop('oak',1176,2052,160,154);
+prop('willow',678,2029,154,150);
+prop('monolith',942,1143,31,53);
+prop('monolith',1099,1088,35,57);
 for(let n=0;n<12;n++){
   const t=(n+.5)*Math.PI/6,x=Math.round(1616+Math.cos(t)*463),y=Math.round(665+Math.sin(t)*264);
   if(y>865&&Math.abs(x-1648)<172)continue;
@@ -189,7 +205,8 @@ for(const [name,x,y,w,h] of [
  ['water_ripples',567,1890,450,246],['water_ripples',1717,1535,490,128],['mist',1648,2380,290,106],
  ['mist',699,2029,390,105],['mist',1628,880,334,84],['mist',2450,588,385,119],
  ['soulfire',2124,2006,583,300],['soulfire',1066,1110,250,122],['soulfire',1653,667,460,216],
- ['light',2116,1930,195,146],['light',1270,902,175,122]
+ ['light',2116,1930,195,146],['light',1270,902,175,122],['light',1182,2007,162,146],
+ ['mist',913,1880,236,92],['mist',1571,1500,220,86],['soulfire',1016,2036,195,91]
 ])marker('fx',name,x,y,w,h);
 const tile=(id,name,data)=>({id,name,type:'tilelayer',visible:true,opacity:1,x:0,y:0,width:cols,height:rows,data});
 const group=(id,name,objects,visible=true)=>({id,name,objects,visible,type:'objectgroup',opacity:1,draworder:'topdown',x:0,y:0});

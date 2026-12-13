@@ -25,7 +25,13 @@ export class SanctumAtmosphere {
       if (x + w < view.left || x - w > view.right || y + h < view.top || y - h > view.bottom) continue;
       const t = this.elapsed / 1000;
       if (name === 'cascade') {
-        this.graphics.fillStyle(0x397875, .8).fillRect(x - w / 2, y, w, h);
+        for (let column = 0; column < 6; column++) {
+          const rate = Math.sin(t * 1.5 + column * 1.4);
+          const left = Math.round(x - w / 2 + column * w / 6);
+          const bottom = h * (.92 + .08 * Math.sin(column + .8));
+          this.graphics.fillStyle(column % 2 === 0 ? 0x397875 : 0x548d83, .66 + rate * .07)
+            .fillRect(left, y + 3 * Math.abs(rate), Math.ceil(w / 6), bottom);
+        }
         for (let i = 0; i < 13; i++) {
           const px = Math.floor(x - w * .46 + i * w / 14);
           const py = Math.floor(y + (t * (65 + i % 4 * 21) + i * 17) % h);
@@ -61,8 +67,18 @@ export class SanctumAtmosphere {
           this.graphics.fillStyle(0xa7c8b6, .035 + i * .008).fillEllipse(px, y - 8 + i * 9, w * (.7 + i * .05), h * (.27 + i * .06));
         }
       } else if (quality !== 'LOW' && name === 'light') {
-        this.graphics.fillStyle(0xb6d4a1, .04).fillEllipse(x, y, w, h);
-        this.graphics.fillStyle(0xc9dfab, .045).fillEllipse(x + 12, y + 8, w * .65, h * .68);
+        const drift = Math.sin(t * .35) * 5;
+        for (let ray = 0; ray < 3; ray++) {
+          const start = x + ray * 16 - 28 + drift;
+          this.graphics.fillStyle(0xb8d4a3, .023 + .011 * ray);
+          this.graphics.fillPoints([
+            new Phaser.Math.Vector2(start, y - h * .5),
+            new Phaser.Math.Vector2(start + 8, y - h * .5),
+            new Phaser.Math.Vector2(start + w * .47, y + h * .36),
+            new Phaser.Math.Vector2(start + w * .18, y + h * .36),
+          ], true);
+        }
+        this.graphics.fillStyle(0xc9dfab, .042).fillEllipse(x + 12, y + 8, w * .65, h * .68);
       }
     }
   }

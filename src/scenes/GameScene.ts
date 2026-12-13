@@ -637,10 +637,10 @@ export class GameScene extends Phaser.Scene {
       changed: () => this.uiScene?.updateQuestTracker(),
       sanctumPortal: returning => void this.crossForgottenSanctum(returning),
       hitPlayer: hit => this.hitFromHeadlessWarden(hit),
-      preBattleSave: () => {
-        const x = this.player.x, y = this.player.y;
-        SaveManager.saveGame('TRƯỚC PHIÊN GÁC', this.currentZoneId, x, y);
-        return SaveManager.buildSaveData('TRƯỚC PHIÊN GÁC', this.currentZoneId, x, y);
+      battleSave: (name, position) => {
+        const { x, y } = position ?? this.player;
+        SaveManager.saveGame(name, this.currentZoneId, x, y);
+        return SaveManager.buildSaveData(name, this.currentZoneId, x, y);
       },
       savedAfterBattle: () => SaveManager.saveGame('PHIÊN GÁC · HẮC KIẾM ĐÃ HẠ', this.currentZoneId, this.player.x, this.player.y),
       battleCinematic: (beats, finished) => {
@@ -1317,7 +1317,7 @@ export class GameScene extends Phaser.Scene {
 
   private handleSaveManual(onLocalSave?: (saved: boolean) => void): boolean {
     if (this.lastVigil?.checkpoint()) {
-      this.uiScene?.showPopupMessage('Phiên gác đang diễn ra. Continue dùng điểm lưu trước trận.');
+      this.uiScene?.showPopupMessage('Phiên gác đang diễn ra. Continue dùng mốc an toàn gần nhất của phiên gác.');
       return false;
     }
     const zone = this.worldBuilder.getActiveZone();
