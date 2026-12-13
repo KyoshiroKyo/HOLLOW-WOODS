@@ -16,6 +16,8 @@
  * 8. Bật / Tắt âm thanh êm ái (Smooth Gain Ramp), loại bỏ hoàn toàn tiếng nổ lách tách (click/pop artifact).
  */
 
+import { audioResource, playMusicSource, releaseMusicSource } from './AudioResource';
+
 export type TerrainType = 'grass' | 'dirt' | 'stone' | 'wood' | 'mud';
 export type AmbienceZone = 'village' | 'forest' | 'mire' | 'crossing';
 
@@ -356,7 +358,7 @@ export class AudioManager {
 
     this.loadingBuffers.add(key);
     try {
-      const res = await fetch(url);
+      const res = await fetch(audioResource(url));
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const contentType = res.headers?.get?.('content-type') || '';
       if (contentType.includes('text/html')) {
@@ -667,7 +669,7 @@ export class AudioManager {
         this.pendingBGMTrack = null;
         this.playBGM(bgm.track, bgm.fadeDuration, bgm.volumeScale);
       }
-      if (this.currentBGMAudio && this.currentBGMAudio.paused) {
+      if (this.currentBGMAudio?.src && this.currentBGMAudio.paused) {
         this.currentBGMAudio.play().catch(() => {});
       }
     }
@@ -1437,7 +1439,7 @@ export class AudioManager {
       this.activeBGMRampInterval = this.rampAudioVolume(this.currentBGMAudio, targetVol, 0.3, () => {
         this.activeBGMRampInterval = null;
       });
-      if (this.currentBGMAudio.paused) {
+      if (this.currentBGMAudio.src && this.currentBGMAudio.paused) {
         this.currentBGMAudio.play().catch(() => {});
       }
       return;
@@ -1457,7 +1459,7 @@ export class AudioManager {
         try {
           oldAudio.pause();
           oldAudio.currentTime = 0;
-          oldAudio.removeAttribute('src');
+          releaseMusicSource(oldAudio);
           oldAudio.load();
         } catch {}
         this.fadingBGMAudios = this.fadingBGMAudios.filter(f => f.audio !== oldAudio);
@@ -1489,11 +1491,12 @@ export class AudioManager {
 
     // 2. Tạo đối tượng HTMLAudioElement mới để Streaming không tốn RAM giải mã PCM
     try {
-      const newAudio = new Audio(bgmUrl);
+      const newAudio = new Audio();
       newAudio.loop = true;
       newAudio.volume = 0;
 
-      const playPromise = newAudio.play();
+      this.currentBGMAudio = newAudio;
+      const playPromise = playMusicSource(newAudio, bgmUrl, () => this.currentBGMAudio === newAudio);
       if (playPromise !== undefined) {
         playPromise.then(() => {
           // Ngăn double-BGM nếu track đã bị đổi hoặc dừng trong lúc promise đang chờ resolve
@@ -1501,7 +1504,7 @@ export class AudioManager {
             try {
               newAudio.pause();
               newAudio.currentTime = 0;
-              newAudio.removeAttribute('src');
+              releaseMusicSource(newAudio);
               newAudio.load();
             } catch {}
             return;
@@ -1521,7 +1524,6 @@ export class AudioManager {
         });
       }
 
-      this.currentBGMAudio = newAudio;
     } catch (e) {
       console.warn('[AudioManager] Không thể khởi tạo streaming BGM:', e);
     }
@@ -1546,7 +1548,7 @@ export class AudioManager {
         try {
           oldAudio.pause();
           oldAudio.currentTime = 0;
-          oldAudio.removeAttribute('src');
+          releaseMusicSource(oldAudio);
           oldAudio.load();
         } catch {}
         this.fadingBGMAudios = this.fadingBGMAudios.filter(f => f.audio !== oldAudio);
@@ -3050,7 +3052,7 @@ export class AudioManager {
       window.clearInterval(fb.intervalId);
       try {
         fb.audio.pause();
-        fb.audio.removeAttribute('src');
+        releaseMusicSource(fb.audio);
       } catch {}
     }
     this.fadingBGMAudios = [];
@@ -4094,7 +4096,7 @@ export class AudioManager {
       window.clearInterval(fb.intervalId);
       try {
         fb.audio.pause();
-        fb.audio.removeAttribute('src');
+        releaseMusicSource(fb.audio);
       } catch {}
     }
     this.fadingBGMAudios = [];

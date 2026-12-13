@@ -1,28 +1,32 @@
-param(
+﻿param(
   [string]$Query = "",
+  [switch]$BinaryPreview,
   [switch]$NoBrowser
 )
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
+$entryPage = if ($BinaryPreview) { 'visual-preview/index.html' } else { 'index.html' }
 $saveStorePath = Join-Path $root ".hw_standalone_saves.json"
 
 # Deterministic localhost ports + cross-port standalone save bridge (43127 / 43128 / 43129)
 $candidatePorts = @(43127, 43128, 43129)
 $port = $null
 
-try {
-  $probeReq = [System.Net.HttpWebRequest]::Create("http://127.0.0.1:43127/p2game.json")
-  $probeReq.Timeout = 350
-  $probeResp = $probeReq.GetResponse()
-  if ($probeResp.StatusCode -eq 200) {
-    $probeResp.Close()
-    $existingUrl = "http://127.0.0.1:43127/index.html${Query}"
-    Write-Host "HOLLOW WOODS server da chay san tai $existingUrl" -ForegroundColor Green
-    if (-not $NoBrowser) { Start-Process $existingUrl }
-    exit 0
-  }
-  $probeResp.Close()
-} catch {}
+$releasePath = Join-Path $root 'dev04-release.json'
+$releaseId = if (Test-Path -LiteralPath $releasePath) {
+  (Get-Content -LiteralPath $releasePath -Raw -Encoding UTF8 | ConvertFrom-Json).releaseId
+}
+foreach ($candidate in $candidatePorts) {
+  try {
+    $marker = Invoke-RestMethod -Uri "http://127.0.0.1:$candidate/dev04-release.json" -TimeoutSec 1
+    if ($releaseId -and $marker.releaseId -eq $releaseId) {
+      $existingUrl = "http://127.0.0.1:$candidate/${entryPage}${Query}"
+      Write-Host "HOLLOW WOODS: $existingUrl" -ForegroundColor Green
+      if (-not $NoBrowser) { Start-Process $existingUrl }
+      exit 0
+    }
+  } catch {}
+}
 
 $listener = $null
 foreach ($candidate in $candidatePorts) {
@@ -50,6 +54,7 @@ $mime = @{
   '.mjs'  = 'application/javascript; charset=utf-8'
   '.css'  = 'text/css; charset=utf-8'
   '.json' = 'application/json; charset=utf-8'
+  '.tmj'  = 'application/json; charset=utf-8'
   '.png'  = 'image/png'
   '.jpg'  = 'image/jpeg'
   '.svg'  = 'image/svg+xml'
@@ -82,8 +87,8 @@ function Write-SaveStore($store) {
   [System.IO.File]::WriteAllText($saveStorePath, $json, [System.Text.UTF8Encoding]::new($false))
 }
 
-$url = "${prefix}index.html${Query}"
-Write-Host "HOLLOW WOODS (PHASER DEV03-R2 OPTIMIZED) dang chay tai $url" -ForegroundColor Green
+$url = "${prefix}${entryPage}${Query}"
+Write-Host "HOLLOW WOODS (DEV05 WORLD AND MELIODAS) dang chay tai $url" -ForegroundColor Green
 Write-Host "Save Bridge kich hoat: chia se save an toan giua cac cong 43127/43128/43129." -ForegroundColor Cyan
 Write-Host "Nhan Ctrl+C hoac dong cua so nay de dung." -ForegroundColor Yellow
 if (-not $NoBrowser) {
@@ -93,64 +98,87 @@ if (-not $NoBrowser) {
 try {
   while ($listener.IsListening) {
     $ctx = $listener.GetContext()
-    $reqPath = $ctx.Request.Url.AbsolutePath
+    try {
+      $reqPath = $ctx.Request.Url.AbsolutePath
 
-    if ($reqPath -eq '/__hw_local_save') {
-      $slot = $ctx.Request.QueryString['slot']
-      if ($slot -ne 'pilot') { $slot = 'prod' }
-      $ctx.Response.Headers.Add('Cache-Control', 'no-store')
-      $ctx.Response.Headers.Add('X-HW-Save-Bridge', '1')
+      if ($reqPath -eq '/__hw_local_save') {
+        $slot = $ctx.Request.QueryString['slot']
+        if ($slot -ne 'pilot') { $slot = 'prod' }
+        $ctx.Response.Headers.Add('Cache-Control', 'no-store')
+        $ctx.Response.Headers.Add('X-HW-Save-Bridge', '1')
 
-      if ($ctx.Request.HttpMethod -eq 'GET') {
-        $store = Read-SaveStore
-        if ($store.ContainsKey($slot) -and -not [string]::IsNullOrWhiteSpace($store[$slot])) {
-          $bytes = [System.Text.Encoding]::UTF8.GetBytes($store[$slot])
-          $ctx.Response.ContentType = 'application/json; charset=utf-8'
-          $ctx.Response.StatusCode = 200
+        if ($ctx.Request.HttpMethod -eq 'GET') {
+          $store = Read-SaveStore
+          if ($store.ContainsKey($slot) -and -not [string]::IsNullOrWhiteSpace($store[$slot])) {
+            $bytes = [System.Text.Encoding]::UTF8.GetBytes($store[$slot])
+            $ctx.Response.ContentType = 'application/json; charset=utf-8'
+            $ctx.Response.StatusCode = 200
+            $ctx.Response.ContentLength64 = $bytes.Length
+            $ctx.Response.OutputStream.Write($bytes, 0, $bytes.Length)
+          } else {
+            $ctx.Response.StatusCode = 204
+          }
+        } elseif ($ctx.Request.HttpMethod -eq 'POST') {
+          $reader = New-Object System.IO.StreamReader($ctx.Request.InputStream, [System.Text.Encoding]::UTF8)
+          $body = $reader.ReadToEnd()
+          $reader.Close()
+          if (-not [string]::IsNullOrWhiteSpace($body)) {
+            $store = Read-SaveStore
+            $store[$slot] = $body
+            Write-SaveStore $store
+          }
+          $ctx.Response.StatusCode = 204
+        } elseif ($ctx.Request.HttpMethod -eq 'DELETE') {
+          $store = Read-SaveStore
+          if ($store.ContainsKey($slot)) { $store.Remove($slot) }
+          Write-SaveStore $store
+          $ctx.Response.StatusCode = 204
+        } else {
+          $ctx.Response.StatusCode = 405
+        }
+        continue
+      }
+
+      $rel = $reqPath.TrimStart('/')
+      if ([string]::IsNullOrWhiteSpace($rel)) { $rel = 'index.html' }
+      $rel = [Uri]::UnescapeDataString($rel) -replace '/', '\'
+      # Serve the original bytes on fetch/XHR routes. Only audio uses these aliases.
+      $sound = $rel -match '^assets\\audio\\[a-zA-Z0-9_\\-]+\.(wbin|mbin)$'
+      if ($sound) { $rel = $rel -replace '\.wbin$', '.wav' -replace '\.mbin$', '.mp3' }
+      $full = [System.IO.Path]::GetFullPath((Join-Path $root $rel))
+      if ($full.StartsWith(($root + '\'), [System.StringComparison]::OrdinalIgnoreCase) -and (Test-Path -LiteralPath $full -PathType Leaf)) {
+        $ext = [System.IO.Path]::GetExtension($full).ToLowerInvariant()
+        $ctx.Response.Headers.Add('X-HW-Save-Bridge', '1')
+        $ctx.Response.ContentType = if ($mime.ContainsKey($ext)) { $mime[$ext] } else { 'application/octet-stream' }
+        if ($sound) {
+          $ctx.Response.ContentType = 'application/octet-stream'
+          $ctx.Response.Headers.Add('Content-Disposition', 'inline')
+          $ctx.Response.Headers.Add('X-Content-Type-Options', 'nosniff')
+        }
+        if ($ext -eq '.html') { $ctx.Response.Headers.Add('Cache-Control', 'no-store') }
+        if ($ctx.Request.HttpMethod -ne 'HEAD') {
+          if ($rel -eq 'index.html') {
+            $html = [System.IO.File]::ReadAllText($full).Replace('</head>', '<meta name="hw-local-audio" content="1"></head>')
+            $bytes = [Text.Encoding]::UTF8.GetBytes($html)
+          } else {
+            $bytes = [System.IO.File]::ReadAllBytes($full)
+          }
           $ctx.Response.ContentLength64 = $bytes.Length
           $ctx.Response.OutputStream.Write($bytes, 0, $bytes.Length)
-        } else {
-          $ctx.Response.StatusCode = 204
         }
-      } elseif ($ctx.Request.HttpMethod -eq 'POST') {
-        $reader = New-Object System.IO.StreamReader($ctx.Request.InputStream, [System.Text.Encoding]::UTF8)
-        $body = $reader.ReadToEnd()
-        $reader.Close()
-        if (-not [string]::IsNullOrWhiteSpace($body)) {
-          $store = Read-SaveStore
-          $store[$slot] = $body
-          Write-SaveStore $store
-        }
-        $ctx.Response.StatusCode = 204
-      } elseif ($ctx.Request.HttpMethod -eq 'DELETE') {
-        $store = Read-SaveStore
-        if ($store.ContainsKey($slot)) { $store.Remove($slot) }
-        Write-SaveStore $store
-        $ctx.Response.StatusCode = 204
       } else {
-        $ctx.Response.StatusCode = 405
+        $ctx.Response.StatusCode = 404
       }
-      $ctx.Response.Close()
-      continue
-    }
-
-    $rel = $reqPath.TrimStart('/')
-    if ([string]::IsNullOrWhiteSpace($rel)) { $rel = 'index.html' }
-    $rel = [Uri]::UnescapeDataString($rel) -replace '/', '\'
-    $full = [System.IO.Path]::GetFullPath((Join-Path $root $rel))
-    if ($full.StartsWith($root, [System.StringComparison]::OrdinalIgnoreCase) -and (Test-Path $full -PathType Leaf)) {
-      $ext = [System.IO.Path]::GetExtension($full).ToLowerInvariant()
-      $ctx.Response.Headers.Add('X-HW-Save-Bridge', '1')
-      $ctx.Response.ContentType = if ($mime.ContainsKey($ext)) { $mime[$ext] } else { 'application/octet-stream' }
-      if ($ctx.Request.HttpMethod -ne 'HEAD') {
-        $bytes = [System.IO.File]::ReadAllBytes($full)
-        $ctx.Response.ContentLength64 = $bytes.Length
-        $ctx.Response.OutputStream.Write($bytes, 0, $bytes.Length)
+    } catch {
+      # A cancelled asset request must not terminate the listener or the save bridge.
+      $cause = $_.Exception.GetBaseException()
+      if ($cause -isnot [Net.HttpListenerException]) {
+        Write-Warning ("Request failed: " + $cause.Message)
+        try { $ctx.Response.StatusCode = 500 } catch {}
       }
-    } else {
-      $ctx.Response.StatusCode = 404
+    } finally {
+      try { $ctx.Response.Close() } catch [Net.HttpListenerException] {}
     }
-    $ctx.Response.Close()
   }
 } finally {
   $listener.Stop()
