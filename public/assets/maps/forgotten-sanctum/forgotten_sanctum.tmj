@@ -11,7 +11,7 @@
   "tilewidth": 32,
   "tileheight": 32,
   "nextlayerid": 10,
-  "nextobjectid": 1601,
+  "nextobjectid": 1645,
   "properties": [
     {
       "name": "zoneId",
@@ -138,6 +138,66 @@
           "imageheight": 24
         }
       ]
+    },
+    {
+      "firstgid": 111,
+      "name": "Vigil flora",
+      "columns": 0,
+      "margin": 0,
+      "spacing": 0,
+      "tilewidth": 52,
+      "tileheight": 64,
+      "tiles": [
+        {
+          "id": 0,
+          "image": "../../environment/props/prop_lantern_post.png",
+          "imagewidth": 32,
+          "imageheight": 64
+        },
+        {
+          "id": 1,
+          "image": "../../environment/vigil/iris.png",
+          "imagewidth": 52,
+          "imageheight": 32
+        },
+        {
+          "id": 2,
+          "image": "../../environment/vigil/rose.png",
+          "imagewidth": 52,
+          "imageheight": 32
+        },
+        {
+          "id": 3,
+          "image": "../../environment/foliage/decal_pebbles_stones.png",
+          "imagewidth": 32,
+          "imageheight": 20
+        },
+        {
+          "id": 4,
+          "image": "../../environment/foliage/decal_autumn_leaves.png",
+          "imagewidth": 36,
+          "imageheight": 24
+        },
+        {
+          "id": 5,
+          "image": "../../environment/vigil/bell.png",
+          "imagewidth": 52,
+          "imageheight": 32
+        },
+        {
+          "id": 6,
+          "image": "../../environment/vigil/rush.png",
+          "imagewidth": 52,
+          "imageheight": 32
+        },
+        {
+          "id": 7,
+          "image": "../../environment/v14/foliage/prop_swamp_cattails_v14.png",
+          "imagewidth": 16,
+          "imageheight": 30
+        }
+      ],
+      "tilecount": 8
     }
   ],
   "layers": [
@@ -36404,6 +36464,402 @@
           "rotation": 0,
           "visible": true,
           "gid": 105
+        },
+        {
+          "id": 1603,
+          "name": "Vigil gardens iris 1530-2276",
+          "visible": true,
+          "rotation": 0,
+          "x": 1491,
+          "y": 2276,
+          "width": 78,
+          "height": 48,
+          "gid": 112
+        },
+        {
+          "id": 1604,
+          "name": "Vigil gardens iris 1779-2276",
+          "visible": true,
+          "rotation": 0,
+          "x": 1740,
+          "y": 2276,
+          "width": 78,
+          "height": 48,
+          "gid": 112
+        },
+        {
+          "id": 1607,
+          "name": "Vigil gardens iris 1562-1511",
+          "visible": true,
+          "rotation": 0,
+          "x": 1523,
+          "y": 1511,
+          "width": 78,
+          "height": 48,
+          "gid": 112
+        },
+        {
+          "id": 1608,
+          "name": "Vigil gardens iris 1842-1508",
+          "visible": true,
+          "rotation": 0,
+          "x": 1803,
+          "y": 1508,
+          "width": 78,
+          "height": 48,
+          "gid": 112
+        },
+        {
+          "id": 1611,
+          "name": "Vigil gardens rose 1040-1215",
+          "visible": true,
+          "rotation": 0,
+          "x": 1001,
+          "y": 1215,
+          "width": 78,
+          "height": 48,
+          "gid": 113
+        },
+        {
+          "id": 1612,
+          "name": "Vigil gardens rose 939-1151",
+          "visible": true,
+          "rotation": 0,
+          "x": 900,
+          "y": 1151,
+          "width": 78,
+          "height": 48,
+          "gid": 113
+        },
+        {
+          "id": 1613,
+          "name": "Vigil gardens iris 1147-1098",
+          "visible": true,
+          "rotation": 0,
+          "x": 1108,
+          "y": 1098,
+          "width": 78,
+          "height": 48,
+          "gid": 112
+        },
+        {
+          "id": 1616,
+          "name": "Vigil gardens iris 1356-978",
+          "visible": true,
+          "rotation": 0,
+          "x": 1317,
+          "y": 978,
+          "width": 78,
+          "height": 48,
+          "gid": 112
+        },
+        {
+          "id": 1617,
+          "name": "Vigil gardens iris 1914-978",
+          "visible": true,
+          "rotation": 0,
+          "x": 1875,
+          "y": 978,
+          "width": 78,
+          "height": 48,
+          "gid": 112
+        },
+        {
+          "id": 1618,
+          "name": "Vigil gardens grit 1254-708",
+          "visible": true,
+          "rotation": 0,
+          "x": 1234,
+          "y": 708,
+          "width": 40,
+          "height": 25,
+          "gid": 114
+        },
+        {
+          "id": 1619,
+          "name": "Vigil gardens grit 1963-664",
+          "visible": true,
+          "rotation": 0,
+          "x": 1943,
+          "y": 664,
+          "width": 40,
+          "height": 25,
+          "gid": 114
+        },
+        {
+          "id": 1620,
+          "name": "Vigil gardens leaves 1841-824",
+          "visible": true,
+          "rotation": 0,
+          "x": 1818.5,
+          "y": 824,
+          "width": 45,
+          "height": 30,
+          "gid": 115
+        },
+        {
+          "id": 1621,
+          "name": "Vigil gardens leaves 1315-583",
+          "visible": true,
+          "rotation": 0,
+          "x": 1292.5,
+          "y": 583,
+          "width": 45,
+          "height": 30,
+          "gid": 115
+        },
+        {
+          "id": 1622,
+          "name": "Vigil gardens grit 1678-511",
+          "visible": true,
+          "rotation": 0,
+          "x": 1658,
+          "y": 511,
+          "width": 40,
+          "height": 25,
+          "gid": 114
+        },
+        {
+          "id": 1623,
+          "name": "Vigil gardens iris 2120-2051",
+          "visible": true,
+          "rotation": 0,
+          "x": 2081,
+          "y": 2051,
+          "width": 78,
+          "height": 48,
+          "gid": 112
+        },
+        {
+          "id": 1624,
+          "name": "Vigil gardens iris 2201-2000",
+          "visible": true,
+          "rotation": 0,
+          "x": 2162,
+          "y": 2000,
+          "width": 78,
+          "height": 48,
+          "gid": 112
+        },
+        {
+          "id": 1625,
+          "name": "Vigil gardens iris 2141-1939",
+          "visible": true,
+          "rotation": 0,
+          "x": 2102,
+          "y": 1939,
+          "width": 78,
+          "height": 48,
+          "gid": 112
+        },
+        {
+          "id": 1626,
+          "name": "Vigil gardens rose 2308-1930",
+          "visible": true,
+          "rotation": 0,
+          "x": 2269,
+          "y": 1930,
+          "width": 78,
+          "height": 48,
+          "gid": 113
+        },
+        {
+          "id": 1627,
+          "name": "Vigil gardens rose 2276-2118",
+          "visible": true,
+          "rotation": 0,
+          "x": 2237,
+          "y": 2118,
+          "width": 78,
+          "height": 48,
+          "gid": 113
+        },
+        {
+          "id": 1628,
+          "name": "Vigil gardens bell 2202-2169",
+          "visible": true,
+          "rotation": 0,
+          "x": 2163,
+          "y": 2169,
+          "width": 78,
+          "height": 48,
+          "gid": 116
+        },
+        {
+          "id": 1629,
+          "name": "Vigil gardens iris 2035-2127",
+          "visible": true,
+          "rotation": 0,
+          "x": 1996,
+          "y": 2127,
+          "width": 78,
+          "height": 48,
+          "gid": 112
+        },
+        {
+          "id": 1630,
+          "name": "Vigil gardens iris 1982-2011",
+          "visible": true,
+          "rotation": 0,
+          "x": 1943,
+          "y": 2011,
+          "width": 78,
+          "height": 48,
+          "gid": 112
+        },
+        {
+          "id": 1631,
+          "name": "Vigil gardens rush 1162-2087",
+          "visible": true,
+          "rotation": 0,
+          "x": 1123,
+          "y": 2087,
+          "width": 78,
+          "height": 48,
+          "gid": 117
+        },
+        {
+          "id": 1632,
+          "name": "Vigil gardens reed 1152-2059",
+          "visible": true,
+          "rotation": 0,
+          "x": 1142,
+          "y": 2059,
+          "width": 20,
+          "height": 38,
+          "gid": 118
+        },
+        {
+          "id": 1633,
+          "name": "Vigil gardens iris 1087-2147",
+          "visible": true,
+          "rotation": 0,
+          "x": 1048,
+          "y": 2147,
+          "width": 78,
+          "height": 48,
+          "gid": 112
+        },
+        {
+          "id": 1634,
+          "name": "Vigil gardens reed 1027-2151",
+          "visible": true,
+          "rotation": 0,
+          "x": 1017,
+          "y": 2151,
+          "width": 20,
+          "height": 38,
+          "gid": 118
+        },
+        {
+          "id": 1635,
+          "name": "Vigil gardens iris 965-2158",
+          "visible": true,
+          "rotation": 0,
+          "x": 926,
+          "y": 2158,
+          "width": 78,
+          "height": 48,
+          "gid": 112
+        },
+        {
+          "id": 1636,
+          "name": "Vigil gardens reed 943-1986",
+          "visible": true,
+          "rotation": 0,
+          "x": 933,
+          "y": 1986,
+          "width": 20,
+          "height": 38,
+          "gid": 118
+        },
+        {
+          "id": 1637,
+          "name": "Vigil gardens iris 971-1932",
+          "visible": true,
+          "rotation": 0,
+          "x": 932,
+          "y": 1932,
+          "width": 78,
+          "height": 48,
+          "gid": 112
+        },
+        {
+          "id": 1638,
+          "name": "Vigil gardens reed 1090-1934",
+          "visible": true,
+          "rotation": 0,
+          "x": 1080,
+          "y": 1934,
+          "width": 20,
+          "height": 38,
+          "gid": 118
+        },
+        {
+          "id": 1639,
+          "name": "Vigil gardens iris 1138-1961",
+          "visible": true,
+          "rotation": 0,
+          "x": 1099,
+          "y": 1961,
+          "width": 78,
+          "height": 48,
+          "gid": 112
+        },
+        {
+          "id": 1640,
+          "name": "Vigil gardens iris 2311-1017",
+          "visible": true,
+          "rotation": 0,
+          "x": 2272,
+          "y": 1017,
+          "width": 78,
+          "height": 48,
+          "gid": 112
+        },
+        {
+          "id": 1641,
+          "name": "Vigil gardens rush 2382-935",
+          "visible": true,
+          "rotation": 0,
+          "x": 2343,
+          "y": 935,
+          "width": 78,
+          "height": 48,
+          "gid": 117
+        },
+        {
+          "id": 1642,
+          "name": "Vigil gardens iris 2381-876",
+          "visible": true,
+          "rotation": 0,
+          "x": 2342,
+          "y": 876,
+          "width": 78,
+          "height": 48,
+          "gid": 112
+        },
+        {
+          "id": 1643,
+          "name": "Vigil gardens reed 2447-846",
+          "visible": true,
+          "rotation": 0,
+          "x": 2437,
+          "y": 846,
+          "width": 20,
+          "height": 38,
+          "gid": 118
+        },
+        {
+          "id": 1644,
+          "name": "Vigil gardens iris 2328-1118",
+          "visible": true,
+          "rotation": 0,
+          "x": 2289,
+          "y": 1118,
+          "width": 78,
+          "height": 48,
+          "gid": 112
         }
       ],
       "visible": true,
@@ -42980,6 +43436,94 @@
           "rotation": 0,
           "visible": true,
           "gid": 104
+        },
+        {
+          "id": 1601,
+          "name": "Vigil gardens lamp 1552-2265",
+          "visible": true,
+          "rotation": 0,
+          "x": 1533,
+          "y": 2265,
+          "width": 38,
+          "height": 77,
+          "gid": 111
+        },
+        {
+          "id": 1602,
+          "name": "Vigil gardens lamp 1756-2265",
+          "visible": true,
+          "rotation": 0,
+          "x": 1737,
+          "y": 2265,
+          "width": 38,
+          "height": 77,
+          "gid": 111
+        },
+        {
+          "id": 1605,
+          "name": "Vigil gardens lamp 1601-1501",
+          "visible": true,
+          "rotation": 0,
+          "x": 1582,
+          "y": 1501,
+          "width": 38,
+          "height": 77,
+          "gid": 111
+        },
+        {
+          "id": 1606,
+          "name": "Vigil gardens lamp 1816-1501",
+          "visible": true,
+          "rotation": 0,
+          "x": 1797,
+          "y": 1501,
+          "width": 38,
+          "height": 77,
+          "gid": 111
+        },
+        {
+          "id": 1609,
+          "name": "Vigil gardens lamp 1601-1354",
+          "visible": true,
+          "rotation": 0,
+          "x": 1582,
+          "y": 1354,
+          "width": 38,
+          "height": 77,
+          "gid": 111
+        },
+        {
+          "id": 1610,
+          "name": "Vigil gardens lamp 1816-1354",
+          "visible": true,
+          "rotation": 0,
+          "x": 1797,
+          "y": 1354,
+          "width": 38,
+          "height": 77,
+          "gid": 111
+        },
+        {
+          "id": 1614,
+          "name": "Vigil gardens lamp 1379-963",
+          "visible": true,
+          "rotation": 0,
+          "x": 1360,
+          "y": 963,
+          "width": 38,
+          "height": 77,
+          "gid": 111
+        },
+        {
+          "id": 1615,
+          "name": "Vigil gardens lamp 1893-963",
+          "visible": true,
+          "rotation": 0,
+          "x": 1874,
+          "y": 963,
+          "width": 38,
+          "height": 77,
+          "gid": 111
         }
       ],
       "visible": true,

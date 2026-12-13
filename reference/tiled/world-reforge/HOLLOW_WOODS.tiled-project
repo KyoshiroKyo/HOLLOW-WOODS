@@ -4,7 +4,8 @@
   "extensionsPath": "",
   "folders": [
     "../../../public/assets/maps/world-reforge",
-    "drafts"
+    "drafts",
+    "../../../public/assets/maps/forgotten-sanctum"
   ],
   "objectTypesFile": "",
   "properties": [],
@@ -12,4 +13,3 @@
     "HOLLOW_WOODS.world"
   ]
 }
-

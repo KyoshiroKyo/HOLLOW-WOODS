@@ -31,6 +31,14 @@
     "../../environment/v14/props/prop_fallen_log_mossy_v14.png",
     "../../environment/foliage/decal_glowing_mushrooms.png",
     "../../environment/v14/foliage/prop_fern_cluster_v14.png",
-    "../../environment/foliage/decal_wild_grass.png"
+    "../../environment/foliage/decal_wild_grass.png",
+    "../../environment/props/prop_lantern_post.png",
+    "../../environment/vigil/iris.png",
+    "../../environment/vigil/rose.png",
+    "../../environment/foliage/decal_pebbles_stones.png",
+    "../../environment/foliage/decal_autumn_leaves.png",
+    "../../environment/vigil/bell.png",
+    "../../environment/vigil/rush.png",
+    "../../environment/v14/foliage/prop_swamp_cattails_v14.png"
   ]
 }

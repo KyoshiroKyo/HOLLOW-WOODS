@@ -1,0 +1,19 @@
+{
+  "title": "Flowers",
+  "author": "SpiderDave",
+  "source": "https://lpc.opengameart.org/content/flowers",
+  "file": "https://lpc.opengameart.org/sites/default/files/plants_2.png",
+  "license": "CC0",
+  "attribution": "No attribution required",
+  "downloaded": "2026-12-13",
+  "sha256": "8f9249e20ea61e7ba386989a2e7f933e783a3aaa6e4cc5b41a759f9aeab10043",
+  "changes": "Color key #222034, 12x24 sprites packed into six layered border arrangements. Original retained in reference/tiled.",
+  "derived": {
+    "iris": "6a708b12c1bffa9955f6f8f50e520788f0f603c09570be21fa33142888c66760",
+    "rose": "9248755a4e5cd65c126f51339c2817b52b3dabfec1746f0b19a046e88d9dddef",
+    "rush": "e6354dabc844dc9febe126e8463609c1c260c88a6f5da4da5151ad6c6d940fe0",
+    "fern": "94fbb01b5aacc2cb06a437d0e0818484111e06403da4622637959ce10ad9ce38",
+    "bell": "4050ce43c94712673f0c84808d47a8e973c2dce70a5ebee010420ead43c9c02e",
+    "cap": "89a941955e6a97f9809d2ed804a7a4ea71ae6c82538ad1dd9612dfdf2afff60c"
+  }
+}

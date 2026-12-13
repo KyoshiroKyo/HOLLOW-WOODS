@@ -18,6 +18,10 @@ export interface CullableItem {
 export class CullingOptimizationModule {
   private static instance: CullingOptimizationModule;
   private cullableList: CullableItem[] = [];
+  // Static props only. Conservative bounds include each sprite's cull radius.
+  private readonly sectors = new Map<string, {
+    minX:number; minY:number; maxX:number; maxY:number; sleeping:boolean; items:CullableItem[]
+  }>();
   private lastLogTime: number = 0;
   private lastViewX: number = Number.NaN;
   private lastViewY: number = Number.NaN;
@@ -42,12 +46,19 @@ export class CullingOptimizationModule {
     const posX = x !== undefined ? x : (gameObject.x || 0);
     const posY = y !== undefined ? y : (gameObject.y || 0);
 
-    this.cullableList.push({
-      gameObject,
-      x: posX,
-      y: posY,
-      radius
-    });
+    const item = {gameObject, x: posX, y: posY, radius};
+    this.cullableList.push(item);
+    const key = Math.floor(posX / 512) + ',' + Math.floor(posY / 512);
+    let sector = this.sectors.get(key);
+    if (!sector) {
+      sector = { minX:Infinity, minY:Infinity, maxX:-Infinity, maxY:-Infinity, sleeping:false, items:[] };
+      this.sectors.set(key, sector);
+    }
+    sector.minX = Math.min(sector.minX, posX - radius);
+    sector.maxX = Math.max(sector.maxX, posX + radius);
+    sector.minY = Math.min(sector.minY, posY - radius);
+    sector.maxY = Math.max(sector.maxY, posY + radius);
+    sector.items.push(item);
     this.isDirty = true;
   }
 
@@ -56,6 +67,7 @@ export class CullingOptimizationModule {
    */
   public clear(): void {
     this.cullableList = [];
+    this.sectors.clear();
     this.lastViewX = Number.NaN;
     this.lastViewY = Number.NaN;
     this.lastViewW = Number.NaN;
@@ -116,6 +128,7 @@ export class CullingOptimizationModule {
     this.lastViewY = view.y;
     this.lastViewW = view.width;
     this.lastViewH = view.height;
+    const invalidate = this.isDirty;
     this.isDirty = false;
     const minX = view.x - margin;
     const maxX = view.right + margin;
@@ -124,12 +137,16 @@ export class CullingOptimizationModule {
 
     let visibleCount = 0;
 
-    for (let i = 0; i < total; i++) {
-      const item = this.cullableList[i];
+    for (const sector of this.sectors.values()) {
+      const outside = sector.maxX < minX || sector.maxY < minY || sector.minX > maxX || sector.minY > maxY;
+      if (outside && sector.sleeping && !invalidate) continue;
+      sector.sleeping = outside;
+      for (const item of sector.items) {
       const obj = item.gameObject;
 
       // Bảo vệ: Tuyệt đối không cull người chơi hoặc thực thể có cờ isPlayer
       if (obj.isPlayer || obj.name === 'wayfarer_player') {
+        sector.sleeping = false;
         visibleCount++;
         continue;
       }
@@ -152,6 +169,7 @@ export class CullingOptimizationModule {
 
       if (isInside) {
         visibleCount++;
+      }
       }
     }
 
