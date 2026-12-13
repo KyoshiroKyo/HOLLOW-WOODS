@@ -1,3 +1,4 @@
+import { mountSkillStrip } from '../ui/SkillStrip';
 import { isVillageSanctuary } from '../world/ZoneSafety';
 import * as Phaser from 'phaser';
 import { BALANCE_CONFIG } from '../config/BalanceConfig';
@@ -668,6 +669,7 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
 
     // 5. Thanh vật phẩm nhanh dưới đáy màn hình đặt tại (640, 688)
     this.buildQuickSlots();
+    mountSkillStrip(this, this.quickSlotContainer);
     // V15-50: Taskbar Biểu Tượng Dọc mép trái phong cách Don't Starve
     this.buildVerticalTaskbar();
     // V15-50A: Thanh Ghim Nhanh Dọc (Quick Craft Pinned Pages Bar - DST Style)

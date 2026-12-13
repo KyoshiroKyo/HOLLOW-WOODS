@@ -34,9 +34,12 @@ import { EquipmentSystem } from '../systems/EquipmentSystem';
 import { FacingDirection, PlayerStats, type WeaponDef } from '../types';
 import { AudioManager } from '../audio/AudioManager';
 
+import { MeliodasSkills, arts, type Art } from '../systems/MeliodasSkills';
+
 type LocomotionGait = 'idle' | 'walk' | 'run';
 
 export type OneShotAction =
+  | 'skill_t' | 'skill_g' | 'skill_cycle'
   | 'interact'
   | 'lantern'
   | 'attack'
@@ -176,6 +179,8 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
   };
 
   // Trạng thái hành động độc quyền (Exclusive Action States)
+  readonly skills = new MeliodasSkills();
+  private lunging = false;
   private _isAttacking: boolean = false;
   private _isHeavyAttacking: boolean = false;
   private _isWeaponArting: boolean = false;
@@ -257,6 +262,7 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     }
 
     // Khởi tạo phím điều khiển
+    this.on(Phaser.Animations.Events.ANIMATION_START, () => { this.anims.timeScale = 1; });
     this.setupInput();
 
     // V1.5-09: Bóng đổ elip mềm ôm sát chân nhân vật theo chiều rộng vai (18px)
@@ -420,6 +426,7 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
       case 'KeyN':
       case 'KeyM':
       case 'KeyK':
+      case 'KeyT': case 'KeyG': case 'KeyY':
       case 'KeyR':
       case 'KeyV':
       case 'KeyZ':
@@ -617,6 +624,7 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
       case 'KeyN':
       case 'KeyM':
       case 'KeyK':
+      case 'KeyT': case 'KeyG': case 'KeyY':
       case 'KeyR':
       case 'KeyV':
       case 'KeyZ':
@@ -983,6 +991,7 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
       code === 'Escape' ||
       code === 'KeyE' ||
       code === 'KeyK' ||
+      code === 'KeyT' || code === 'KeyG' || code === 'KeyY' ||
       code === 'KeyR' ||
       code === 'KeyV' ||
       code === 'KeyZ' ||
@@ -1106,6 +1115,10 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
       this.pendingOneShotActions.add('attack');
     } else if (code === 'KeyK') {
       this.pendingOneShotActions.add('heavy_attack');
+    } else if (code === 'KeyT' || code === 'KeyG' || code === 'KeyY') {
+      if (!event.repeat && !event.ctrlKey && !event.altKey && !event.metaKey) {
+        this.pendingOneShotActions.add(code === 'KeyT' ? 'skill_t' : code === 'KeyG' ? 'skill_g' : 'skill_cycle');
+      }
     } else if (code === 'KeyR') {
       this.pendingOneShotActions.add('weapon_art');
     } else if (code === 'KeyV') {
@@ -1248,6 +1261,7 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
 
   public update(time: number, delta: number): void {
     super.update(time, delta);
+    this.skills.tick(delta);
     this.nextPhysicsGait = 'idle';
     if (this.attackCombo) {
       this.attackCombo.remainingMs -= delta;
@@ -1306,6 +1320,13 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     }
 
     const suppressCombatAfterCinematic = this.isPostCinematicSuppressActive();
+    const castT = this.consumeOneShotAction('skill_t');
+    const castG = this.consumeOneShotAction('skill_g');
+    const cycle = this.consumeOneShotAction('skill_cycle');
+    if (!suppressCombatAfterCinematic && !this.isActionLocked() && !this.eKeyJustPressed) {
+      if (cycle) this.skills.cycle();
+      else if (castT || castG) this.castArt(arts[this.skills.equipped[castT ? 0 : 1]]);
+    }
 
     // Xử lý tấn công cận chiến bằng [SPACE] (tách biệt hoàn toàn khỏi phím [J] Sổ Tay)
     const phaserSpace = this.keySpace ? Phaser.Input.Keyboard.JustDown(this.keySpace) : false;
@@ -1374,7 +1395,7 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
       this.handleMovement();
     } else {
       this.stats.isSprinting = false;
-      if (!this._isRolling) this.setVelocity(0, 0);
+      if (!this._isRolling && !this.lunging) this.setVelocity(0, 0);
     }
 
     // C4-14-11 Display Guardrail: Bảo đảm nhân vật chính luôn hiển thị đầy đủ Sprite (visible = true, alpha = 1)
@@ -1398,14 +1419,19 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     }
 
     // Cập nhật lớp hiển thị đèn lồng hổ phách theo tư thế và nhịp chuyển động (C4-12-07)
-    this.updateLanternVisual();
+    // Lantern follows the resolved frame in POST_UPDATE.
 
   }
 
-  private captureSteppedLocomotion(): void {
+  private resolvedStepSpeed = 0;
+  private substepTime = 0;
+  private captureSteppedLocomotion(seconds: number): void {
     // Arcade steps before GameScene.update selects the next velocity and gait.
     const body = this.body as Phaser.Physics.Arcade.Body | null;
     if (!body?.enable) return;
+    // Arcade aggregates all substeps since the last POST_UPDATE.
+    this.substepTime += seconds;
+    if (this.substepTime > 0) this.resolvedStepSpeed = Math.hypot(body.x-body.prevFrame.x,body.y-body.prevFrame.y) / this.substepTime;
     this.steppedGait = this.nextPhysicsGait;
     this.steppedFacing = this.facing;
     this.hasResolvedMovement = Math.hypot(body.x - body.prevFrame.x, body.y - body.prevFrame.y) >=
@@ -1419,6 +1445,7 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     this.lastPostPhysicsX = this.x;
     this.lastPostPhysicsY = this.y;
 
+    this.substepTime = 0;
     const steppedGait = this.steppedGait;
     this.steppedGait = null;
     if (
@@ -1437,12 +1464,17 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
         let facing = this.steppedFacing;
         if (absX > 2 * absY) facing = actualDx < 0 ? 'left' : 'right';
         else if (absY > 2 * absX) facing = actualDy < 0 ? 'up' : 'down';
+        // Display and combat must agree on the axis that actually cleared a corner.
+        this.facing = facing;
         this.playLocomotion(steppedGait, facing);
+        const reference = steppedGait === 'run' ? PLAYER_SPRINT_SPEED : PLAYER_WALK_SPEED;
+        this.anims.timeScale = Phaser.Math.Clamp(this.resolvedStepSpeed / reference, 0.5, 1.45);
       } else if (steppedGait !== null) {
         this.playIdleAnim();
       }
     }
     this.syncFootShadow();
+    if (this.active && !this._isDead) this.updateLanternVisual();
   }
 
   private syncFootShadow(): void {
@@ -1625,7 +1657,7 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
 
     // V1.5 (BƯỚC V15-02): ĐỒNG BỘ MƯỢT HOẠT ẢNH 4 HƯỚNG VỚI DIRECTION BUFFER 40ms
     // 1. Khi nhân vật vừa từ trạng thái đứng yên bắt đầu di chuyển: cập nhật hướng ngay lập tức (không có độ trễ)
-    if (!this._wasMoving) {
+    if (!this._wasMoving || moveX === 0 || moveY === 0) {
       this._wasMoving = true;
       this.facing = targetDir;
       this.desiredDirection = null;
@@ -2013,13 +2045,25 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     return true;
   }
 
-  private playAttackAnimation(action: CoreCombatAction | 'weapon_art', weapon: WeaponDef): void {
+  private castArt(art: Art): void {
+    const ui = this.scene.scene.get('UIScene') as Phaser.Scene & { showPopupMessage?(text:string):void };
+    if (!this.skills.unlocked(art)) { ui.showPopupMessage?.(art.name + ' · ' + art.requires); return; }
+    if (this.skills.remaining(art)) return;
+    if (!this.scene.anims.exists('wayfarer_' + art.action + '_' + this.facing)) return;
+    if (!this.skills.spend(art)) { ui.showPopupMessage?.('Thiếu thể lực · ' + art.cost); return; }
+    this.playAttackAnimation('attack_combo', EquipmentSystem.getInstance().getActiveWeaponDef(), art);
+  }
+
+  private playAttackAnimation(action: CoreCombatAction | 'weapon_art', weapon: WeaponDef, art?: Art): void {
+    // A same-tick cardinal press wins over the last completed physics step.
+    const input = this.getMovementInputDirection();
+    if (!!input.x !== !!input.y) this.updateFacingDirection(input.x, input.y);
     const heavy = action === 'heavy_attack';
     const weaponArt = action === 'weapon_art';
     const facing = this.facing;
-    const clip = weaponArt ? EXTENDED_SKILL_CLIPS.weapon_art : CORE_COMBAT_CLIPS[action];
-    const atlas = weaponArt ? BLACK_KNIGHT_EXTENDED_SKILLS_KEY : BLACK_KNIGHT_CORE_COMBAT_KEY;
-    const key = `wayfarer_${action}_${facing}`;
+    const clip = art ?? (weaponArt ? EXTENDED_SKILL_CLIPS.weapon_art : CORE_COMBAT_CLIPS[action]);
+    const atlas = weaponArt || (art && art.id !== 'crescent') ? BLACK_KNIGHT_EXTENDED_SKILLS_KEY : BLACK_KNIGHT_CORE_COMBAT_KEY;
+    const key = `wayfarer_${art?.action ?? action}_${facing}`;
     const animation = this.scene.anims.get(key);
     const useAttackClip = animation?.frames.length === CORE_COMBAT_FRAMES &&
       animation.frames.every(frame => frame.textureKey === atlas);
@@ -2036,6 +2080,20 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     this._actionLockTimestamp = 0;
     this.setVelocity(0, 0);
 
+    const dx = facing === 'right' ? 1 : facing === 'left' ? -1 : 0;
+    const dy = facing === 'down' ? 1 : facing === 'up' ? -1 : 0;
+    const angle = Math.atan2(dy,dx);
+    const stopLunge = () => {
+      if (this.lunging) this.setVelocity(0,0);
+      this.lunging = false;
+    };
+    if (art) {
+      this.skills.cue(this.scene,this.x,this.y,art,angle);
+      if (art.id === 'fang') {
+        this.lunging = true;
+        this.setVelocity(dx * 230,dy * 230);
+      }
+    }
     let impactTimer: Phaser.Time.TimerEvent | undefined;
     let endTimer: Phaser.Time.TimerEvent | undefined;
     let struck = false;
@@ -2043,7 +2101,16 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
       if (struck) return;
       struck = true;
       AudioManager.getInstance().playAttackSwing();
-      if (weaponArt) {
+      if (art) {
+        stopLunge();
+        this.skills.cue(this.scene,this.x,this.y,art,angle,true);
+        if (art.id === 'oath') this.skills.empower();
+        else this.emit('player_attack',{
+          skill:art.id, x:this.x+dx*art.reach, y:this.y+dy*art.reach,
+          radius:art.radius, reach:art.reach, facing, weapon, playerX:this.x, playerY:this.y,
+          damageMultiplier:art.damage, poiseDamage:art.poise
+        });
+      } else if (weaponArt) {
         const artCfg = BALANCE_CONFIG.combat.weaponArt;
         this.emit('player_attack', {
           x: this.x,
@@ -2066,6 +2133,7 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
       }
     };
     const clear = () => {
+      stopLunge();
       this.off(events.ANIMATION_UPDATE, onFrame);
       this.off(events.ANIMATION_COMPLETE, onComplete);
       this.off(events.ANIMATION_STOP, onStop);
@@ -2142,7 +2210,7 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
       playerY: this.y,
       isHeavy: heavy,
       poiseDamage: strikeCfg.poiseDamage,
-      damageMultiplier: strikeCfg.damageMultiplier,
+      damageMultiplier: strikeCfg.damageMultiplier * (this.skills.oathMs > 0 ? 1.15 : 1),
       ...(heavy ? {} : { isLight: true }),
     });
   }
@@ -2398,6 +2466,7 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     this.clearDefenseTimer();
     this._isRolling = this._isInvulnerable = this._isTogglingWeapon = this._isParrying = false;
     this.attackCombo = undefined;
+    this.skills.clearEffect();
     this._isDead = true;
     this._isAttacking = false;
     this._isHurt = false;
