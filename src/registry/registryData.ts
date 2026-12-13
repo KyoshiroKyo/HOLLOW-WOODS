@@ -4,6 +4,7 @@ import { ContentEntry, AssetRecord } from './types';
  * TẦNG 3: BẢNG QUẢN LÝ TÀI NGUYÊN ASSET (ASSET REGISTRY)
  */
 export const INITIAL_ASSETS: AssetRecord[] = [
+  { assetId: 'HW-AST-ZON-FORGOTTEN-SANCTUM', category: 'TILE', filePath: 'assets/maps/forgotten-sanctum/forgotten_sanctum.tmj', licenseRef: 'WDN-06 environmental terrain composition from existing Hollow Woods assets' },
   { assetId: 'HW-AST-CHAR-HEADLESSWARDEN', category: 'CHAR', filePath: 'assets/char006/art/RUNTIME_METADATA.json', licenseRef: 'V3.2 Original WDN-03B-R1; rights unverified' },
   // Icon Assets
   { assetId: 'HW-AST-ICON-000001', category: 'ICON', filePath: 'assets/icons/dry_wood.png', dimensions: { width: 24, height: 24 }, licenseRef: 'Custom Pixel Art' },
@@ -792,6 +793,7 @@ export const INITIAL_CONTENT_ENTRIES: ContentEntry[] = [
   // Tiểu khu đề xuất V1.4
   { id: 'HW-ZON-SUB-000001', type: 'ZON', subType: 'SUB', slug: 'abandoned_workshop', nameVi: 'Xưởng Chuông Bỏ Hoang', nameEn: 'Abandoned Bell Workshop', runtimeKey: 'sub_bell_workshop', status: 'PROPOSED_V1_4', introducedIn: '1.4.0' },
   { id: 'HW-ZON-SUB-000002', type: 'ZON', subType: 'SUB', slug: 'root_cellar', nameVi: 'Hầm Rễ Cổ', nameEn: 'Root Cellar', runtimeKey: 'sub_root_cellar', status: 'PROPOSED_V1_4', introducedIn: '1.4.0' },
+  { id: 'HW-ZON-SUB-000004', type: 'ZON', subType: 'SUB', slug: 'forgotten_sanctum', nameVi: 'Thánh Địa Bị Lãng Quên', nameEn: 'The Forgotten Sanctum', runtimeKey: 'forgotten_sanctum', status: 'PROPOSED_V1_4', introducedIn: '1.6.1' },
   { id: 'HW-ZON-SUB-000003', type: 'ZON', subType: 'SUB', slug: 'whispering_clearing', nameVi: 'Khoảng Trống Thì Thầm', nameEn: 'Whispering Clearing', runtimeKey: 'sub_whispering_clearing', status: 'PROPOSED_V1_4', introducedIn: '1.4.0' },
 
   // ==========================================

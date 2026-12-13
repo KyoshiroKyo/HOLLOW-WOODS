@@ -3551,6 +3551,29 @@
           },
           "displayLabel": "Bước vào Thánh Địa Cây Đại Ngàn",
           "description": "Vòm rễ cổ thụ hé mở ánh nắng hổ phách linh thiêng"
+        },
+        {
+          "id": "to_forgotten_sanctum",
+          "fromZone": "sub_whispering_clearing",
+          "toZone": "forgotten_sanctum",
+          "status": "active",
+          "barrierType": "rune_ward",
+          "triggerRect": {
+            "x": 1859,
+            "y": -113,
+            "width": 52,
+            "height": 40
+          },
+          "targetSpawn": {
+            "x": 7792,
+            "y": -554
+          },
+          "returnPoint": {
+            "x": 1898,
+            "y": -123
+          },
+          "displayLabel": "Theo qua Cổng Sương Mù",
+          "description": "Lối sương của Phiên Gác Cuối Cùng"
         }
       ]
     },
@@ -4265,6 +4288,59 @@
           }
         ]
       }
+    },
+    {
+      "id": "forgotten_sanctum",
+      "name": "The Forgotten Sanctum",
+      "titleVietnamese": "Thánh Địa Bị Lãng Quên",
+      "tier": "LAYER_2_FRONTIER",
+      "tierName": "Thánh địa · Phiên Gác Cuối Cùng",
+      "status": "active",
+      "bounds": {
+        "x": 6144,
+        "y": -2880,
+        "width": 3328,
+        "height": 2560
+      },
+      "defaultSpawn": {
+        "x": 7792,
+        "y": -554
+      },
+      "atmosphere": {
+        "fogColor": 1590825,
+        "fogAlpha": 0.34,
+        "ambientLight": 0.69,
+        "ambientColor": 5070960,
+        "titleVietnamese": "THÁNH ĐỊA BỊ LÃNG QUÊN",
+        "subTitleVietnamese": "Dưới màn sương, những ngọn lửa xanh vẫn chờ người thay gác."
+      },
+      "colliders": [],
+      "interactables": [],
+      "transitions": [
+        {
+          "id": "from_forgotten_sanctum",
+          "fromZone": "forgotten_sanctum",
+          "toZone": "sub_whispering_clearing",
+          "status": "active",
+          "barrierType": "rune_ward",
+          "triggerRect": {
+            "x": 7766,
+            "y": -490,
+            "width": 52,
+            "height": 40
+          },
+          "targetSpawn": {
+            "x": 1898,
+            "y": -123
+          },
+          "returnPoint": {
+            "x": 7792,
+            "y": -554
+          },
+          "displayLabel": "Về Khoảng Trống Thì Thầm",
+          "description": "Lối sương của Phiên Gác Cuối Cùng"
+        }
+      ]
     }
   ]
 }

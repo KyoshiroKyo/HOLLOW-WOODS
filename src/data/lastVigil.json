@@ -65,7 +65,7 @@
     [
       "IV",
       "Tiếng Vó Trong Sương",
-      "Chiến mã dừng khi tiếng vó thứ ba tắt. Người cưỡi quay nhìn về phía lữ khách rồi khuất. Ba mốc ở lối đá dẫn lên sân gác phía bắc Rừng Sâu."
+      "Chiến mã dừng khi tiếng vó thứ ba tắt rồi đi khuất trong sương. Chỗ sương tách ra dẫn tới Thánh Địa Bị Lãng Quên. Ba dấu gác dọc đường qua cầu đá chỉ lối lên sân."
     ],
     [
       "V",
@@ -135,37 +135,72 @@
     ],
     [
       "trail1",
-      "deep_forest",
-      2153,
-      -372,
-      "Mốc đường thứ nhất"
+      "forgotten_sanctum",
+      7614,
+      -755,
+      "Dấu móng Linh Hỏa trên lối cổ"
     ],
     [
       "trail2",
-      "deep_forest",
-      2222,
-      -430,
-      "Mốc đường thứ hai"
+      "forgotten_sanctum",
+      7854,
+      -1510,
+      "Bia gác cạnh cầu đá"
     ],
     [
       "trail3",
-      "deep_forest",
-      2254,
-      -482,
-      "Mốc đường thứ ba"
+      "forgotten_sanctum",
+      7674,
+      -1817,
+      "Dấu lời thề trước sân gác"
     ],
     [
       "arena",
-      "deep_forest",
-      2312,
-      -509,
+      "forgotten_sanctum",
+      7792,
+      -2000,
       "Đối diện Người Gác Đường Cổ"
+    ],
+    [
+      "sanctum_entry",
+      "sub_whispering_clearing",
+      1885,
+      -93,
+      "Theo dấu vó qua màn sương"
+    ],
+    [
+      "sanctum_exit",
+      "forgotten_sanctum",
+      7792,
+      -470,
+      "Qua màn sương về Khoảng Trống Thì Thầm"
+    ],
+    [
+      "sanctum_lake",
+      "forgotten_sanctum",
+      7167,
+      -850,
+      "Khảo sát bờ Hồ Linh Hồn"
+    ],
+    [
+      "sanctum_garden",
+      "forgotten_sanctum",
+      8262,
+      -870,
+      "Xem đèn trong Vườn Linh Hỏa"
+    ],
+    [
+      "sanctum_ruins",
+      "forgotten_sanctum",
+      7201,
+      -1770,
+      "Đọc bệ đá ở Tàn Tích Phiên Gác"
     ]
   ],
   "arena": {
-    "x": 2024,
-    "y": -618,
-    "width": 576,
-    "height": 320
+    "x": 7234,
+    "y": -2492,
+    "width": 1050,
+    "height": 624
   }
 }

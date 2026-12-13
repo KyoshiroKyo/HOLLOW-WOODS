@@ -302,6 +302,14 @@ export class JournalModal {
       isImplemented: true
     },
     {
+      id: 'forgotten_sanctum',
+      canonicalName: 'Thánh Địa Bị Lãng Quên', subTitle: 'The Forgotten Sanctum',
+      tier: 'LAYER_2_FRONTIER', tierDisplayName: 'Phiên Gác Cuối Cùng', canvasX: 324, canvasY: 69,
+      description: 'Thánh địa biệt lập sau Cổng Sương Mù. Tiếng vó dẫn qua cầu đá tới sân gác.',
+      landmarks: ['Cổng Sương Mù','Hồ Linh Hồn','Vườn Linh Hỏa','Cầu Đá Cổ','Tàn Tích Phiên Gác'],
+      icon: '✦', isImplemented: true
+    },
+    {
       id: 'sub_whispering_clearing',
       canonicalName: 'Khoảng Trống Thì Thầm',
       subTitle: 'Whispering Clearing',
@@ -1797,6 +1805,7 @@ export class JournalModal {
       case 'sub_bell_workshop': return 'Xưởng Chuông';
       case 'sub_root_cellar': return 'Hầm Rễ';
       case 'sub_whispering_clearing': return 'Thì Thầm';
+      case 'forgotten_sanctum': return 'Thánh Địa';
       default: return id;
     }
   }

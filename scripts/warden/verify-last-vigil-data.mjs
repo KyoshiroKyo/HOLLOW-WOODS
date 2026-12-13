@@ -11,7 +11,8 @@ const zones=read('src/data/zones.json');
 const runtime=read('public/assets/char006/art/RUNTIME_METADATA.json');
 const assetRoot='public/assets/char006/';
 const m=read(assetRoot+'RUNTIME_ASSETS.json');
-const map=read(assetRoot+'arena/last-vigil-arena.tmj');
+const mapRoot='public/assets/maps/forgotten-sanctum/';
+const map=read(mapRoot+'forgotten_sanctum.tmj');
 const locked=['abyssal_chasm','drowned_mire_depths','whispering_grove_sanctum','sunken_crypt_ruins','veil_origin_cavern'];
 const region=new Map(zones.zones.map(z=>[z.id,z]));
 assert.ok(![...lore.questLog,...lore.sideQuestLog].some(q=>q.id===quest.quest.id),'Quest ID overlaps legacy lore');
@@ -20,18 +21,20 @@ const battle=read('src/data/headlessWardenBattle.json');
 const cinematic=read('src/data/headlessWardenCinematic.json');
 assert.equal(battle.id,'CHAR-006');
 assert.ok(battle.hp>0&&battle.phaseThresholdRatio>battle.ascensionRatio&&battle.phaseThresholdRatio<1);
-assert.equal(battle.arena.width,map.width*map.tilewidth);
-assert.equal(battle.arena.height,map.height*map.tileheight);
-assert.equal(battle.arena.x,map.properties.find(prop=>prop.name==='worldX').value);
-assert.equal(battle.arena.y,map.properties.find(prop=>prop.name==='worldY').value);
+const bounds=region.get('forgotten_sanctum').bounds;
+assert.equal(bounds.width,map.width*map.tilewidth);
+assert.equal(bounds.height,map.height*map.tileheight);
+assert.equal(bounds.x,map.properties.find(prop=>prop.name==='worldX').value);
+assert.equal(bounds.y,map.properties.find(prop=>prop.name==='worldY').value);
 assert.deepEqual(quest.arena,{x:battle.arena.x,y:battle.arena.y,width:battle.arena.width,height:battle.arena.height});
-const points=new Map(map.layers.flatMap(layer=>layer.objects??[]).map(object=>[object.type,object]));
-for(const [marker,coordinate] of Object.entries({entry:quest.sites.find(s=>s[0]==='arena').slice(2,4),
-  mounted:battle.arena.spawn,handoff:battle.arena.handoff,warhorse_refuge:battle.arena.horseRefuge,recognition:battle.arena.recognition})){
+const points=new Map(map.layers.find(layer=>layer.name==="Sanctum Landmarks").objects.map(object=>[object.name,object]));
+for(const [marker,coordinate] of Object.entries({arena:quest.sites.find(s=>s[0]==='arena').slice(2,4),
+  boss_spawn:battle.arena.spawn,handoff:battle.arena.handoff,refuge:battle.arena.horseRefuge,recognition:battle.arena.recognition})){
   const point=points.get(marker);
-  assert.deepEqual(coordinate,[battle.arena.x+point.x,battle.arena.y+point.y],marker);
+  assert.deepEqual(coordinate,[bounds.x+point.x,bounds.y+point.y],marker);
 }
-assert.ok(points.get('escape').y>battle.arena.height);
+assert.equal(points.get('arena_bounds').width,battle.arena.width);
+assert.equal(region.get('forgotten_sanctum').transitions[0].toZone,'sub_whispering_clearing');
 assert.ok(!/Meliodas|Blackwood|Hắc Lang/i.test(JSON.stringify(cinematic)),'Boss dialogue identity leakage');
 for(const [id,move] of Object.entries(battle.moves)){
   assert.ok(move.warn>0&&move.recovery>0&&move.range>0&&move.active>0&&move.hp>0,id);
@@ -59,6 +62,6 @@ for(const file of m.original){
   const lineNormalized=/[.]json$/i.test(file.file)?hash(bytes.toString('utf8').replace(/\r\n/g,'\n')):digest;
   assert.ok(digest===file.sha256||lineNormalized===file.sha256,file.file+' hash differs');
 }
-for(const tiles of map.tilesets)assert.ok(fs.existsSync(path.join(root,assetRoot,'arena',tiles.image)),tiles.image);
+for(const image of map.tilesets.flatMap(tiles=>tiles.image?[tiles.image]:tiles.tiles.map(tile=>tile.image)))assert.ok(fs.existsSync(path.join(root,mapRoot,image)),image);
 console.log('Quest ID unique; ' + quest.sites.length + ' sites in active regions; ' + Object.keys(lines).length +
   ' dialogue nodes; 176 clips; '+m.original.length+' imported asset hashes; Tiled materials present.');

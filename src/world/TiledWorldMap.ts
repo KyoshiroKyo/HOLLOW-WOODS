@@ -2,6 +2,7 @@ import * as Phaser from 'phaser';
 import { DEPTH_GROUND_BASE } from '../config/Constants';
 import { ZoneId } from '../types';
 import maps from '../data/tiledWorldMaps.json';
+import sanctum from '../data/forgottenSanctum.json';
 
 interface Bounds {
   x: number;
@@ -85,6 +86,20 @@ export function preloadTiledWorldMaps(scene: Phaser.Scene): void {
   }
 }
 
+export function queueForgottenSanctum(scene: Phaser.Scene): boolean {
+  let queued = false;
+  if (!scene.cache.json.exists(mapKey(sanctum.id))) {
+    scene.load.json(mapKey(sanctum.id), `${sanctum.mapDirectory}/${sanctum.id}.tmj`);
+    queued = true;
+  }
+  for (const image of sanctum.images) {
+    if (scene.textures.exists(textureKey(image))) continue;
+    scene.load.image(textureKey(image), `${sanctum.mapDirectory}/${image}`);
+    queued = true;
+  }
+  return queued;
+}
+
 export class TiledWorldMap {
   private constructor(
     private readonly id: ZoneId,
@@ -95,7 +110,8 @@ export class TiledWorldMap {
     private readonly groundDetails: readonly TiledProp[],
     public readonly collisions: readonly TiledRectangle[],
     private readonly tileSize: number,
-    public readonly encounterMarkers: ReadonlyMap<string, Bounds>
+    public readonly encounterMarkers: ReadonlyMap<string, Bounds>,
+    public readonly effects: ReadonlyArray<Bounds & { name: string }>
   ) {}
 
   static read(scene: Phaser.Scene, id: ZoneId, bounds: Bounds): TiledWorldMap | undefined {
@@ -181,7 +197,7 @@ export class TiledWorldMap {
         }
       }
       const encounterMarkers = new Map<string, Bounds>();
-      const encounterLayer = map.layers.find(layer => layer.name === 'Mordric Encounter');
+      const encounterLayer = map.layers.find(layer => layer.name === (id === 'forgotten_sanctum' ? 'Sanctum Landmarks' : 'Mordric Encounter'));
       for (const marker of encounterLayer?.objects ?? []) {
         if (!marker.name || encounterMarkers.has(marker.name) ||
             ![marker.x, marker.y, marker.width, marker.height].every(Number.isFinite) ||
@@ -196,7 +212,9 @@ export class TiledWorldMap {
           height: marker.height
         });
       }
-      return new TiledWorldMap(id, bounds, tilesets, layers, scenery, groundDetails, collisions, map.tilewidth, encounterMarkers);
+      const effects = (map.layers.find(layer => layer.name === 'Sanctum Effects')?.objects ?? [])
+        .map(obj => ({ ...obj, x: obj.x + bounds.x, y: obj.y + bounds.y }));
+      return new TiledWorldMap(id, bounds, tilesets, layers, scenery, groundDetails, collisions, map.tilewidth, encounterMarkers, effects);
     } catch (error) {
       console.warn(`[World Reforge] Using legacy map for ${id}.`, error);
       return undefined;
@@ -304,6 +322,10 @@ export class TiledWorldMap {
         .setOrigin(0.5, 1).setDepth(prop.y).setDisplaySize(prop.width, prop.height).setName(prop.name);
       register(image, Math.max(prop.width, prop.height));
     }
+  }
+
+  releaseGround(scene: Phaser.Scene): void {
+    if (scene.textures.exists(groundKey(this.id))) scene.textures.remove(groundKey(this.id));
   }
 
   renderGround(scene: Phaser.Scene): void {

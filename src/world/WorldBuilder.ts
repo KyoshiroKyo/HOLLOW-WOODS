@@ -1,4 +1,5 @@
 import * as Phaser from 'phaser';
+import { SanctumAtmosphere } from './SanctumAtmosphere';
 import zonesData from '../data/zones.json';
 import { ZoneData, ZoneId, InteractableSpec, TransitionZone, Point2D } from '../types';
 import { PlayerState } from '../state/PlayerState';
@@ -149,6 +150,7 @@ export class WorldBuilder {
   // V152-07 (#13): Quản lý dựng phân khu bất đồng bộ ưu tiên cụm khởi đầu
   private renderedZones: Set<string> = new Set();
   private pendingDeferredZones: ZoneId[] = [];
+  private sanctumAtmosphere?: SanctumAtmosphere;
   private deferredTimer: Phaser.Time.TimerEvent | null = null;
 
   constructor(scene: Phaser.Scene) {
@@ -235,7 +237,7 @@ export class WorldBuilder {
     this.buildMordricOathGate();
     this.composeNestedGround('silent_mire', 'ancient_rune_puzzle', 0);
     for (const zone of this.zones.values()) {
-      this.setupZoneColliders(zone);
+      if (zone.id !== 'forgotten_sanctum' || this.tiledMaps.has(zone.id)) this.setupZoneColliders(zone);
       this.setupZoneInteractables(zone);
       this.setupZoneTransitions(zone);
     }
@@ -298,7 +300,25 @@ export class WorldBuilder {
     }
   }
 
+  public prepareForgottenSanctum(): boolean {
+    const zone = this.zones.get('forgotten_sanctum');
+    if (!zone) return false;
+    if (!this.tiledMaps.has(zone.id)) {
+      const map = TiledWorldMap.read(this.scene, zone.id, zone.bounds);
+      if (!map?.prepareGround(this.scene)) return false;
+      this.tiledMaps.set(zone.id, map);
+      this.setupZoneColliders(zone);
+    }
+    this.ensureZoneRendered(zone.id);
+    return this.renderedZones.has(zone.id);
+  }
+
+  public updateSanctumAtmosphere(delta: number): void {
+    this.sanctumAtmosphere?.update(delta, this.activeZoneId === 'forgotten_sanctum');
+  }
+
   public ensureZoneRendered(zoneId: string): void {
+    if (zoneId === 'forgotten_sanctum' && !this.tiledMaps.has(zoneId)) return;
     if (this.renderedZones.has(zoneId)) return;
     const zone = this.zones.get(zoneId as ZoneId);
     if (zone) {
@@ -392,6 +412,7 @@ export class WorldBuilder {
     if (map) {
       if (!this.nestedGroundParents.has(id)) map.renderGround(this.scene);
       map.renderScenery(this.scene, (image, radius) => this.registerCullable(image, image.x, image.y, radius));
+      if (id === 'forgotten_sanctum') this.sanctumAtmosphere = new SanctumAtmosphere(this.scene, map.effects);
     } else if (id === 'fog_crossing') {
       this.renderFogCrossingTerrain(bounds);
     } else if (id === 'bellhollow') {
@@ -5219,7 +5240,7 @@ export class WorldBuilder {
     }
 
     // Tự động dựng tường chu vi nếu bật TILED_PIPELINE_CONFIG.enableAutoPerimeterWalls
-    if (TILED_PIPELINE_CONFIG.enableAutoPerimeterWalls && zone.bounds) {
+    if (zone.id !== 'forgotten_sanctum' && TILED_PIPELINE_CONFIG.enableAutoPerimeterWalls && zone.bounds) {
       AutoPerimeterWallsModule.getInstance().generatePerimeterWalls(
         this.colliderGroup,
         zone.bounds,
@@ -8644,6 +8665,8 @@ export class WorldBuilder {
   }
 
   public destroy(): void {
+    this.sanctumAtmosphere?.destroy();
+    this.tiledMaps.get('forgotten_sanctum')?.releaseGround(this.scene);
     if (this.deferredTimer) {
       this.deferredTimer.destroy();
       this.deferredTimer = null;

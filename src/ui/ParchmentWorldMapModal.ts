@@ -14,6 +14,7 @@ import { WorldGatingSystem } from '../world/WorldGatingSystem';
  */
 
 import * as Phaser from 'phaser';
+import sanctum from '../data/forgottenSanctum.json';
 import { PlayerState } from '../state/PlayerState';
 import { HDTextHelper } from '../utils/HDTextHelper';
 import { AudioManager } from '../audio/AudioManager';
@@ -199,13 +200,14 @@ export class ParchmentWorldMapModal {
   }
 
   private readonly regions = (zoneData.zones as ZoneData[]).filter(zone => !WorldGatingSystem.isZonePending(zone.id));
-  private readonly worldLeft = Math.min(...this.regions.map(zone => zone.bounds.x));
-  private readonly worldTop = Math.min(...this.regions.map(zone => zone.bounds.y));
+  private readonly mainland = this.regions.filter(zone => zone.id !== 'forgotten_sanctum');
+  private readonly worldLeft = Math.min(...this.mainland.map(zone => zone.bounds.x));
+  private readonly worldTop = Math.min(...this.mainland.map(zone => zone.bounds.y));
   private readonly mapScale = Math.min(
-    890 / (Math.max(...this.regions.map(zone => zone.bounds.x + zone.bounds.width)) - this.worldLeft),
-    374 / (Math.max(...this.regions.map(zone => zone.bounds.y + zone.bounds.height)) - this.worldTop)
+    890 / (Math.max(...this.mainland.map(zone => zone.bounds.x + zone.bounds.width)) - this.worldLeft),
+    374 / (Math.max(...this.mainland.map(zone => zone.bounds.y + zone.bounds.height)) - this.worldTop)
   );
-  private readonly insets = new Set(['ancient_rune_puzzle', 'sub_whispering_clearing', 'sub_root_cellar', 'sub_bell_workshop']);
+  private readonly insets = new Set(['ancient_rune_puzzle', 'sub_whispering_clearing', 'sub_root_cellar', 'sub_bell_workshop', 'forgotten_sanctum']);
   private readonly atlasKey = 'parchment-map-terrain';
   private terrain?: Phaser.Textures.CanvasTexture;
   private terrainImage?: Phaser.GameObjects.Image;
@@ -352,6 +354,10 @@ export class ParchmentWorldMapModal {
     const gates = WorldGatingSystem.getInstance();
     const topology = ZoneConnectionRegistry.getInstance();
     const located = (x: number, y: number) => {
+      const bounds = sanctum.bounds;
+      if (x >= bounds.x && x <= bounds.x + bounds.width && y >= bounds.y && y <= bounds.y + bounds.height) {
+        return { x: 923, y: 191 };
+      }
       const point = this.project(x, y);
       return { x: 180 + point.x, y: 125 + point.y };
     };

@@ -26,6 +26,7 @@ export type ZoneId =
   | 'sub_bell_workshop'
   | 'sub_root_cellar'
   | 'sub_whispering_clearing'
+  | 'forgotten_sanctum'
   // V1.4 - Expansion Zones (5 Phân Khu Mở Rộng Mới - HW-V14-EXP)
   | 'abyssal_chasm'
   | 'drowned_mire_depths'

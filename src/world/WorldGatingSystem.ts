@@ -116,6 +116,12 @@ export class WorldGatingSystem {
     });
 
     this.registerRule({
+      zoneId: 'forgotten_sanctum', tier: 'LAYER_2_FRONTIER', conditionType: 'flag_required',
+      requiredFlag: 'wdn05_sighting', lockedReasonVietnamese: 'Màn sương vẫn che lối vào Thánh Địa.',
+      hintVietnamese: 'Nghe hết tiếng vó ở Khoảng Trống Thì Thầm trong Phiên Gác Cuối Cùng.'
+    });
+
+    this.registerRule({
       zoneId: 'deep_forest',
       tier: 'LAYER_2_FRONTIER',
       conditionType: 'quest_required',
@@ -245,6 +251,11 @@ export class WorldGatingSystem {
     // Tầng 1 (Core World): luôn luôn mở tự do
     if (rule.tier === 'LAYER_1_CORE' || rule.conditionType === 'always_unlocked') {
       return true;
+    }
+
+    if (zoneId === 'forgotten_sanctum') {
+      return playerState.hasFlag('wdn05_accepted') &&
+        (playerState.hasFlag('wdn05_sighting') || playerState.hasFlag('wdn05_ready'));
     }
 
     const storyQuestId = playerState.getStoryQuestId();

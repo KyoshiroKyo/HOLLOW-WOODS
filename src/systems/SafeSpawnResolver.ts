@@ -10,6 +10,7 @@
  */
 
 import * as Phaser from 'phaser';
+import sanctum from '../data/forgottenSanctum.json';
 import {
   WAYFARER_BODY_WIDTH,
   WAYFARER_BODY_HEIGHT,
@@ -68,13 +69,13 @@ export class SafeSpawnResolver {
     if (!Number.isFinite(x) || !Number.isFinite(y)) return true;
     const foot = SafeSpawnResolver.getFootBoundingBox(x, y, padding);
 
-    // 1. Kiểm tra giới hạn thế giới
-    if (
-      foot.left < SafeSpawnResolver.WORLD_BOUNDS.minX ||
-      foot.right > SafeSpawnResolver.WORLD_BOUNDS.maxX ||
-      foot.top < SafeSpawnResolver.WORLD_BOUNDS.minY ||
-      foot.bottom > SafeSpawnResolver.WORLD_BOUNDS.maxY
-    ) {
+    const b = sanctum.bounds;
+    const inSanctum = foot.left >= b.x && foot.right <= b.x + b.width &&
+      foot.top >= b.y && foot.bottom <= b.y + b.height;
+    if (!inSanctum && (
+      foot.left < SafeSpawnResolver.WORLD_BOUNDS.minX || foot.right > SafeSpawnResolver.WORLD_BOUNDS.maxX ||
+      foot.top < SafeSpawnResolver.WORLD_BOUNDS.minY || foot.bottom > SafeSpawnResolver.WORLD_BOUNDS.maxY
+    )) {
       return true;
     }
 
@@ -160,6 +161,7 @@ export class SafeSpawnResolver {
    */
   public static getSanctuaryFallback(zoneId?: string): { x: number; y: number } {
     switch (zoneId) {
+      case 'forgotten_sanctum': return sanctum.entry;
       case 'fog_crossing':
         // Cửa Ải Sương Mù (bờ hồ nước thanh tịnh)
         return { x: 240, y: 180 };

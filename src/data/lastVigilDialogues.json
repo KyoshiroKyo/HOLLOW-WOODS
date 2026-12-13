@@ -139,5 +139,26 @@
     ],
     "onCompleteFlag": "wdn05_ready",
     "portrait": ""
+  },
+  "wdn06_sanctum_lake": {
+    "speaker": "Lữ khách",
+    "lines": [
+      "Dưới bờ đá có vết móng cũ. Nước vừa chạm tới, một đốm lửa xanh lại nổi lên."
+    ],
+    "portrait": ""
+  },
+  "wdn06_sanctum_garden": {
+    "speaker": "Lữ khách",
+    "lines": [
+      "Có người từng đặt những chén đèn này thành hàng. Một chén còn hướng về con đường qua cầu."
+    ],
+    "portrait": ""
+  },
+  "wdn06_sanctum_ruins": {
+    "speaker": "Lữ khách",
+    "lines": [
+      "Trên bệ đá còn chữ “đợi người thay gác”. Phần ghi tên đã vỡ."
+    ],
+    "portrait": ""
   }
 }

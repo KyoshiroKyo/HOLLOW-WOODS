@@ -1,0 +1,73 @@
+import * as Phaser from 'phaser';
+import { DEPTH_GROUND_BASE } from '../config/Constants';
+import { GraphicsQualitySystem } from '../systems/GraphicsQualitySystem';
+import type { BoundsRect } from '../types';
+
+export class SanctumAtmosphere {
+  private readonly graphics: Phaser.GameObjects.Graphics;
+  private elapsed = 0;
+  private lastDraw = 0;
+  constructor(private readonly scene: Phaser.Scene, private readonly effects: ReadonlyArray<BoundsRect & { name: string }>) {
+    this.graphics = scene.add.graphics().setDepth(DEPTH_GROUND_BASE + 2);
+  }
+
+  update(delta: number, active: boolean): void {
+    this.graphics.setVisible(active);
+    if (!active) return;
+    this.elapsed += delta;
+    if (this.elapsed - this.lastDraw < 43) return;
+    this.lastDraw = this.elapsed;
+    const view = this.scene.cameras.main.worldView;
+    const quality = GraphicsQualitySystem.getInstance().getQuality();
+    this.graphics.clear();
+    for (const source of this.effects) {
+      const { x, y, width: w, height: h, name } = source;
+      if (x + w < view.left || x - w > view.right || y + h < view.top || y - h > view.bottom) continue;
+      const t = this.elapsed / 1000;
+      if (name === 'cascade') {
+        this.graphics.fillStyle(0x397875, .8).fillRect(x - w / 2, y, w, h);
+        for (let i = 0; i < 13; i++) {
+          const px = Math.floor(x - w * .46 + i * w / 14);
+          const py = Math.floor(y + (t * (65 + i % 4 * 21) + i * 17) % h);
+          this.graphics.fillStyle(i % 3 ? 0x9dccc0 : 0xd4e6d3, .49 + .05 * (i % 5))
+            .fillRect(px, py, 2 + i % 3, Math.min(17, y + h - py));
+        }
+        for (let i = 0; i < 5; i++) {
+          const k = (t * .55 + i * .18) % 1;
+          this.graphics.lineStyle(1, 0xa2ddcf, (1 - k) * .46)
+            .strokeEllipse(x, y + h + k * 10, w + 45 * k, 7 + 17 * k);
+        }
+      } else if (name === 'water_ripples') {
+        for (let i = 0; i < 9; i++) {
+          const a = i * 2.399;
+          const frac = (t * .09 + .13 * i) % 1;
+          const px = Math.round(x + Math.cos(a) * w * .26 + Math.sin(t + i) * 5);
+          const py = Math.round(y + Math.sin(a) * h * .24);
+          this.graphics.fillStyle(0x88b7ac, Math.sin(frac * Math.PI) * .48).fillRect(px, py, 4 + Math.round(16 * frac), 1);
+        }
+      } else if (name === 'soulfire') {
+        const count = quality === 'HIGH' ? 22 : quality === 'MEDIUM' ? 13 : 7;
+        for (let i = 0; i < count; i++) {
+          const a = i * 2.399;
+          const flicker = .25 + .23 * Math.sin(i * 3 + t * 1.8);
+          const px = Math.round(x + Math.cos(a) * w * (.15 + (i % 6) * .055) + Math.sin(t + i) * 8);
+          const py = Math.round(y + Math.sin(a) * h * (.13 + (i % 7) * .043) - (t * 6 + i * 4) % 16);
+          this.graphics.fillStyle(0x83c973, flicker * .32).fillEllipse(px, py, 10, 5);
+          this.graphics.fillStyle(0xb5e791, flicker).fillRect(px, py, i % 8 === 0 ? 3 : 2, 2);
+        }
+      } else if (quality !== 'LOW' && name === 'mist') {
+        for (let i = 0; i < 4; i++) {
+          const px = x + Math.sin(t * .22 + i * 1.7) * w * .27;
+          this.graphics.fillStyle(0xa7c8b6, .035 + i * .008).fillEllipse(px, y - 8 + i * 9, w * (.7 + i * .05), h * (.27 + i * .06));
+        }
+      } else if (quality !== 'LOW' && name === 'light') {
+        this.graphics.fillStyle(0xb6d4a1, .04).fillEllipse(x, y, w, h);
+        this.graphics.fillStyle(0xc9dfab, .045).fillEllipse(x + 12, y + 8, w * .65, h * .68);
+      }
+    }
+  }
+
+  destroy(): void {
+    this.graphics.destroy();
+  }
+}

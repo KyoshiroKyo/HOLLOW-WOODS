@@ -18,25 +18,25 @@
   "playerIFrameGraceMs": 570,
   "initialGraceMs": 650,
   "arena": {
-    "x": 2024,
-    "y": -618,
-    "width": 576,
-    "height": 320,
+    "x": 7234,
+    "y": -2492,
+    "width": 1050,
+    "height": 624,
     "spawn": [
-      2360,
-      -483
+      7856,
+      -2159
     ],
     "handoff": [
-      2320,
-      -492
+      7794,
+      -2151
     ],
     "horseRefuge": [
-      2500,
-      -540
+      8064,
+      -2258
     ],
     "recognition": [
-      2348,
-      -477
+      7774,
+      -2190
     ],
     "inset": 12
   },

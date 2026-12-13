@@ -1,4 +1,4 @@
-import { lastVigilAccepted, lastVigilId, lastVigilQuest, vigilJournal } from '../systems/LastVigilProgress';
+import { lastVigilAccepted, lastVigilId, lastVigilQuest, sanctumJournal, vigilJournal } from '../systems/LastVigilProgress';
 import * as Phaser from 'phaser';
 import itemsData from '../data/items.json';
 import loreData from '../data/lore.json';
@@ -761,6 +761,7 @@ export class PlayerState extends Phaser.Events.EventEmitter {
     const allLore = [
       ...loreData.loreEntries,
       ...vigilJournal,
+      ...sanctumJournal,
       ...(((loreData as any).subAreaLoreEntries as LoreEntry[]) || [])
     ];
     let lore = allLore.find(l => l.id === loreId);

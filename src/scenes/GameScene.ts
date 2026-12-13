@@ -16,6 +16,7 @@ import {
 import { BlackKnightPlayer } from '../entities/BlackKnightPlayer';
 import { registerBlackKnightAnimations } from '../animation/BlackKnightAnimations';
 import { WorldBuilder } from '../world/WorldBuilder';
+import { queueForgottenSanctum } from '../world/TiledWorldMap';
 import { CameraSystem } from '../systems/camera/CameraSystem';
 import { DebugOverlay } from '../utils/DebugOverlay';
 import { QA_BUILD, isPilotPreviewSession } from '../debug/DevSessionPolicy';
@@ -272,6 +273,10 @@ export class GameScene extends Phaser.Scene {
     super({ key: SCENE_GAME });
   }
 
+  public preload(): void {
+    if (this.continueSaveData?.zoneId === 'forgotten_sanctum') queueForgottenSanctum(this);
+  }
+
   public init(data: { isContinue?: boolean; saveData?: SaveData; playPilot?: boolean }): void {
     this.pendingNarrativePilot = Boolean(data?.playPilot);
     this.isCinematicPilotActive = false;
@@ -442,10 +447,11 @@ export class GameScene extends Phaser.Scene {
       this.playerState.setFlag('shrine_unlocked');
     } else if (this.isContinueMode && this.continueSaveData) {
       const savedZone = (this.continueSaveData.zoneId as ZoneId) || 'fog_crossing';
+      const sanctumReady = savedZone !== 'forgotten_sanctum' || this.worldBuilder.prepareForgottenSanctum();
       const gating = WorldGatingSystem.getInstance();
       const canContinueIn = (id: ZoneId) =>
         Boolean(this.worldBuilder.getZone(id)) && gating.isZoneUnlocked(id, this.playerState);
-      const unavailable = !canContinueIn(savedZone);
+      const unavailable = !sanctumReady || !canContinueIn(savedZone);
       const entrance = unavailable ? this.worldBuilder.transitions.find(transition =>
         transition.toZone === savedZone && canContinueIn(transition.fromZone)) : undefined;
       const initialZone = unavailable ? entrance?.fromZone ?? 'bellhollow' : savedZone;
@@ -629,6 +635,7 @@ export class GameScene extends Phaser.Scene {
       hoofbeats: () => this.audioManager.playVigilHoofbeats(),
       dialogue: key => this.dialogueSystem.startDialogue(key),
       changed: () => this.uiScene?.updateQuestTracker(),
+      sanctumPortal: returning => void this.crossForgottenSanctum(returning),
       hitPlayer: hit => this.hitFromHeadlessWarden(hit),
       preBattleSave: () => {
         const x = this.player.x, y = this.player.y;
@@ -3174,6 +3181,7 @@ export class GameScene extends Phaser.Scene {
     }
 
     // Kiểm tra NPC và tương tác gần
+    this.worldBuilder.updateSanctumAtmosphere(delta);
     this.lastVigil?.update(delta);
     this.handleInteractions(delta);
 
@@ -4852,7 +4860,11 @@ export class GameScene extends Phaser.Scene {
       this.cameraSystem.setWorldBounds(cameraBounds);
       const top = Math.min(-250, zoneBounds.y - 60);
       const bottom = Math.max(1150, zoneBounds.y + zoneBounds.height + 60);
-      this.physics.world.setBounds(0, top, 5000, bottom - top);
+      if (zoneId === 'forgotten_sanctum') {
+        this.physics.world.setBounds(zoneBounds.x, zoneBounds.y, zoneBounds.width, zoneBounds.height);
+      } else {
+        this.physics.world.setBounds(0, top, 5000, bottom - top);
+      }
     }
 
     if (zoneId === 'deep_forest' && this.worldBuilder) {
@@ -4879,6 +4891,8 @@ export class GameScene extends Phaser.Scene {
    */
   public resolveTransitionFacing(trans: TransitionZone): FacingDirection {
     switch (trans.id) {
+      case 'to_forgotten_sanctum': return 'up';
+      case 'from_forgotten_sanctum': return 'down';
       case 'to_bellhollow':
       case 'to_outer_woods_from_farm':
       case 'to_crooked_path':
@@ -4987,7 +5001,7 @@ export class GameScene extends Phaser.Scene {
     // Duyệt qua tất cả các transitions đã nạp trong WorldBuilder
     for (const trans of this.worldBuilder.transitions) {
       // Chỉ kích hoạt trigger thuộc về phân khu người chơi đang đứng
-      if (trans.fromZone !== this.currentZoneId) continue;
+      if (trans.fromZone !== this.currentZoneId || trans.id === 'to_forgotten_sanctum' || trans.id === 'from_forgotten_sanctum') continue;
 
       const trig = trans.triggerRect;
       if (
@@ -5009,7 +5023,39 @@ export class GameScene extends Phaser.Scene {
   /**
    * C4-12-27 & C4-134-01: Thực thi chuyển vùng an toàn hoặc đẩy lùi nếu đang khóa
    */
-  public executeTransition(trans: TransitionZone, crossedOnFoot = false): void {
+  private async crossForgottenSanctum(returning: boolean): Promise<void> {
+    if (this.isTransitioning || this.transitionCooldown > 0 || this.lastVigil?.inBattle) return;
+    const route = this.worldBuilder.getTransitionById(returning ? 'from_forgotten_sanctum' : 'to_forgotten_sanctum');
+    if (!route || route.fromZone !== this.currentZoneId ||
+      !WorldGatingSystem.getInstance().isZoneUnlocked(route.toZone, this.playerState)) return;
+    const world = this.worldBuilder;
+    const camera = this.cameras.main;
+    this.isTransitioning = true;
+    this.player.forceIdleSync();
+    this.player.resetAllInputState();
+    this.audioManager.playVigilHoofbeats();
+    this.veilSystem.triggerZoneTransitionMist(820);
+    camera.fadeOut(630, 20, 37, 33);
+    const fade = new Promise<void>(resolve => this.time.delayedCall(660, resolve));
+    if (!returning && queueForgottenSanctum(this)) {
+      await new Promise<void>(resolve => {
+        this.load.once(Phaser.Loader.Events.COMPLETE, () => resolve());
+        this.load.start();
+      });
+    }
+    await fade;
+    if (this.worldBuilder !== world || !this.sys.isActive()) return;
+    this.isTransitioning = false;
+    if (!returning && !world.prepareForgottenSanctum()) {
+      camera.fadeIn(420, 20, 37, 33);
+      this.uiScene?.showPopupMessage('Lối sương chưa ổn định. Hãy thử lại.');
+      return;
+    }
+    this.executeTransition(route, false, true);
+    camera.fadeIn(760, 20, 37, 33);
+  }
+
+  public executeTransition(trans: TransitionZone, crossedOnFoot = false, throughMist = false): void {
     if (this.isTransitioning || (!crossedOnFoot &&
         (this.transitionCooldown > 0 || performance.now() < this.transitionCooldownUntil))) return;
 
@@ -5111,7 +5157,7 @@ export class GameScene extends Phaser.Scene {
     this.worldBuilder.hibernateDistantZoneObjects(trans.toZone);
 
     // Hiệu ứng flash nhẹ camera tạo cảm giác chuyển tiếp tự nhiên
-    this.cameraSystem.flash(180, 10, 15, 20);
+    if (!throughMist) this.cameraSystem.flash(180, 10, 15, 20);
 
     // Cập nhật camera bounds & physics bounds TRƯỚC khi setPosition/body.reset để không bị kẹp vào bounds cũ
     this.applyCameraBoundsForZone(trans.toZone);
@@ -5147,6 +5193,10 @@ export class GameScene extends Phaser.Scene {
     }
     this.triggerCreatureObservationsForZone(this.currentZoneId);
     this.playerState.setCurrentZone(trans.toZone);
+    if (trans.toZone === 'forgotten_sanctum') {
+      this.playerState.setFlag('wdn06_sanctum_entered');
+      this.uiScene?.updateQuestTracker();
+    }
     this.audioManager.setAmbienceZone(trans.toZone);
     this.audioManager.preloadZoneAudio(trans.toZone);
 
@@ -5183,7 +5233,7 @@ export class GameScene extends Phaser.Scene {
     }
 
     // Mở cờ trạng thái sau một nhịp ngắn
-    this.time.delayedCall(200, () => {
+    this.time.delayedCall(throughMist ? 640 : 200, () => {
       this.isTransitioning = false;
     });
   }

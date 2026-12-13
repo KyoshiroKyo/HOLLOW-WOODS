@@ -3,7 +3,6 @@ import type { CinematicDialogueBeat } from '../ui/CinematicDialoguePlayer';
 import type { SaveData } from './SaveManager';
 import type { WardenEncounter,WardenHit,WardenPlayerStrike } from '../entities/warden/WardenEncounter';
 import * as Phaser from 'phaser';
-import { DEPTH_GROUND_BASE } from '../config/Constants';
 import type { ZoneId } from '../types';
 import type { PlayerState } from '../state/PlayerState';
 import type { Box } from '../entities/warden/WardenNavigation';
@@ -11,7 +10,7 @@ import type { Point } from '../entities/warden/WardenData';
 import type { VigilAppearance, VigilBounds } from '../entities/warden/VigilAppearance';
 import data from '../data/lastVigil.json';
 import { GraphicsQualitySystem } from './GraphicsQualitySystem';
-import { lastVigilAccepted,lastVigilReady,lastVigilVictorious,syncLastVigil } from './LastVigilProgress';
+import { lastVigilAccepted,lastVigilReady,lastVigilVictorious,sanctumJournal,syncLastVigil } from './LastVigilProgress';
 
 interface Site { id:string; zone:ZoneId; point:Point; title:string }
 const sites:Site[]=data.sites.map(([id,zone,x,y,title])=>({
@@ -27,11 +26,11 @@ const clues:Record<string,string>={
   stone1:'“Khi người đi đường trở lại…”',
   stone2:'“Chớ đóng lối…”',
   stone3:'“Cho tới khi nghe lời hồi đáp.”',
-  trail1:'Vết móng quay lên bắc, về phía phiến đá thứ hai.',
-  trail2:'Trên đá có dấu lửa xanh. Lối lên sân gác đi qua mốc cuối.',
-  trail3:'Hai mép sân còn trống. Con đường cũ vẫn là lối trở về.',
+  trail1:'Những vết móng còn cháy dẫn lên cầu đá. Có vệt sáng đọng nơi chân cầu.',
+  trail2:'Bia gác hướng về sân phía bắc. Một dấu lửa còn sót ở chân đường lên tàn tích.',
+  trail3:'Sân gác nằm sau vòm đá. Màn sương ở phía nam vẫn là lối về.',
 };
-const arenaKey='char006.wdn.vigil-courtyard';
+
 
 export interface VigilHost {
   zone():ZoneId;
@@ -41,6 +40,7 @@ export interface VigilHost {
   busy():boolean;
   message(text:string):void;
   hoofbeats():void;
+  sanctumPortal(returning:boolean):void;
   dialogue(key:string):void;
   changed():void;
   battleCinematic(beats:CinematicDialogueBeat[],finished:()=>void):void;
@@ -57,9 +57,6 @@ export class LastVigil {
   private loading=false;
   private retryAt=0;
   private dying=false;
-  private arena?:Phaser.GameObjects.Image;
-  private arenaPending=false;
-  private ownTexture=false;
   private pendingFinal=false;
   private sight?:ReturnType<VigilAppearance['snapshot']>;
   private current?:Site;
@@ -104,8 +101,10 @@ export class LastVigil {
     if(site.id==='ledger')return this.has('traces')&&!this.has('ledger');
     if(stoneIds.includes(site.id))return this.has('ledger')&&!this.has('oath_read');
     if(site.id==='watch')return this.has('vaelen_heard')&&!this.has('sighting');
+    if(site.id==='sanctum_entry'||site.id==='sanctum_exit')return this.has('sighting')||this.has('ready');
+    if(site.id.startsWith('sanctum_'))return !this.state.hasFlag('wdn06_'+site.id);
     if(trailIds.includes(site.id))return this.has('sighting')&&!this.has(site.id);
-    return this.has('sighting')&&this.all(trailIds);
+    return this.has('ready')||(this.has('sighting')&&this.all(trailIds));
   }
   private setZone(next:ZoneId):void{
     if(this.zone===next)return;
@@ -114,7 +113,6 @@ export class LastVigil {
     this.current=undefined;
     this.clearAppearance();
     this.clearBattle();
-    this.arena?.setVisible(next==='deep_forest');
     for(const image of this.markers.values())image.destroy();
     this.markers.clear();
   }
@@ -140,7 +138,7 @@ export class LastVigil {
     }
     if(site.id==='watch'&&this.appearance)title=this.appearance.canSkip?'Bỏ qua cảnh quan sát':'Rời điểm quan sát';
     if(stoneIds.includes(site.id)&&this.all(stoneIds))title='Đối chiếu '+site.title.toLowerCase();
-    return {x,y,dist,promptText:'[E] '+title,hasQuestPriority:site.id==='arena'&&this.has('ready'),
+    return {x,y,dist,promptText:'[E] '+title,hasQuestPriority:site.id.startsWith('sanctum_')||(site.id==='arena'&&this.has('ready')),
       action:()=>this.interact(site)};
   }
   update(dt:number):void{
@@ -168,7 +166,6 @@ export class LastVigil {
     }
     const arena=sites.find(site=>site.id==='arena')!;
     const nearArena=this.available(arena)&&Math.hypot(arena.point[0]-p[0],arena.point[1]-p[1])<250;
-    if(nearArena)this.prepareArena();
     if(this.appearance?.kind==='sighting'){
       const watch=sites.find(site=>site.id==='watch')!;
       if(Math.hypot(watch.point[0]-p[0],watch.point[1]-p[1])>107){
@@ -179,7 +176,7 @@ export class LastVigil {
       this.clearAppearance();
     }
     const b=battleData.arena;
-    const within=p[0]>=b.x-12&&p[0]<=b.x+b.width+12&&p[1]>=b.y-12&&p[1]<=b.y+b.height+12;
+    const within=this.zone==='forgotten_sanctum'&&p[0]>=b.x-12&&p[0]<=b.x+b.width+12&&p[1]>=b.y-12&&p[1]<=b.y+b.height+12;
     if(this.battle&&!within){
       const abandoned=this.battle.busy;
       this.clearBattle();
@@ -204,6 +201,17 @@ export class LastVigil {
       this.host.hoofbeats();
       this.host.message('Một tiếng… hai tiếng… Đừng bước vào vòng đá.');
       void this.begin('sighting',site);
+      return;
+    }
+    if(site.id==='sanctum_entry'||site.id==='sanctum_exit'){
+      this.host.sanctumPortal(site.id==='sanctum_exit');
+      return;
+    }
+    if(site.id.startsWith('sanctum_')){
+      const id='wdn06_'+site.id;
+      this.state.setFlag(id);
+      this.state.unlockLore(sanctumJournal.find(entry=>entry.id==='lore_'+id)!.id);
+      this.host.dialogue(id);
       return;
     }
     if(site.id==='arena'){
@@ -267,7 +275,8 @@ export class LastVigil {
     this.sight=this.appearance?.snapshot();
     this.clearAppearance();
     this.mark('sighting');
-    this.host.message('Người cưỡi đã khuất. Hãy theo ba mốc lối đá ở Rừng Sâu [J].');
+    this.host.hoofbeats();
+    this.host.message('Tiếng vó vọng qua màn sương. Cổng vừa hé ở mép Khoảng Trống Thì Thầm [E].');
   }
   private clearAppearance():void{
     this.request++;
@@ -276,29 +285,8 @@ export class LastVigil {
     this.loading=false;
     this.pendingFinal=false;
   }
-  private prepareArena():void{
-    if(this.arena||this.arenaPending)return;
-    this.arenaPending=true;
-    const place=()=>{
-      if(this.dying)return;
-      const a=data.arena;
-      this.arena=this.scene.add.image(a.x,a.y,arenaKey).setOrigin(0).setDepth(DEPTH_GROUND_BASE + 1).setVisible(this.zone==='deep_forest');
-    };
-    if(this.scene.textures.exists(arenaKey)){place();return;}
-    const image=new Image();
-    image.onload=()=>{
-      if(this.dying)return;
-      this.ownTexture=!!this.scene.textures.addImage(arenaKey,image);
-      if(this.ownTexture){
-        this.scene.textures.get(arenaKey).setFilter(Phaser.Textures.FilterMode.NEAREST);
-        place();
-      }
-    };
-    image.onerror=()=>{this.arenaPending=false;};
-    image.src=new URL('assets/char006/arena/last-vigil-arena.png',document.baseURI).href;
-  }
   private async startBattle(won:boolean):Promise<void>{
-    if(this.battle||this.battleStarting||this.dying||this.playerDead)return;
+    if(this.zone!=='forgotten_sanctum'||this.battle||this.battleStarting||this.dying||this.playerDead)return;
     const ticket=++this.battleLoad;
     this.battleStarting=true;
     this.clearAppearance();
@@ -306,7 +294,7 @@ export class LastVigil {
     try{
       const { WardenEncounter }=await import('../entities/warden/WardenEncounter');
       if(ticket!==this.battleLoad||this.dying)return;
-      this.battle=new WardenEncounter(this.scene,this.host.boxes('deep_forest'),{
+      this.battle=new WardenEncounter(this.scene,this.host.boxes('forgotten_sanctum'),{
         player:()=>this.host.position(),
         blocked:()=>this.host.busy(),
         cinematic:(beats,onDone)=>this.host.battleCinematic(beats,onDone),
@@ -363,8 +351,6 @@ export class LastVigil {
     this.dying=true;
     this.clearBattle();
     this.clearAppearance();
-    this.arena?.destroy();
-    if(this.ownTexture)this.scene.textures.remove(arenaKey);
     for(const image of this.markers.values())image.destroy();
     this.markers.clear();
   }

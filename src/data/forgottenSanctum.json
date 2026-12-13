@@ -1,0 +1,36 @@
+{
+  "id": "forgotten_sanctum",
+  "bounds": {
+    "x": 6144,
+    "y": -2880,
+    "width": 3328,
+    "height": 2560
+  },
+  "entry": {
+    "x": 7792,
+    "y": -554
+  },
+  "portal": {
+    "x": 1885,
+    "y": -93
+  },
+  "return": {
+    "x": 1898,
+    "y": -123
+  },
+  "mapDirectory": "assets/maps/forgotten-sanctum",
+  "images": [
+    "sanctum-terrain.png",
+    "../../environment/trees/tree_mossy_oak_grand.png",
+    "../../environment/trees/tree_weeping_willow.png",
+    "../../environment/trees/tree_mist_pine.png",
+    "../../environment/trees/tree_withered_gnarled.png",
+    "../../environment/v14/props/prop_ancient_monolith_v14.png",
+    "../../environment/v14/props/rock_mossy_forest_02_v14.png",
+    "../../environment/v14/props/structure_abyssal_gate_v14.png",
+    "../../environment/v14/props/prop_fallen_log_mossy_v14.png",
+    "../../environment/foliage/decal_glowing_mushrooms.png",
+    "../../environment/v14/foliage/prop_fern_cluster_v14.png",
+    "../../environment/foliage/decal_wild_grass.png"
+  ]
+}

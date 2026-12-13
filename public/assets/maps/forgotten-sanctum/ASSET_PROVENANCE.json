@@ -1,0 +1,39 @@
+{
+  "map": "Hollow Woods WDN-06",
+  "terrainGenerator": "scripts/warden/build-forgotten-sanctum.cjs",
+  "originalSources": {
+    "grasses": [
+      "environment/v14/tiles/tile_forest_grass_v14_a.png",
+      "environment/v14/tiles/tile_forest_grass_v14_b.png",
+      "environment/v14/tiles/tile_forest_grass_v14_c.png"
+    ],
+    "cobble": "environment/v14/tiles/tile_cobble_road_v14.png",
+    "floor": "environment/v14/tiles/tile_stone_floor_v14.png",
+    "props": {
+      "oak": "environment/trees/tree_mossy_oak_grand.png",
+      "willow": "environment/trees/tree_weeping_willow.png",
+      "pine": "environment/trees/tree_mist_pine.png",
+      "dead": "environment/trees/tree_withered_gnarled.png",
+      "monolith": "environment/v14/props/prop_ancient_monolith_v14.png",
+      "mossRock": "environment/v14/props/rock_mossy_forest_02_v14.png",
+      "gate": "environment/v14/props/structure_abyssal_gate_v14.png",
+      "log": "environment/v14/props/prop_fallen_log_mossy_v14.png",
+      "mushrooms": "environment/foliage/decal_glowing_mushrooms.png",
+      "fern": "environment/v14/foliage/prop_fern_cluster_v14.png",
+      "grass": "environment/foliage/decal_wild_grass.png"
+    }
+  },
+  "newAssets": [
+    "Water, bank, and reflection pixels in sanctum-terrain.png; new deterministic composition"
+  ],
+  "bounds": {
+    "x": 6144,
+    "y": -2880,
+    "width": 3328,
+    "height": 2560
+  },
+  "portal": {
+    "x": 1885,
+    "y": -93
+  }
+}

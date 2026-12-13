@@ -996,7 +996,7 @@ export class AudioManager {
       zoneId === 'fog_crossing' ||
       zoneId === 'abyssal_chasm' ||
       zoneId === 'veil_origin_cavern' ||
-      zoneId === 'sub_root_cellar'
+      zoneId === 'sub_root_cellar' || zoneId === 'forgotten_sanctum'
     ) {
       return 'crossing';
     }

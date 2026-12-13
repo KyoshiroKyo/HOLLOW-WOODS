@@ -47,6 +47,7 @@ export class ZoneConnectionRegistry {
   private constructor() {
     this.registerAllNodes();
     this.registerAllConnections();
+    this.registerSanctumPortalConnections();
   }
 
   public static getInstance(): ZoneConnectionRegistry {
@@ -60,6 +61,15 @@ export class ZoneConnectionRegistry {
    * Đăng ký danh mục 9 phân khu theo 3 tầng thế giới (C4-12-10 & C4-12-11)
    */
   private registerAllNodes(): void {
+    const sanctum = zonesData.zones.find(zone => zone.id === 'forgotten_sanctum')!;
+    this.zoneNodes.set('forgotten_sanctum', {
+      id: 'forgotten_sanctum', displayName: sanctum.name, titleVietnamese: sanctum.titleVietnamese,
+      tier: 'LAYER_2_FRONTIER', tierName: sanctum.tierName ?? '', bounds: sanctum.bounds,
+      defaultSpawn: sanctum.defaultSpawn, status: 'active', neighbors: [{
+        zoneId: 'sub_whispering_clearing', direction: 'south', connectionId: 'from_forgotten_sanctum',
+        status: 'active', displayLabel: 'Về Khoảng Trống Thì Thầm'
+      }]
+    });
     // =========================================================================
     // TẦNG 1: CORE WORLD (VÙNG LÕI TỰ DO KHÁM PHÁ & SINH HOẠT)
     // =========================================================================
@@ -723,6 +733,31 @@ export class ZoneConnectionRegistry {
   // ===========================================================================
   // CÁC HÀM TRUY VẤN NODE PHÂN KHU (ZONE NODES)
   // ===========================================================================
+
+  private registerSanctumPortalConnections(): void {
+    for (const from of ['sub_whispering_clearing', 'forgotten_sanctum'] as const) {
+      const route = this.getRuntimeExits(from).find(exit => exit.toZone ===
+        (from === 'forgotten_sanctum' ? 'sub_whispering_clearing' : 'forgotten_sanctum'));
+      if (!route?.returnPoint || !route.displayLabel) continue;
+      const descriptor: ZoneConnectionDescriptor = {
+        id: route.id, fromZone: from, toZone: route.toZone, status: 'active',
+        barrierType: route.barrierType ?? 'open', displayLabel: route.displayLabel,
+        description: route.description, triggerRect: route.triggerRect,
+        entryPoint: route.targetSpawn, returnPoint: route.returnPoint,
+      };
+      this.connections.set(descriptor.id, descriptor);
+      const exits = this.connectionsByOrigin.get(from) ?? [];
+      exits.push(descriptor);
+      this.connectionsByOrigin.set(from, exits);
+      const node = this.zoneNodes.get(from);
+      if (node && !node.neighbors.some(neighbor => neighbor.connectionId === route.id)) {
+        node.neighbors.push({
+          zoneId: route.toZone, direction: 'inward', connectionId: route.id,
+          status: 'active', displayLabel: descriptor.displayLabel,
+        });
+      }
+    }
+  }
 
   public getZoneNode(zoneId: ZoneId): ZoneNodeMetadata | undefined {
     return this.zoneNodes.get(zoneId);
