@@ -89,32 +89,7 @@ export function preloadTiledWorldMaps(scene: Phaser.Scene): void {
 export function queueForgottenSanctum(scene: Phaser.Scene): boolean {
   let queued = false;
   if (!scene.textures.exists('portrait_headless_warden')) {
-    const source = 'warden_portrait_source';
-    scene.load.image(source, 'assets/char006/warden-v32-portrait.png');
-    // The V3.2 painting has an opaque studio backdrop. Feather its margins once
-    // on load so the same portrait blends into both dialogue layouts.
-    scene.load.once('filecomplete-image-' + source, () => {
-      const image = scene.textures.get(source).getSourceImage() as HTMLImageElement;
-      const { width, height } = image;
-      const portrait = scene.textures.createCanvas('portrait_headless_warden', width, height);
-      if (!portrait) return;
-      const ctx = portrait.getContext();
-      ctx.drawImage(image, 0, 0);
-      ctx.save();
-      ctx.globalCompositeOperation = 'destination-in';
-      for (const [x, y, edge] of [[width, 0, .19], [0, height, .055]]) {
-        const fade = ctx.createLinearGradient(0, 0, x, y);
-        fade.addColorStop(0, 'transparent');
-        fade.addColorStop(edge, 'black');
-        fade.addColorStop(1 - edge, 'black');
-        fade.addColorStop(1, 'transparent');
-        ctx.fillStyle = fade;
-        ctx.fillRect(0, 0, width, height);
-      }
-      ctx.restore();
-      portrait.refresh();
-      scene.textures.remove(source);
-    });
+    scene.load.image('portrait_headless_warden', 'assets/char006/warden-v32-portrait.png');
     queued = true;
   }
   if (!scene.cache.json.exists(mapKey(sanctum.id))) {
