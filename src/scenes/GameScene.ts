@@ -4885,7 +4885,7 @@ export class GameScene extends Phaser.Scene {
         zoneId === 'sanctuary_farm' || zoneId === 'outer_woods';
       const parentZone = zoneId === 'ancient_rune_puzzle' ? 'silent_mire'
         : zoneId === 'sub_whispering_clearing' ? 'deep_forest' : zoneId;
-      const cameraBounds = starterZone ? { x: 0, y: 0, width: 1600, height: 1040 }
+      const cameraBounds = starterZone ? { x: 0, y: -200, width: 1600, height: 1240 }
         : this.worldBuilder.getZone(parentZone)?.bounds ?? zoneBounds;
       this.cameraSystem.setWorldBounds(cameraBounds);
       const top = Math.min(-250, zoneBounds.y - 60);
@@ -4893,7 +4893,7 @@ export class GameScene extends Phaser.Scene {
       if (zoneId === 'forgotten_sanctum') {
         this.physics.world.setBounds(zoneBounds.x, zoneBounds.y, zoneBounds.width, zoneBounds.height);
       } else {
-        this.physics.world.setBounds(0, top, 5000, bottom - top);
+        this.physics.world.setBounds(0, top, 5200, bottom - top);
       }
     }
 

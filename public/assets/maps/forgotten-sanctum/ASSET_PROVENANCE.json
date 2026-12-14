@@ -36,5 +36,10 @@
   "portal": {
     "x": 1885,
     "y": -93
+  },
+  "reforgeV3Polish": {
+    "updatedAt": "2026-12-14",
+    "vigilNecropolisSha256": "4a8aefdc1ca2c646d2a7aea7db2f4957b50989cf096ee28d5e3cab03ccfe64f7",
+    "changes": "Organic 44px feathered verge blending with Sanctum terrain + central duel floor contrast grade for combat & telegraph readability."
   }
 }

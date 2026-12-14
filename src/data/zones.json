@@ -6,9 +6,9 @@
       "titleVietnamese": "Lối Mòn Xuyên Sương",
       "bounds": {
         "x": 0,
-        "y": 0,
+        "y": -128,
         "width": 480,
-        "height": 360
+        "height": 488
       },
       "defaultSpawn": {
         "x": 120,
@@ -1573,9 +1573,9 @@
       "status": "active",
       "bounds": {
         "x": 4000,
-        "y": 0,
-        "width": 960,
-        "height": 600
+        "y": -64,
+        "width": 1152,
+        "height": 728
       },
       "defaultSpawn": {
         "x": 4080,
@@ -2935,8 +2935,8 @@
       "bounds": {
         "x": 1120,
         "y": 1040,
-        "width": 480,
-        "height": 400
+        "width": 640,
+        "height": 480
       },
       "defaultSpawn": {
         "x": 1360,
@@ -3113,9 +3113,9 @@
       "tierName": "Tiểu khu khám phá — Nông Trại Trú Ẩn",
       "status": "active",
       "bounds": {
-        "x": 480,
+        "x": 352,
         "y": 1040,
-        "width": 640,
+        "width": 768,
         "height": 400
       },
       "defaultSpawn": {
@@ -3586,9 +3586,9 @@
       "status": "pending_construction",
       "bounds": {
         "x": 1600,
-        "y": -1280,
-        "width": 1280,
-        "height": 640
+        "y": -1344,
+        "width": 1408,
+        "height": 704
       },
       "defaultSpawn": {
         "x": 2240,
@@ -3740,8 +3740,8 @@
       "bounds": {
         "x": 2880,
         "y": 740,
-        "width": 1120,
-        "height": 640
+        "width": 1280,
+        "height": 704
       },
       "defaultSpawn": {
         "x": 3380,
@@ -3884,8 +3884,8 @@
       "bounds": {
         "x": 480,
         "y": -800,
-        "width": 960,
-        "height": 440
+        "width": 1152,
+        "height": 576
       },
       "defaultSpawn": {
         "x": 960,
@@ -4027,9 +4027,9 @@
       "status": "pending_construction",
       "bounds": {
         "x": 3350,
-        "y": -640,
-        "width": 1130,
-        "height": 640
+        "y": -704,
+        "width": 1280,
+        "height": 704
       },
       "defaultSpawn": {
         "x": 3600,
@@ -4158,8 +4158,8 @@
       "bounds": {
         "x": 480,
         "y": 1440,
-        "width": 1120,
-        "height": 640
+        "width": 1280,
+        "height": 704
       },
       "defaultSpawn": {
         "x": 800,

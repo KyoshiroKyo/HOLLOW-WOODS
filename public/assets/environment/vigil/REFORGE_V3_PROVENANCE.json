@@ -1,0 +1,413 @@
+{
+  "version": "HW-DEV05-Q2-WorldReforgeV3",
+  "assetPath": "public/assets/environment/vigil/reforge_v3_kit.png",
+  "sha256": "cdc56017452485ccacf4c0fc9a6be94e77ddee04dd05a69e251374f9b88eb520",
+  "dimensions": {
+    "width": 320,
+    "height": 192,
+    "tileSize": 32,
+    "tileCount": 60
+  },
+  "paletteLock": [
+    "#141712",
+    "#1F241B",
+    "#C8963E",
+    "#E09F3E",
+    "#E8DFC8",
+    "#C8CFC2"
+  ],
+  "sources": [
+    {
+      "pack": "roguelike-rpg-pack",
+      "sourceUrl": "https://kenney.nl/assets/roguelike-rpg-pack",
+      "author": "Kenney Vleugels with Lynn Evers",
+      "license": "CC0 1.0 Universal",
+      "localSource": "reference/tiled/world-reforge/Kenney/roguelike-rpg-pack/roguelikeSheet_transparent.png",
+      "sha256": "808c8d734480bc949b284f3bcc252e87e1ee53b24178791a6838cce6a319c439",
+      "importedAt": "2026-12-14",
+      "modifications": "Selected 16x16 tiles upscaled nearest-neighbor 2x to 32x32, graded to Hollow Woods Dark Moss & Ember Gold palette."
+    },
+    {
+      "pack": "roguelike-indoors",
+      "sourceUrl": "https://kenney.nl/assets/roguelike-indoors",
+      "author": "Kenney Vleugels",
+      "license": "CC0 1.0 Universal",
+      "localSource": "reference/tiled/world-reforge/Kenney/roguelike-indoors/roguelikeIndoor_transparent.png",
+      "sha256": "ade984d5cbe3f16d9e23e6dc516246649de1a7eec2540cf31d53852b690c446f",
+      "importedAt": "2026-12-14",
+      "modifications": "Selected 16x16 tiles upscaled nearest-neighbor 2x to 32x32, graded to Hollow Woods Dark Moss & Ember Gold palette."
+    },
+    {
+      "pack": "roguelike-caves-dungeons",
+      "sourceUrl": "https://kenney.nl/assets/roguelike-caves-dungeons",
+      "author": "Kenney Vleugels",
+      "license": "CC0 1.0 Universal",
+      "localSource": "reference/tiled/world-reforge/Kenney/roguelike-caves-dungeons/roguelikeDungeon_transparent.png",
+      "sha256": "3abd8d294c523fe78078e2123146a2b9d2c0f2dd3cfbbd60dec8f508c3fe8c2c",
+      "importedAt": "2026-12-14",
+      "modifications": "Selected 16x16 tiles upscaled nearest-neighbor 2x to 32x32, graded to Hollow Woods Dark Moss & Ember Gold palette."
+    }
+  ],
+  "tiles": [
+    {
+      "index": 0,
+      "name": "cliff_top",
+      "category": "cliff",
+      "emissive": false
+    },
+    {
+      "index": 1,
+      "name": "cliff_face",
+      "category": "cliff",
+      "emissive": false
+    },
+    {
+      "index": 2,
+      "name": "cliff_moss",
+      "category": "cliff",
+      "emissive": false
+    },
+    {
+      "index": 3,
+      "name": "cave_arch_l",
+      "category": "cave",
+      "emissive": false
+    },
+    {
+      "index": 4,
+      "name": "cave_arch_c",
+      "category": "cave",
+      "emissive": false
+    },
+    {
+      "index": 5,
+      "name": "cave_arch_r",
+      "category": "cave",
+      "emissive": false
+    },
+    {
+      "index": 6,
+      "name": "stalagmite_a",
+      "category": "cave",
+      "emissive": false
+    },
+    {
+      "index": 7,
+      "name": "stalagmite_b",
+      "category": "cave",
+      "emissive": false
+    },
+    {
+      "index": 8,
+      "name": "rubble_pile",
+      "category": "ruin",
+      "emissive": false
+    },
+    {
+      "index": 9,
+      "name": "boulder_moss",
+      "category": "rock",
+      "emissive": false
+    },
+    {
+      "index": 10,
+      "name": "bridge_wood_h",
+      "category": "bridge",
+      "emissive": false
+    },
+    {
+      "index": 11,
+      "name": "bridge_wood_v",
+      "category": "bridge",
+      "emissive": false
+    },
+    {
+      "index": 12,
+      "name": "bridge_post",
+      "category": "bridge",
+      "emissive": false
+    },
+    {
+      "index": 13,
+      "name": "bridge_stone",
+      "category": "bridge",
+      "emissive": false
+    },
+    {
+      "index": 14,
+      "name": "pier_plank",
+      "category": "bridge",
+      "emissive": false
+    },
+    {
+      "index": 15,
+      "name": "water_lily_a",
+      "category": "water",
+      "emissive": false
+    },
+    {
+      "index": 16,
+      "name": "water_lily_b",
+      "category": "water",
+      "emissive": false
+    },
+    {
+      "index": 17,
+      "name": "marsh_reed_a",
+      "category": "flora",
+      "emissive": false
+    },
+    {
+      "index": 18,
+      "name": "marsh_reed_b",
+      "category": "flora",
+      "emissive": false
+    },
+    {
+      "index": 19,
+      "name": "waterfall_foam",
+      "category": "water",
+      "emissive": true
+    },
+    {
+      "index": 20,
+      "name": "roof_slate_l",
+      "category": "village",
+      "emissive": false
+    },
+    {
+      "index": 21,
+      "name": "roof_slate_c",
+      "category": "village",
+      "emissive": false
+    },
+    {
+      "index": 22,
+      "name": "roof_slate_r",
+      "category": "village",
+      "emissive": false
+    },
+    {
+      "index": 23,
+      "name": "chimney_stone",
+      "category": "village",
+      "emissive": false
+    },
+    {
+      "index": 24,
+      "name": "timber_wall",
+      "category": "village",
+      "emissive": false
+    },
+    {
+      "index": 25,
+      "name": "market_crate",
+      "category": "village",
+      "emissive": false
+    },
+    {
+      "index": 26,
+      "name": "village_barrel",
+      "category": "village",
+      "emissive": false
+    },
+    {
+      "index": 27,
+      "name": "wood_cart",
+      "category": "village",
+      "emissive": false
+    },
+    {
+      "index": 28,
+      "name": "hay_bale",
+      "category": "village",
+      "emissive": false
+    },
+    {
+      "index": 29,
+      "name": "wood_fence",
+      "category": "village",
+      "emissive": false
+    },
+    {
+      "index": 30,
+      "name": "gothic_pillar",
+      "category": "gothic",
+      "emissive": false
+    },
+    {
+      "index": 31,
+      "name": "gothic_flute",
+      "category": "gothic",
+      "emissive": false
+    },
+    {
+      "index": 32,
+      "name": "gothic_ruin",
+      "category": "gothic",
+      "emissive": false
+    },
+    {
+      "index": 33,
+      "name": "gothic_plinth",
+      "category": "gothic",
+      "emissive": false
+    },
+    {
+      "index": 34,
+      "name": "gothic_wall_a",
+      "category": "gothic",
+      "emissive": false
+    },
+    {
+      "index": 35,
+      "name": "gothic_wall_b",
+      "category": "gothic",
+      "emissive": false
+    },
+    {
+      "index": 36,
+      "name": "gothic_vault",
+      "category": "gothic",
+      "emissive": false
+    },
+    {
+      "index": 37,
+      "name": "gothic_bars",
+      "category": "gothic",
+      "emissive": false
+    },
+    {
+      "index": 38,
+      "name": "gothic_niche",
+      "category": "gothic",
+      "emissive": false
+    },
+    {
+      "index": 39,
+      "name": "stone_steps",
+      "category": "gothic",
+      "emissive": false
+    },
+    {
+      "index": 40,
+      "name": "grave_slab",
+      "category": "crypt",
+      "emissive": false
+    },
+    {
+      "index": 41,
+      "name": "grave_cross",
+      "category": "crypt",
+      "emissive": false
+    },
+    {
+      "index": 42,
+      "name": "headstone",
+      "category": "crypt",
+      "emissive": false
+    },
+    {
+      "index": 43,
+      "name": "broken_stone",
+      "category": "crypt",
+      "emissive": false
+    },
+    {
+      "index": 44,
+      "name": "sarcophagus",
+      "category": "crypt",
+      "emissive": false
+    },
+    {
+      "index": 45,
+      "name": "iron_gate",
+      "category": "crypt",
+      "emissive": false
+    },
+    {
+      "index": 46,
+      "name": "brazier_lit",
+      "category": "light",
+      "emissive": true
+    },
+    {
+      "index": 47,
+      "name": "torch_stand",
+      "category": "light",
+      "emissive": true
+    },
+    {
+      "index": 48,
+      "name": "bone_pile",
+      "category": "crypt",
+      "emissive": false
+    },
+    {
+      "index": 49,
+      "name": "urn_ancient",
+      "category": "crypt",
+      "emissive": false
+    },
+    {
+      "index": 50,
+      "name": "foundry_fire",
+      "category": "interior",
+      "emissive": true
+    },
+    {
+      "index": 51,
+      "name": "foundry_anvil",
+      "category": "interior",
+      "emissive": false
+    },
+    {
+      "index": 52,
+      "name": "work_table",
+      "category": "interior",
+      "emissive": false
+    },
+    {
+      "index": 53,
+      "name": "bookshelf",
+      "category": "interior",
+      "emissive": false
+    },
+    {
+      "index": 54,
+      "name": "candle_cluster",
+      "category": "light",
+      "emissive": true
+    },
+    {
+      "index": 55,
+      "name": "cellar_rack",
+      "category": "interior",
+      "emissive": false
+    },
+    {
+      "index": 56,
+      "name": "crystal_vein",
+      "category": "crystal",
+      "emissive": true
+    },
+    {
+      "index": 57,
+      "name": "ore_cluster",
+      "category": "crystal",
+      "emissive": true
+    },
+    {
+      "index": 58,
+      "name": "garden_roses",
+      "category": "flora",
+      "emissive": false
+    },
+    {
+      "index": 59,
+      "name": "wild_lilac",
+      "category": "flora",
+      "emissive": false
+    }
+  ]
+}

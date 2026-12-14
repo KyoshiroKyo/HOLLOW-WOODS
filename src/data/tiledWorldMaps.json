@@ -15,7 +15,8 @@
       "../../environment/vigil/iris.png",
       "../../environment/foliage/decal_autumn_leaves.png",
       "bellhollow-landscape.png",
-      "../../environment/vigil/architecture.png"
+      "../../environment/vigil/architecture.png",
+      "../../environment/vigil/reforge_v3_kit.png"
     ]
   },
   {
@@ -32,7 +33,8 @@
       "../../environment/vigil/iris.png",
       "../../environment/trees/tree_mossy_oak_grand.png",
       "fog_crossing-landscape.png",
-      "../../environment/vigil/architecture.png"
+      "../../environment/vigil/architecture.png",
+      "../../environment/vigil/reforge_v3_kit.png"
     ]
   },
   {
@@ -52,7 +54,8 @@
       "../../environment/v14/props/prop_fallen_log_mossy_v14.png",
       "../../environment/foliage/decal_autumn_leaves.png",
       "outer_woods-landscape.png",
-      "../../environment/vigil/architecture.png"
+      "../../environment/vigil/architecture.png",
+      "../../environment/vigil/reforge_v3_kit.png"
     ]
   },
   {
@@ -75,7 +78,8 @@
       "../../environment/vigil/rush.png",
       "../../environment/v14/foliage/prop_swamp_cattails_v14.png",
       "crooked_path-landscape.png",
-      "../../environment/vigil/architecture.png"
+      "../../environment/vigil/architecture.png",
+      "../../environment/vigil/reforge_v3_kit.png"
     ]
   },
   {
@@ -93,7 +97,8 @@
       "../../environment/trees/tree_mossy_oak_grand.png",
       "../../environment/v14/village/prop_chopped_wood_v14.png",
       "sanctuary_farm-landscape.png",
-      "../../environment/vigil/architecture.png"
+      "../../environment/vigil/architecture.png",
+      "../../environment/vigil/reforge_v3_kit.png"
     ]
   },
   {
@@ -116,7 +121,8 @@
       "../../environment/props/prop_lantern_post.png",
       "../../environment/vigil/rose.png",
       "deep_forest-landscape.png",
-      "../../environment/vigil/architecture.png"
+      "../../environment/vigil/architecture.png",
+      "../../environment/vigil/reforge_v3_kit.png"
     ]
   },
   {
@@ -128,7 +134,8 @@
       "../../environment/vigil/fern.png",
       "../../environment/vigil/cap.png",
       "sub_whispering_clearing-landscape.png",
-      "../../environment/vigil/architecture.png"
+      "../../environment/vigil/architecture.png",
+      "../../environment/vigil/reforge_v3_kit.png"
     ]
   },
   {
@@ -146,7 +153,8 @@
       "../../environment/v14/props/prop_tangled_roots_v14.png",
       "../../environment/vigil/iris.png",
       "silent_mire-landscape.png",
-      "../../environment/vigil/architecture.png"
+      "../../environment/vigil/architecture.png",
+      "../../environment/vigil/reforge_v3_kit.png"
     ]
   },
   {
@@ -159,7 +167,8 @@
       "../../environment/vigil/iris.png",
       "../../environment/foliage/decal_pebbles_stones.png",
       "ancient_rune_puzzle-landscape.png",
-      "../../environment/vigil/architecture.png"
+      "../../environment/vigil/architecture.png",
+      "../../environment/vigil/reforge_v3_kit.png"
     ]
   },
   {
@@ -177,7 +186,8 @@
       "../../environment/trees/tree_weeping_willow.png",
       "../../environment/v14/props/rock_large_mossy_v14.png",
       "broken_bell_shrine-landscape.png",
-      "../../environment/vigil/architecture.png"
+      "../../environment/vigil/architecture.png",
+      "../../environment/vigil/reforge_v3_kit.png"
     ]
   },
   {
@@ -190,7 +200,8 @@
       "../../environment/foliage/decal_pebbles_stones.png",
       "../../environment/props/prop_cauldron_tripod.png",
       "sub_bell_workshop-landscape.png",
-      "../../environment/vigil/architecture.png"
+      "../../environment/vigil/architecture.png",
+      "../../environment/vigil/reforge_v3_kit.png"
     ]
   },
   {
@@ -210,7 +221,8 @@
       "../../environment/v14/props/prop_ancient_monolith_v14.png",
       "../../environment/foliage/decal_swamp_puddle.png",
       "sub_root_cellar-landscape.png",
-      "../../environment/vigil/architecture.png"
+      "../../environment/vigil/architecture.png",
+      "../../environment/vigil/reforge_v3_kit.png"
     ]
   }
 ]
