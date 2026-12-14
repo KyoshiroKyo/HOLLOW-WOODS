@@ -750,6 +750,7 @@ export class MireWardenBoss extends Phaser.GameObjects.Container {
       if (dist < 40) {
         // Đứng quan sát / chờ đợi
         body.setVelocity(0, 0);
+        this.bossSprite.anims.timeScale = 1;
         this.bossSprite.play('anim_boss_wetlands_idle', true);
         // Chọn điểm rình mò ngẫu nhiên mới trong đấu trường (4250..4750, 180..380)
         this.targetX = 4250 + Math.random() * 500;

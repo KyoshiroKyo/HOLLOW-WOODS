@@ -21,7 +21,7 @@ export const GameConfig: Phaser.Types.Core.GameConfig = {
   height: 720,
   pixelArt: true,
   antialias: false,
-  roundPixels: true,
+  roundPixels: false,
   scale: {
     mode: Phaser.Scale.FIT,
     autoCenter: Phaser.Scale.CENTER_BOTH,
@@ -32,6 +32,7 @@ export const GameConfig: Phaser.Types.Core.GameConfig = {
     default: 'arcade',
     arcade: {
       gravity: { x: 0, y: 0 },
+      fixedStep: false,
       debug: false
     }
   },

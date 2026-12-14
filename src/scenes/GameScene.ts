@@ -274,6 +274,12 @@ export class GameScene extends Phaser.Scene {
   // V1.4 - P8-03: Cơ chế Đuốc Nhựa Thông Cắm Đất (Resin Flare)
   public plantedFlares: PlantedResinFlare[] = [];
   private batLanternFlickerTimer: number = 0;
+  private readonly dynamicSortBuffer: any[] = [];
+  private static readonly BASE_STATIC_LIGHT_POOLS: ReadonlyArray<{ x: number; y: number; r: number }> = [
+    { x: 524, y: 155, r: 78 },
+    { x: 782, y: 192, r: 78 },
+    { x: 1470, y: 710, r: 105 }
+  ];
 
   // V15-58A: Quản lý thực thể "Ảo Ảnh Hiệp Sĩ Sa Ngã" (Fallen Knight Apparition)
   public knightApparitions: FallenKnightApparition[] = [];
@@ -616,7 +622,7 @@ export class GameScene extends Phaser.Scene {
 
     // 6. Khởi tạo hệ thống Camera (Chuẩn HD 1280×720 & Zoom 2.2x cho thế giới pixel art, triệt tiêu rách khe tile)
     this.cameras.main.resetFX();
-    this.cameras.main.setRoundPixels(true);
+    this.cameras.main.setRoundPixels(false);
     this.cameras.main.setZoom(2.2);
     if (!this.cameraSystem) {
       this.cameraSystem = new CameraSystem(this);
@@ -2668,18 +2674,22 @@ export class GameScene extends Phaser.Scene {
       this.updateMireWardenBossEncounter(time, delta);
     }
 
+    this.cameraSystem?.update(delta);
+
     if (!isUIBusy) {
       this.player.update(time, delta);
 
-      // Module 1: Tự động phân lớp hiển thị trước-sau theo Y-Sorting Pipeline
+      // Module 1: Tự động phân lớp hiển thị trước-sau theo Y-Sorting Pipeline (Zero per-frame allocation)
       if (TILED_PIPELINE_CONFIG.enableYSortingModule) {
-        YSortingModule.getInstance().updateDynamicEntities([
-          this.player,
-          ...this.npcs,
-          this.listenerMonster,
-          this.mireWardenBoss,
-          ...this.wildlifeSystem.getEntities()
-        ]);
+        const buf = this.dynamicSortBuffer;
+        buf.length = 0;
+        buf.push(this.player);
+        for (let i = 0; i < this.npcs.length; i++) buf.push(this.npcs[i]);
+        if (this.listenerMonster) buf.push(this.listenerMonster);
+        if (this.mireWardenBoss) buf.push(this.mireWardenBoss);
+        const wildlife = this.wildlifeSystem.getEntities();
+        for (let i = 0; i < wildlife.length; i++) buf.push(wildlife[i]);
+        YSortingModule.getInstance().updateDynamicEntities(buf);
       }
 
       // Phím tắt thao tác vật lý (tương thích UniKey / EVKey) khi không bận UI
@@ -3284,13 +3294,13 @@ export class GameScene extends Phaser.Scene {
         minX = 2880; maxX = 3999; minY = 140; maxY = 733;
         break;
       case 'ancient_rune_puzzle':
-        minX = bounds.x - 1; maxX = 4010; minY = 120; maxY = 480;
+        minX = bounds.x - 1; maxX = bounds.x + bounds.width; minY = bounds.y - 30; maxY = bounds.y + bounds.height + 50;
         break;
       case 'broken_bell_shrine':
-        minX = 3990; minY = 180; maxY = 420;
+        minX = 3990; minY = bounds.y + 94; maxY = bounds.y + bounds.height - 94;
         break;
       case 'sub_bell_workshop':
-        minX = 1140; maxX = 1570; minY = 1045; maxY = 1410;
+        minX = bounds.x + 16; maxX = bounds.x + bounds.width - 16; minY = bounds.y + 8; maxY = bounds.y + bounds.height - 16;
         break;
     }
 
@@ -7675,15 +7685,15 @@ export class GameScene extends Phaser.Scene {
     const camWorldCenterX = cam.scrollX + camCenterX;
     const camWorldCenterY = cam.scrollY + camCenterY;
     // C4-13-04: Mathematical projection from world to screen uses (cam.scrollX + cam.width * 0.5)) * cam.zoom directly
-    const screenX = Math.round(camCenterX + (lightWorldX - camWorldCenterX) * cam.zoom);
-    const screenY = Math.round(camCenterY + (lightWorldY - camWorldCenterY) * cam.zoom);
+    const screenX = camCenterX + (lightWorldX - camWorldCenterX) * cam.zoom;
+    const screenY = camCenterY + (lightWorldY - camWorldCenterY) * cam.zoom;
 
     // Kiểm tra thay đổi (Dirty Checking) để tránh clear/fill/erase RenderTexture 1280×720 liên tục khi đứng yên
     const isFowDirty =
       this.plantedFlares.length > 0 ||
-      Math.abs(screenX - this.lastFowScreenX) > 0.25 ||
-      Math.abs(screenY - this.lastFowScreenY) > 0.25 ||
-      Math.abs(radius - this.lastFowRadius) > 0.5 ||
+      Math.abs(screenX - this.lastFowScreenX) > 0.1 ||
+      Math.abs(screenY - this.lastFowScreenY) > 0.1 ||
+      Math.abs(radius - this.lastFowRadius) > 0.4 ||
       fogColor !== this.lastFowColor ||
       fogAlpha !== this.lastFowAlpha;
 
@@ -7716,15 +7726,6 @@ export class GameScene extends Phaser.Scene {
       // V1.4 - P8-03: Xua tan sương mù quanh bán kính các Đuốc Nhựa Thông đang cắm
       // M4: Xua tan màn sương quanh Lửa Trại & Cột Đèn Làng Bellhollow / Trạm Lửa Ngoại Vi trong khung nhìn
       const campSys = CampSystem.getInstance();
-      const staticLightPools: Array<{ x: number; y: number; r: number }> = [
-        { x: 524, y: 155, r: 78 },
-        { x: 782, y: 192, r: 78 },
-        { x: 1470, y: 710, r: 105 }
-      ];
-      if (campSys.isCampfireLit()) {
-        const lvl = campSys.getCampfireLevel();
-        staticLightPools.push({ x: 860, y: 310, r: lvl >= 3 ? 145 : lvl === 2 ? 120 : 98 });
-      }
       if (this.cachedLightMaskImage.texture.key !== 'cached_light_mask_normal') {
         this.cachedLightMaskImage.setTexture('cached_light_mask_normal');
       }
@@ -7733,11 +7734,23 @@ export class GameScene extends Phaser.Scene {
       const sRight = cam.worldView.right + staticMargin;
       const sTop = cam.worldView.y - staticMargin;
       const sBot = cam.worldView.bottom + staticMargin;
-      for (const pool of staticLightPools) {
+      const basePools = GameScene.BASE_STATIC_LIGHT_POOLS;
+      for (let i = 0; i < basePools.length; i++) {
+        const pool = basePools[i];
         if (pool.x < sLeft || pool.x > sRight || pool.y < sTop || pool.y > sBot) continue;
         const pScreenX = (camCenterX + (pool.x - camWorldCenterX) * cam.zoom) * lightingScale;
         const pScreenY = (camCenterY + (pool.y - camWorldCenterY) * cam.zoom) * lightingScale;
         const pScale = ((pool.r * cam.zoom * 2.4) / 512) * lightingScale;
+        this.cachedLightMaskImage.setScale(pScale);
+        this.cachedLightMaskImage.setPosition(pScreenX, pScreenY);
+        this.fogOfWarLayer.erase(this.cachedLightMaskImage);
+      }
+      if (campSys.isCampfireLit() && 860 >= sLeft && 860 <= sRight && 310 >= sTop && 310 <= sBot) {
+        const lvl = campSys.getCampfireLevel();
+        const cr = lvl >= 3 ? 145 : lvl === 2 ? 120 : 98;
+        const pScreenX = (camCenterX + (860 - camWorldCenterX) * cam.zoom) * lightingScale;
+        const pScreenY = (camCenterY + (310 - camWorldCenterY) * cam.zoom) * lightingScale;
+        const pScale = ((cr * cam.zoom * 2.4) / 512) * lightingScale;
         this.cachedLightMaskImage.setScale(pScale);
         this.cachedLightMaskImage.setPosition(pScreenX, pScreenY);
         this.fogOfWarLayer.erase(this.cachedLightMaskImage);
@@ -7943,7 +7956,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private scheduleDeferredGameplayStreaming(): void {
-    this.time.delayedCall(120, () => {
+    this.time.delayedCall(60, () => {
       if (!this.sys.isActive()) return;
       this.audioManager?.preloadGameplayCoreAudio();
       const queuedMaps = queueRemainingTiledWorldMaps(this);

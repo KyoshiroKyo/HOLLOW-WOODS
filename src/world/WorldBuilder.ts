@@ -363,11 +363,24 @@ export class WorldBuilder {
   }
 
   public syncLoadedTiledMaps(): void {
+    let syncedOne = false;
+    let hasMoreReady = false;
     for (const zone of this.zones.values()) {
       if (zone.id === 'forgotten_sanctum') continue;
       if (isTiledWorldMapZone(zone.id) && !this.tiledMaps.has(zone.id) && isTiledZoneAssetsReady(this.scene, zone.id)) {
-        this.syncZoneTiledMap(zone.id);
+        if (!syncedOne) {
+          this.syncZoneTiledMap(zone.id);
+          syncedOne = true;
+        } else {
+          hasMoreReady = true;
+          break;
+        }
       }
+    }
+    if (hasMoreReady && this.scene?.time) {
+      this.scene.time.delayedCall(24, () => {
+        if (this.scene?.sys?.isActive()) this.syncLoadedTiledMaps();
+      });
     }
     if (this.pendingDeferredZones.length > 0 && !this.deferredTimer) {
       this.scheduleDeferredZoneRendering();

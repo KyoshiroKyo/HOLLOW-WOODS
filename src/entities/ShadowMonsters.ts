@@ -555,6 +555,7 @@ export class ShadowBehemothBoss extends Phaser.Physics.Arcade.Sprite {
     }
 
     if (this.bossState === 'hurt') {
+      this.setVelocity(0, 0);
       if (this.stateTimer <= 0) {
         this.bossState = 'idle';
         this.play('behemoth_idle', true);
@@ -607,6 +608,7 @@ export class ShadowBehemothBoss extends Phaser.Physics.Arcade.Sprite {
 
     this.bossState = 'hurt';
     this.stateTimer = 500;
+    this.setVelocity(0, 0);
     this.setTint(0xff3333);
     this.scene.time.delayedCall(160, () => {
       if (this.active) this.clearTint();

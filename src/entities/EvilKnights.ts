@@ -361,8 +361,12 @@ export class FallenKnightEntity extends Phaser.Physics.Arcade.Sprite {
 
       case 'hurt': {
         this.stateTimer -= delta;
+        if (this.body) {
+          this.setVelocity(this.body.velocity.x * 0.85, this.body.velocity.y * 0.85);
+        }
         if (this.stateTimer <= 0) {
           this.clearTint();
+          this.setVelocity(0, 0);
           this.knightState = 'chase';
         }
         break;
@@ -1466,9 +1470,11 @@ export class HoodedKnightBoss extends Phaser.Physics.Arcade.Sprite {
 
       case 'hurt': {
         this.stateTimer -= delta;
+        this.setVelocity(0, 0);
         if (this.stateTimer <= 0) {
           this.clearTint();
           this.bossState = 'idle';
+          this.play('hooded_knight_idle', true);
         }
         break;
       }

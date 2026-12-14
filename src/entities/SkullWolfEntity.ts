@@ -185,8 +185,12 @@ export class SkullWolfEntity extends Phaser.Physics.Arcade.Sprite {
     // Handle hurt stun state
     if (this.wolfState === 'hurt') {
       this.hurtStunTimer -= delta;
+      if (this.body) {
+        this.setVelocity(this.body.velocity.x * 0.85, this.body.velocity.y * 0.85);
+      }
       if (this.hurtStunTimer <= 0) {
         this.clearTint();
+        this.setVelocity(0, 0);
         this.wolfState = 'patrol';
         this.play('skull_wolf_idle', true);
       }
@@ -211,7 +215,15 @@ export class SkullWolfEntity extends Phaser.Physics.Arcade.Sprite {
 
     // Respect village safe zone: turn away if trying to enter village boundary
     if (this.zoneId === 'bellhollow' || (ctx.isPlayerInSafeZone && this.x < 1650)) {
-      this.setVelocityX(Math.abs(this.body?.velocity.x ?? 0) > 0 ? 50 : 0);
+      const retreating = Math.abs(this.body?.velocity.x ?? 0) > 2;
+      if (retreating) {
+        this.setVelocity(50, 0);
+        this.setFlipX(false);
+        this.play('skull_wolf_walk', true);
+      } else {
+        this.setVelocity(0, 0);
+        this.play('skull_wolf_idle', true);
+      }
       return;
     }
 

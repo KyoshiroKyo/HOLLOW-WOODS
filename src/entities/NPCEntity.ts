@@ -549,7 +549,7 @@ export class NPCEntity extends Phaser.GameObjects.Container {
 
     if (this.scene && this.scene.anims && this.scene.anims.exists(animKey)) {
       if (this.npcSprite.anims.currentAnim?.key !== animKey) {
-        this.npcSprite.play(animKey);
+        this.npcSprite.play(animKey, true);
       }
     }
   }

@@ -120,7 +120,7 @@ export function registerWayfarerAnimations(anims: Phaser.Animations.AnimationMan
         const isMovement = ['idle', 'walk', 'run', 'unarmed_walk', 'unarmed_run'].includes(action);
         const keys = row === 0 && !isMovement ? [base, `${base}_${dir}`] : [`${base}_${dir}`];
         for (const key of keys) {
-          if (anims.exists(key)) anims.remove(key);
+          if (anims.exists(key)) continue;
           anims.create({
             key, frames: clip.frames[row], frameRate: 1000 / clip.frameMs,
             repeat: clip.repeat, skipMissedFrames: clip.repeat === -1,

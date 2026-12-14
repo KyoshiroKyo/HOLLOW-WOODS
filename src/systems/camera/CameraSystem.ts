@@ -4,6 +4,7 @@ import { BoundsRect } from '../../types';
 import { SettingsManager } from '../SettingsManager';
 
 const DEFAULT_WORLD_ZOOM = 2.2;
+const BASE_FOLLOW_LERP = 0.22;
 
 export class CameraSystem {
   private camera: Phaser.Cameras.Scene2D.Camera;
@@ -18,14 +19,20 @@ export class CameraSystem {
 
   private setupCamera(): void {
     this.camera.setSize(1280, 720);
-    this.camera.setRoundPixels(true);
+    // Keep Nearest-Neighbor pixelArt sharpness while avoiding +/-2.2px sub-pixel zoom judder.
+    this.camera.setRoundPixels(false);
     this.camera.setZoom(DEFAULT_WORLD_ZOOM);
   }
 
   public follow(target: BlackKnightPlayer): void {
-    // Bám theo mục tiêu với độ mượt lerp (0.16, 0.16) & loại bỏ deadzone khựng khi đổi hướng
-    this.camera.startFollow(target, true, 0.16, 0.16);
+    this.camera.startFollow(target, false, BASE_FOLLOW_LERP, BASE_FOLLOW_LERP);
     this.camera.setDeadzone(0, 0);
+  }
+
+  public update(delta: number): void {
+    const dtFrames = Phaser.Math.Clamp(delta, 1, 50) / 16.6667;
+    const smoothLerp = 1 - Math.pow(1 - BASE_FOLLOW_LERP, dtFrames);
+    this.camera.setLerp(smoothLerp, smoothLerp);
   }
 
   public setWorldBounds(bounds: BoundsRect): void {
@@ -49,8 +56,6 @@ export class CameraSystem {
    */
   public centerOn(x: number, y: number): void {
     this.camera.centerOn(x, y);
-    this.camera.scrollX = Math.round(this.camera.scrollX);
-    this.camera.scrollY = Math.round(this.camera.scrollY);
   }
 
   public shake(duration: number = 250, intensity: number = 0.008): void {

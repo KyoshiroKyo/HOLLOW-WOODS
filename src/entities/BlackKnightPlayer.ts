@@ -98,6 +98,12 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
   public lastModifierShift: boolean = false;
   private lastPostPhysicsX: number = Number.NaN;
   private lastPostPhysicsY: number = Number.NaN;
+  private steppedDist: number = 0;
+  private justStartedMove: boolean = false;
+  private currentMoveVx: number = 0;
+  private currentMoveVy: number = 0;
+  private prevRawMoveX: number = 0;
+  private prevRawMoveY: number = 0;
   private hasResolvedMovement = false;
   private nextPhysicsGait: LocomotionGait = 'idle';
   private steppedGait: LocomotionGait | null = null;
@@ -958,6 +964,13 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     this.stats.isSprinting = false;
     this._wasMoving = false;
     this.hasResolvedMovement = false;
+    this.justStartedMove = false;
+    this.steppedDist = 0;
+    this.substepTime = 0;
+    this.currentMoveVx = 0;
+    this.currentMoveVy = 0;
+    this.prevRawMoveX = 0;
+    this.prevRawMoveY = 0;
     this.nextPhysicsGait = 'idle';
     this.steppedGait = null;
     this.lastPostPhysicsX = this.x;
@@ -1404,8 +1417,13 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
 
     // Xử lý di chuyển nếu không đang bị khóa hành động
     if (!this.isActionLocked()) {
-      this.handleMovement();
+      this.handleMovement(delta);
     } else {
+      this.currentMoveVx = 0;
+      this.currentMoveVy = 0;
+      this.justStartedMove = false;
+      this.prevRawMoveX = 0;
+      this.prevRawMoveY = 0;
       this.stats.isSprinting = false;
       if (!this._isRolling && !this.lunging) this.setVelocity(0, 0);
     }
@@ -1441,13 +1459,14 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     // Arcade steps before GameScene.update selects the next velocity and gait.
     const body = this.body as Phaser.Physics.Arcade.Body | null;
     if (!body?.enable) return;
-    // Arcade aggregates all substeps since the last POST_UPDATE.
+    // Accumulate full displacement & time across all substeps since the last POST_UPDATE.
+    const stepD = Math.hypot(body.x - body.prevFrame.x, body.y - body.prevFrame.y);
     this.substepTime += seconds;
-    if (this.substepTime > 0) this.resolvedStepSpeed = Math.hypot(body.x-body.prevFrame.x,body.y-body.prevFrame.y) / this.substepTime;
+    this.steppedDist += stepD;
+    if (this.substepTime > 0) this.resolvedStepSpeed = this.steppedDist / this.substepTime;
     this.steppedGait = this.nextPhysicsGait;
     this.steppedFacing = this.facing;
-    this.hasResolvedMovement = Math.hypot(body.x - body.prevFrame.x, body.y - body.prevFrame.y) >=
-      BlackKnightPlayer.MIN_MOVEMENT_DELTA;
+    this.hasResolvedMovement = this.steppedDist >= BlackKnightPlayer.MIN_MOVEMENT_DELTA;
     this.stats.isSprinting = this.steppedGait === 'run' && this.hasResolvedMovement;
   }
 
@@ -1457,9 +1476,13 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     this.lastPostPhysicsX = this.x;
     this.lastPostPhysicsY = this.y;
 
+    const totalSteppedDist = this.steppedDist;
+    this.steppedDist = 0;
     this.substepTime = 0;
     const steppedGait = this.steppedGait;
     this.steppedGait = null;
+    const startingStep = this.justStartedMove;
+    this.justStartedMove = false;
     if (
       this.body &&
       this.active &&
@@ -1469,7 +1492,8 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     ) {
       const actualDisp = Math.hypot(actualDx, actualDy);
       if ((steppedGait === 'walk' || steppedGait === 'run') && this.hasResolvedMovement &&
-          actualDisp >= BlackKnightPlayer.MIN_MOVEMENT_DELTA && actualDisp < 28) {
+          totalSteppedDist >= BlackKnightPlayer.MIN_MOVEMENT_DELTA &&
+          actualDisp >= BlackKnightPlayer.MIN_MOVEMENT_DELTA && actualDisp < 36) {
         // A wall can redirect a diagonal input into a step along one axis.
         const absX = Math.abs(actualDx);
         const absY = Math.abs(actualDy);
@@ -1480,8 +1504,12 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
         this.facing = facing;
         this.playLocomotion(steppedGait, facing);
         const reference = steppedGait === 'run' ? PLAYER_SPRINT_SPEED : PLAYER_WALK_SPEED;
-        this.anims.timeScale = Phaser.Math.Clamp(this.resolvedStepSpeed / reference, 0.5, 1.45);
-      } else if (steppedGait !== null) {
+        this.anims.timeScale = Phaser.Math.Clamp(this.resolvedStepSpeed / reference, 0.65, 1.35);
+      } else if (startingStep && (this.nextPhysicsGait === 'walk' || this.nextPhysicsGait === 'run')) {
+        // Bridge the 1-frame gap when initiating movement after Physics.World already ran with v=0.
+        this.playLocomotion(this.nextPhysicsGait, this.facing);
+        this.anims.timeScale = 1;
+      } else if (steppedGait !== null || this.nextPhysicsGait === 'idle') {
         this.playIdleAnim();
       }
     }
@@ -1507,7 +1535,7 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     }
   }
 
-  private handleMovement(): void {
+  private handleMovement(delta: number = 16.6667): void {
     const dev = DeveloperModeManager.getInstance();
     let moveX = 0;
     let moveY = 0;
@@ -1605,8 +1633,8 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     const currentSpeed = baseSpeed * speedMultiplier * (dev.isEnabled ? dev.speedMultiplier : 1);
 
     // Keep sending movement into Arcade so a released world collider or NPC can unblock a held key.
-    let velocityX = moveX * currentSpeed;
-    let velocityY = moveY * currentSpeed;
+    let targetVx = moveX * currentSpeed;
+    let targetVy = moveY * currentSpeed;
     let facingX = moveX;
     let facingY = moveY;
     if (dev.isEnabled) body.checkCollision.none = dev.isNoclip;
@@ -1615,23 +1643,58 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
         // Preserve almost all of the tangential speed while retaining contact on the blocked axis.
         const probeRatio = 0.125;
         const slideRatio = Math.sqrt(1 - probeRatio * probeRatio);
-        velocityX *= isBlockedX ? probeRatio : slideRatio;
-        velocityY *= isBlockedY ? probeRatio : slideRatio;
+        targetVx *= isBlockedX ? probeRatio : slideRatio;
+        targetVy *= isBlockedY ? probeRatio : slideRatio;
         if (isBlockedX) facingX = 0;
         else facingY = 0;
       } else {
-        velocityX *= Math.SQRT1_2;
-        velocityY *= Math.SQRT1_2;
+        targetVx *= Math.SQRT1_2;
+        targetVy *= Math.SQRT1_2;
       }
     }
-    body.setVelocity(velocityX, velocityY);
+
+    const dtSec = Math.min(Math.max(delta, 1), 50) / 1000;
+    const prevWasStopped = Math.hypot(this.currentMoveVx, this.currentMoveVy) < 10;
+    if (isMoving && !isCompletelyBlocked) {
+      const reversing = (targetVx * this.currentMoveVx + targetVy * this.currentMoveVy) < 0;
+      const tau = reversing ? 0.013 : 0.022;
+      const alpha = 1 - Math.exp(-dtSec / tau);
+      this.currentMoveVx += (targetVx - this.currentMoveVx) * alpha;
+      this.currentMoveVy += (targetVy - this.currentMoveVy) * alpha;
+      if (Math.hypot(targetVx - this.currentMoveVx, targetVy - this.currentMoveVy) < 2) {
+        this.currentMoveVx = targetVx;
+        this.currentMoveVy = targetVy;
+      }
+    } else if (!isMoving) {
+      const decelAlpha = 1 - Math.exp(-dtSec / 0.018);
+      this.currentMoveVx *= (1 - decelAlpha);
+      this.currentMoveVy *= (1 - decelAlpha);
+      if (Math.hypot(this.currentMoveVx, this.currentMoveVy) < 12) {
+        this.currentMoveVx = 0;
+        this.currentMoveVy = 0;
+      }
+    } else {
+      // Blocked flush against obstacle: probe cleanly at targetVx/targetVy without residual drift
+      this.currentMoveVx = 0;
+      this.currentMoveVy = 0;
+    }
+
+    const outVx = isBlockedX ? targetVx : this.currentMoveVx;
+    const outVy = isBlockedY ? targetVy : this.currentMoveVy;
+    body.setVelocity(outVx, outVy);
+
+    this.justStartedMove = isMoving && !isCompletelyBlocked && (prevWasStopped || !this.hasResolvedMovement);
     this.updateFacingDirection(facingX, facingY);
-    this.nextPhysicsGait = !isMoving ? 'idle' : canSprint ? 'run' : 'walk';
+    this.prevRawMoveX = moveX;
+    this.prevRawMoveY = moveY;
+
+    const movingNow = isMoving || Math.hypot(this.currentMoveVx, this.currentMoveVy) >= 12;
+    this.nextPhysicsGait = !movingNow ? 'idle' : canSprint ? 'run' : 'walk';
   }
 
   /**
    * Cập nhật hướng nhìn với NGUYÊN TẮC DUY TRÌ HƯỚNG NHÌN (Direction Persistence Rule)
-   * kết hợp DIRECTION BUFFER 40ms: Triệt tiêu hoàn toàn lỗi giật hoạt ảnh khi nhấp nhả phím.
+   * kết hợp DIRECTION BUFFER cho pha nhả phím chéo: đổi/nhấn hướng mới phản hồi tức thì, không bị trượt ngược.
    */
   public updateFacingDirection(moveX: number, moveY: number): void {
     if (moveX === 0 && moveY === 0) {
@@ -1647,16 +1710,10 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     let targetDir: FacingDirection;
 
     if (absX > absY) {
-      // Chiều ngang chiếm ưu thế tuyệt đối
       targetDir = moveX < 0 ? 'left' : 'right';
     } else if (absY > absX) {
-      // Chiều dọc chiếm ưu thế tuyệt đối
       targetDir = moveY < 0 ? 'up' : 'down';
     } else {
-      // Đi chéo cân bằng (absX === absY > 0)
-      // NGUYÊN TẮC DUY TRÌ HƯỚNG NHÌN:
-      // Nếu hướng nhìn hiện tại đã thuộc về một trong hai trục đang di chuyển,
-      // GIỮ NGUYÊN hướng nhìn đó để tránh rung lắc hướng và reset animation.
       const isCurrentFacingMoving =
         (this.facing === 'left' && moveX < 0) ||
         (this.facing === 'right' && moveX > 0) ||
@@ -1666,32 +1723,30 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
       if (isCurrentFacingMoving) {
         targetDir = this.facing;
       } else {
-        // Nếu hướng hiện tại không thuộc vector di chuyển, ưu tiên trục ngang làm mặc định ổn định
         targetDir = moveX < 0 ? 'left' : 'right';
       }
     }
 
-    // V1.5 (BƯỚC V15-02): ĐỒNG BỘ MƯỢT HOẠT ẢNH 4 HƯỚNG VỚI DIRECTION BUFFER 40ms
-    // 1. Khi nhân vật vừa từ trạng thái đứng yên bắt đầu di chuyển: cập nhật hướng ngay lập tức (không có độ trễ)
-    if (!this._wasMoving || moveX === 0 || moveY === 0) {
+    const axisActivatedOrReversed =
+      (moveX !== 0 && moveX !== this.prevRawMoveX) ||
+      (moveY !== 0 && moveY !== this.prevRawMoveY);
+
+    if (!this._wasMoving || moveX === 0 || moveY === 0 || axisActivatedOrReversed) {
       this._wasMoving = true;
       this.facing = targetDir;
       this.desiredDirection = null;
       this.directionBufferStartTime = 0;
     } else if (targetDir !== this.facing) {
-      // 2. Đang di chuyển và người chơi đổi hướng hoặc nhấp nhả phím:
       const now = performance.now();
       if (this.desiredDirection !== targetDir) {
         this.desiredDirection = targetDir;
         this.directionBufferStartTime = now;
       } else if (now - this.directionBufferStartTime >= BlackKnightPlayer.DIRECTION_BUFFER_MS) {
-        // Đã giữ phím hướng mới vượt qua ngưỡng đệm 40ms: cam kết chuyển hướng mượt mà
         this.facing = targetDir;
         this.desiredDirection = null;
         this.directionBufferStartTime = 0;
       }
     } else {
-      // 3. Đang đi cùng hướng: giải phóng bộ đệm
       this.desiredDirection = null;
       this.directionBufferStartTime = 0;
     }
@@ -1805,6 +1860,7 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     if (key && (this.anims.currentAnim?.key !== key || !this.anims.isPlaying)) {
       this.safePlayAnim(key, true);
     }
+    this.anims.timeScale = 1;
   }
 
   // =========================================================================
@@ -2084,6 +2140,7 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
   }
 
   private castArt(art: Art): void {
+    if (this.isCinematicInputBlocked() || this.isPostCinematicSuppressActive() || this.isActionLocked()) return;
     const ui = this.scene.scene.get('UIScene') as Phaser.Scene & { showPopupMessage?(text:string):void };
     if (!this.skills.unlocked(art)) { ui.showPopupMessage?.(art.name + ' · ' + art.requires); return; }
     if (this.skills.remaining(art)) return;
@@ -2120,6 +2177,8 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     this.stats.isSprinting = false;
     // Attacks use a scene-time watchdog, which pauses with their frames.
     this._actionLockTimestamp = 0;
+    this.currentMoveVx = 0;
+    this.currentMoveVy = 0;
     this.setVelocity(0, 0);
 
     const dx = facing === 'right' ? 1 : facing === 'left' ? -1 : 0;
@@ -2303,6 +2362,8 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     this._isParrying = true;
     this.stats.isSprinting = false;
     this._actionLockTimestamp = 0;
+    this.currentMoveVx = 0;
+    this.currentMoveVy = 0;
     (this.body as Phaser.Physics.Arcade.Body).setVelocity(0, 0);
 
     this.playDefenseOrStance('parry');
@@ -2359,6 +2420,8 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     this._isInvulnerable = true;
     this.stats.isSprinting = false;
     this._actionLockTimestamp = 0;
+    this.currentMoveVx = 0;
+    this.currentMoveVy = 0;
 
     // Lướt 8 hướng mượt mà theo phím đang giữ (hoặc theo hướng nhìn nếu đứng yên)
     let rx = 0, ry = 0;
@@ -2425,6 +2488,8 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     }
 
     this._isTogglingWeapon = true;
+    this.currentMoveVx = 0;
+    this.currentMoveVy = 0;
     (this.body as Phaser.Physics.Arcade.Body).setVelocity(0, 0);
 
     this.playDefenseOrStance(target ? 'weapon_on' : 'weapon_off');

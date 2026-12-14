@@ -2994,6 +2994,9 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
         this.zoneBannerTween = undefined;
       }
     });
+    if (this.activePopup && this.activePopup.visible && this.activePopup.alpha > 0.02 && this.activePopup.y < 160) {
+      this.activePopup.y = 172;
+    }
   }
 
   public setInteractionPrompt(prompt: string | null, worldX?: number, worldY?: number, proximityAlpha: number = 1.0): void {
@@ -3730,11 +3733,15 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
 
     const boxW = Math.min(viewW - 2 * inset, Math.max(220, Math.ceil(popup.displayWidth) + 36));
     const boxH = Math.max(38, Math.ceil(popup.displayHeight) + 18);
-    const isZoneBannerVisible = Boolean(this.zoneBannerContainer && this.zoneBannerContainer.visible && this.zoneBannerContainer.alpha > 0.02);
+    const isZoneBannerVisible = Boolean(
+      this.zoneBannerContainer &&
+      this.zoneBannerContainer.visible &&
+      (this.zoneBannerContainer.alpha > 0.02 || this.zoneBannerTween?.isPlaying?.())
+    );
     const bossPanelBottom = this.bossSealContainer?.visible ? 185 : this.bossHealthContainer?.visible ? (this.horseBar?.visible ? 170 : 135) : 0;
     const preferredY = this.bossHealthContainer?.visible && this.horseBar?.visible
       ? viewH - 76 - boxH / 2
-      : Math.max(isZoneBannerVisible ? 168 : 114, bossPanelBottom > 0 ? bossPanelBottom + lift + boxH / 2 : 0);
+      : Math.max(isZoneBannerVisible ? 172 : 114, bossPanelBottom > 0 ? bossPanelBottom + lift + boxH / 2 : 0);
     const startY = Phaser.Math.Clamp(preferredY, inset + lift + boxH / 2, viewH - inset - boxH / 2);
     bg.clear();
     bg.fillStyle(style.bg, 0.94);
