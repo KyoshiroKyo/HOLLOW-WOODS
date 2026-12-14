@@ -17,6 +17,10 @@ import { moves as horseMoves } from './WarhorseMoves';
 import { WardenAtlases } from './WardenAtlases';
 import type { AtlasLease } from './WardenAtlases';
 import { overlapsContact } from './WardenCombat';
+import {
+  classifyHorseMove, classifyWardenMove, hasSafeEscapeLane, isHorseMoveParryable, isWardenMoveParryable,
+  pickSafeIntercept, POST_STAGGER_RESILIENCE_MS, resolveWardenPoise, type AttackKind, type ThreatVolume,
+} from './WardenCombatResolver';
 import type { Marker } from './Timeline';
 import type { Box } from './WardenNavigation';
 
@@ -35,7 +39,10 @@ const point=(list:number[]):Point=>[list[0],list[1]];
 const scalePoint=(p:Point, vec:Point, n:number):Point=>[p[0]+vec[0]*n,p[1]+vec[1]*n];
 
 export const battleZone=cfg.arena;
-export interface WardenHit { guardBreak?:boolean; hp:number; sanity:number; origin:Point; source:Phaser.GameObjects.GameObject }
+export interface WardenHit {
+  guardBreak?:boolean; hp:number; sanity:number; origin:Point; source:Phaser.GameObjects.GameObject;
+  kind?:AttackKind; parryable?:boolean;
+}
 export interface WardenPlayerStrike {
   x:number;y:number;radius:number;playerX:number;playerY:number;isHeavy?:boolean;isWeaponArt?:boolean;
   isAoE?:boolean;poiseDamage?:number;skill?:string;
@@ -162,7 +169,9 @@ export class WardenEncounter {
     const base=new URL('../',new URL(asset,document.baseURI));
     this.animation=await Animations.load(base,this.abort.signal);
     this.abort.signal.throwIfAborted();
-    this.atlas=new WardenAtlases(this.scene.textures,this.animation,base,5);
+    const quality=GraphicsQualitySystem.getInstance().getQuality();
+    const idleBudget=quality==='LOW'?18:32;
+    this.atlas=new WardenAtlases(this.scene.textures,this.animation,base,idleBudget);
     const form:Form=this.won||this.resumeOnFoot?'dismounted':'mounted';
     const spawn=this.navigation.nearest(point(form==='dismounted'?cfg.arena.recognition:cfg.arena.spawn),form);
     if(!spawn)throw Error('Sân gác chưa có điểm đứng an toàn.');
@@ -205,10 +214,17 @@ export class WardenEncounter {
   }
   private async primePhaseTwo():Promise<void>{
     if(!this.animation||!this.atlas)return;
-    const clip=this.animation.clip('dismounted','West','idle');
-    if(!clip)return;
+    const clips=[
+      this.animation.clip('dismounted','West','idle'),
+      this.animation.clip('dismounted','West','walk'),
+      this.animation.clip('dismounted','West','swordAttack'),
+      this.animation.clip('warhorse','East','idle'),
+      this.animation.clip('warhorse','East','gallop'),
+      this.animation.clip('warhorse','East','rear'),
+    ].filter((c):c is Clip=>!!c);
+    if(!clips.length)return;
     try{
-      const lease=await this.atlas.acquire(clip);
+      const lease=await this.atlas.acquire(...clips);
       if(this.abort.signal.aborted||!this.busy){lease.release();return;}
       this.warmed=lease;
     }catch(error){
@@ -226,7 +242,8 @@ export class WardenEncounter {
       hit:(move,origin)=>{
         if(!this.horse||this.recentHit>0||this.state!=='DISMOUNTED_COMBAT'||this.host.blocked())return;
         const {hp,sanity}=horseMoves[move];
-        if(this.host.hitPlayer({origin,hp,sanity,source:this.horse.combatSource})){
+        const meta=classifyHorseMove(move);
+        if(this.host.hitPlayer({origin,hp,sanity,source:this.horse.combatSource,kind:meta.kind,parryable:meta.parryable})){
           this.recentHit=cfg.playerIFrameGraceMs;
           this.trace('player_hit:horse_'+move);
         }
@@ -252,8 +269,9 @@ export class WardenEncounter {
     if(this.recentHit>0||this.host.blocked())return;
     const guardBreak=this.attack.tactics.breaker;
     const {hp,sanity}=cfg.moves[move];
+    const meta=classifyWardenMove(move,guardBreak);
     if(guardBreak&&this.host.defensePose()==='guard')this.trace('guard_broken');
-    if(this.host.hitPlayer({origin,hp:guardBreak?18:hp,sanity,guardBreak,source:this.actor.combatSource})){
+    if(this.host.hitPlayer({origin,hp:guardBreak?18:hp,sanity,guardBreak,source:this.actor.combatSource,kind:meta.kind,parryable:meta.parryable})){
       this.recentHit=cfg.playerIFrameGraceMs;
       this.trace('player_hit:'+move);
     }
@@ -452,6 +470,21 @@ export class WardenEncounter {
     }
     return neutral;
   }
+  private collectActiveThreats():ThreatVolume[]{
+    const threats:ThreatVolume[]=[];
+    if(this.trap)threats.push({center:this.trap.center,radius:36});
+    if(this.attack&&this.attack.stage!=='recovery'){
+      const info=cfg.moves[this.attack.move];
+      const v=vector[this.attack.direction];
+      const center:Point=this.attack.move==='hoof'||isSpell(this.attack.move)
+        ?this.attack.origin
+        :scalePoint(this.attack.origin,v,Math.min(info.range*0.5,48));
+      threats.push({center,radius:Math.max(34,Math.min(72,info.halfWidth+18))});
+    }
+    const horseThreat=this.partner?.activeThreat();
+    if(horseThreat)threats.push(horseThreat);
+    return threats;
+  }
   private placeTrap(spell:boolean):void {
     if(this.trap||!this.actor)return;
     const path=this.mind.trap(this.meter,this.enraged,spell);
@@ -459,6 +492,11 @@ export class WardenEncounter {
     const player=this.host.player();
     const center=this.navigation.nearest(scalePoint(player,path,39),'dismounted');
     if(!center)return;
+    const currentThreats=this.collectActiveThreats();
+    if(!hasSafeEscapeLane(this.navigation,player,[...currentThreats,{center,radius:38}],1)){
+      this.trace('director_escape_preserved');
+      return;
+    }
     this.trap={center,start:this.meter};
     this.trace(this.mind.early(this.meter)?'counter_dodge_trap':'trap_warning');
   }
@@ -476,7 +514,7 @@ export class WardenEncounter {
     if(!armed||this.recentHit>0||distance(center,this.host.player())>31)return;
     this.clearTrap();
     // An independent seal cannot send a reflected hit into an unrelated rider action.
-    if(this.host.hitPlayer({hp:9,sanity:3,origin:center,source:this.field})){
+    if(this.host.hitPlayer({hp:9,sanity:3,origin:center,source:this.field,kind:'hazard',parryable:false})){
       this.recentHit=cfg.playerIFrameGraceMs;
       this.trace('player_hit:trap');
     }
@@ -581,7 +619,10 @@ export class WardenEncounter {
       if(this.distract(gap))return neutral;
       if(!this.covering)this.trace('rider_intercept');
       this.covering=true;
-      const exit=pair.intercept(target,this.velocity,from);
+      const rawExit=pair.intercept(target,this.velocity,from);
+      const horseThreats=this.collectActiveThreats();
+      const exit=pickSafeIntercept(this.navigation,rawExit,target,from,horseThreats);
+      if(exit!==rawExit)this.trace('director_escape_preserved');
       return distance(from,exit)>14?this.pursue(actor,exit,false):neutral;
     }
     this.covering=false;
@@ -609,9 +650,9 @@ export class WardenEncounter {
       if(this.pendingPlan)move=this.pendingPlan;
       else if(peel&&gap<=52&&lateral<=25)move='counter';
       else if(spell)move=spell;
-      else if(!peel&&this.guardCooldown<=0&&gap<62&&this.meter-this.lastPlayerHit<1100&&this.lastMove!=='counter'){
+      else if(!peel&&this.guardCooldown<=0&&gap<62&&(this.meter-this.lastPlayerHit<1100||this.mind.habit==='rush')&&this.lastMove!=='counter'){
         this.guard=cfg.guardMs;
-        this.guardCooldown=cfg.guardCooldownMs;
+        this.guardCooldown=this.mind.habit==='rush'?Math.round(cfg.guardCooldownMs*0.65):cfg.guardCooldownMs;
         this.trace('guard');
         return {...neutral,guard:true};
       }else if(this.lastMove==='swordII'||(gap>53&&gap<=62&&!circling))move='swordIII';
@@ -649,8 +690,17 @@ export class WardenEncounter {
       return neutral;
     }
     this.mountedStalls++;
-    const way=this.route(point(cfg.arena.handoff),'mounted');
-    return {heading:way??(this.mountedStalls%2?'South':'West'),pace:'walk',guard:false};
+    const handoff=point(cfg.arena.handoff);
+    if(this.mountedStalls>110){
+      const safe=this.navigation.nearest(handoff,'mounted');
+      if(safe){
+        const dx=safe[0]-actor.point[0],dy=safe[1]-actor.point[1],len=Math.hypot(dx,dy)||1;
+        this.trace('dismount_stall_recovery');
+        return {heading:toward(actor.point,safe),travel:[dx/len,dy/len],pace:'fast',guard:false,multiplier:1.4,maxStep:len};
+      }
+    }
+    const way=this.route(handoff,'mounted');
+    return {heading:way??(this.mountedStalls%2?'South':'West'),pace:this.mountedStalls>45?'fast':'walk',guard:false};
   }
   // Open on the crypt and both grave rows, then ease back into the duel.
   private introElapsed=0;
@@ -720,7 +770,8 @@ export class WardenEncounter {
           habit:this.mind.habit,
           riderBusy:!!this.attack&&this.attack.stage!=='recovery'||!!this.pendingPlan||
             !!this.followUp&&this.meter<this.followUp.expires,
-          riderExposed:this.attack?.stage==='recovery'||actor.clip?.action==='stagger'||this.guard>0});
+          riderExposed:this.attack?.stage==='recovery'||actor.clip?.action==='stagger'||this.guard>0,
+          activeThreats:this.collectActiveThreats()});
         if(this.abort.signal.aborted)return;
       }
       intent={...this.combat(dt),combat:true};
@@ -807,39 +858,71 @@ export class WardenEncounter {
       const force=hit.poiseDamage??(heavy?50:15);
       const cracked=(heavy||!!hit.skill)&&this.pressure.add(this.meter,force);
       const a=this.attack;
-      if(a?.tactics.armor&&(a.stage==='warning'||a.stage==='strike')){
-        // Health damage still applies. Only heavy blows and arts can crack this cast.
-        if(cracked){
-          this.trace('armor_broken');
-          this.stagger(cfg.staggerMs);
-        }else this.trace('armor_held');
+      const inActiveAttack=!!a&&(a.stage==='warning'||a.stage==='strike');
+      const hasSuperArmor=!!a?.tactics.armor||(inActiveAttack&&this.enraged&&isSpell(a.move));
+      const outcome=resolveWardenPoise({
+        meter:this.meter,
+        resilientUntil:this.resilientUntil,
+        distractUntil:this.distractUntil,
+        inAwakening:this.actor.clip?.action==='soulAwakening',
+        inActiveAttack,
+        hasSuperArmor,
+        isHeavyOrArt:heavy,
+        isSkill:!!hit.skill,
+        poiseForce:force,
+        armorCracked:cracked,
+        currentPoise:this.poise,
+        poiseThreshold:cfg.poiseThreshold,
+      });
+      if(outcome.kind==='armor_broken'){
+        this.trace('armor_broken');
+        this.stagger(cfg.staggerMs);
         return true;
       }
-      if(this.meter<this.resilientUntil||this.distractUntil||this.actor.clip?.action==='soulAwakening')return true;
-      this.poise+=force;
-      this.poiseTime=cfg.poiseResetMs;
-      if(this.poise>=cfg.poiseThreshold){
+      if(outcome.kind==='armor_held'){
+        this.trace('armor_held');
+        return true;
+      }
+      if(outcome.kind==='resilient'){
+        return true;
+      }
+      if(outcome.kind==='stagger'){
         this.stagger(cfg.staggerMs);
-      }else if(!this.attack&&!mounted&&this.dodgeCooldown<=0&&heavy&&this.actor.canAct&&Math.hypot(dx,dy)<57&&this.guard<=0){
+        return true;
+      }
+      this.poise=outcome.nextPoise;
+      this.poiseTime=cfg.poiseResetMs;
+      if(!this.attack&&!mounted&&this.dodgeCooldown<=0&&heavy&&this.actor.canAct&&Math.hypot(dx,dy)<57&&this.guard<=0){
         this.dodgeCooldown=cfg.dodgeCooldownMs;
         void this.actor.act('dodge');
         this.trace('dodge');
-      }else if(!this.attack&&this.actor.canAct&&this.attackCooldown<200&&this.meter>=this.hurtUntil){
-        this.hurtUntil=this.meter+1650;
+      }else if(outcome.allowFlinch&&!this.attack&&this.actor.canAct&&this.attackCooldown<200&&this.meter>=this.hurtUntil){
+        this.hurtUntil=this.meter+1850;
         void this.actor.act('hurt');
       }
     }
     return true;
   }
   parry(source:unknown):boolean {
-    if(source===this.field){this.mind.parried(this.meter);return true;}
+    if(source===this.field){
+      this.trace('parry_non_melee_ignored');
+      return true;
+    }
     if(this.horse&&source===this.horse.combatSource){
+      if(!isHorseMoveParryable(this.partner?.activeMove)){
+        this.trace('parry_non_melee_ignored');
+        return true;
+      }
       this.mind.parried(this.meter);
       if(this.state==='DISMOUNTED_COMBAT')this.partner?.hurt(cfg.parryDamage,true);
       return true;
     }
     if(!this.actor||source!==this.actor.combatSource)return false;
     if(active(this.state)){
+      if(!isWardenMoveParryable(this.attack?.move,this.attack?.tactics.breaker)){
+        this.trace('parry_non_melee_ignored');
+        return true;
+      }
       this.trace('parry');
       this.mind.parried(this.meter);
       this.damage(cfg.parryDamage);
@@ -865,7 +948,7 @@ export class WardenEncounter {
     this.guard=0;
     this.clearAttack();
     this.attackCooldown=duration;
-    this.resilientUntil=this.meter+duration+1750;
+    this.resilientUntil=this.meter+duration+POST_STAGGER_RESILIENCE_MS;
     void this.actor?.act('stagger');
     this.trace('stagger');
   }

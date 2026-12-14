@@ -80,7 +80,7 @@ export class WardenTactics {
     score('parry',2,2.3);
     score('defend',3,1);
     score('roll',3,1.15);
-    score('rush',4,.84);
+    score('rush',3,1.05);
   }
   get defensive(){return this.style==='defend'||this.style==='parry';}
   early(now:number){return now-this.lastEarly>=320&&now-this.lastEarly<2350;}

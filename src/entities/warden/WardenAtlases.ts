@@ -7,6 +7,7 @@ interface RecordEntry { refs: number; touched: number; load: Promise<void>; read
 export class WardenAtlases {
   private readonly abort = new AbortController();
   private readonly records = new Map<number, RecordEntry>();
+  private readonly jsonCache = new Map<number, object>();
   private serial = 0;
   private reads = 0;
   private maximum = 0;
@@ -16,9 +17,10 @@ export class WardenAtlases {
     private readonly textures: Phaser.Textures.TextureManager,
     private readonly data: Animations,
     private readonly base: URL,
-    private readonly idleBudget = 5,
+    private readonly idleBudget = 32,
   ) {}
   key(index: number): string { return 'char006.wdn.atlas.' + index; }
+  isReady(index: number): boolean { return Boolean(this.records.get(index)?.ready && this.textures.exists(this.key(index))); }
   get posePage(): number { return this.data.manifest.pages.length; }
   private upload(task: () => void): Promise<void> {
     this.abort.signal.throwIfAborted();
@@ -31,7 +33,7 @@ export class WardenAtlases {
     if(this.uploadFrame!==undefined||!this.uploads.length)return;
     this.uploadFrame=requestAnimationFrame(()=>{
       this.uploadFrame=undefined;
-      for(const job of this.uploads.splice(0,2))job.run();
+      for(const job of this.uploads.splice(0,1))job.run();
       this.scheduleUploads();
     });
   }
@@ -44,10 +46,12 @@ export class WardenAtlases {
       return response;
     };
     this.reads++;
+    const cachedJson = this.jsonCache.get(index);
     const [blob, json] = await Promise.all([
       read('.png').then(response => response.blob()),
-      read('.json').then(response => response.json() as Promise<object>),
+      cachedJson ? Promise.resolve(cachedJson) : read('.json').then(response => response.json() as Promise<object>),
     ]);
+    if (!cachedJson) this.jsonCache.set(index, json);
     const image = new Image();
     const url = URL.createObjectURL(blob);
     try {
@@ -122,5 +126,6 @@ export class WardenAtlases {
     for(const job of this.uploads.splice(0))job.reject(this.abort.signal.reason);
     for (const [index, record] of this.records) if (record.ready) this.textures.remove(this.key(index));
     this.records.clear();
+    this.jsonCache.clear();
   }
 }

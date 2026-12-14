@@ -524,10 +524,13 @@ export class EquipmentModal {
     const startY = 515;
 
     const activeWpnId = this.playerState.getActiveWeapon();
+    const staff = EquipmentSystem.WEAPONS_REGISTRY.wpn_walking_staff;
+    const spear = EquipmentSystem.WEAPONS_REGISTRY.wpn_iron_spear;
+    const hatchet = EquipmentSystem.WEAPONS_REGISTRY.wpn_hunting_hatchet;
     const weapons: { id: WeaponId; name: string; reach: string; knockback: string; note: string }[] = [
-      { id: 'wpn_walking_staff', name: 'Gậy Lữ Hành', reach: '28px', knockback: 'Nhẹ', note: 'Đẩy lùi tạo khoảng trống' },
-      { id: 'wpn_iron_spear', name: 'Giáo Gỗ Bịt Sắt', reach: '56px', knockback: 'Mạnh', note: 'Kích hoạt điểm yếu / Boss' },
-      { id: 'wpn_hunting_hatchet', name: 'Rìu Rừng Nhỏ', reach: '24px', knockback: 'Vừa', note: 'Tăng x2 tốc độ đốn củi' }
+      { id: 'wpn_walking_staff', name: 'Gậy Lữ Hành', reach: `${staff.reach}px · ${staff.damage} ST`, knockback: 'Nhẹ', note: 'Nhanh · ít hao thể lực' },
+      { id: 'wpn_iron_spear', name: 'Giáo Gỗ Bịt Sắt', reach: `${spear.reach}px · ${spear.damage} ST`, knockback: 'Mạnh', note: 'Tầm xa · phá điểm yếu Trùm' },
+      { id: 'wpn_hunting_hatchet', name: 'Rìu Rừng Nhỏ', reach: `${hatchet.reach}px · ${hatchet.damage} ST`, knockback: 'Vừa', note: 'Cân bằng · x2 tốc độ đốn củi' }
     ];
 
     const title = HDTextHelper.createText(this.scene, startX, startY - 18, '⚔️ VŨ KHÍ TỰ VỆ SINH TỒN (NHẤN SPACE ĐỂ VUNG VŨ KHÍ):', {

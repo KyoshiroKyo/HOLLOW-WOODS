@@ -73,10 +73,15 @@ export class WardenRenderer {
           : !['Cloak','Shadow','Crown'].includes(slot)
         : pose?.full&&slot!=='Shadow'&&slot!=='Crown'&&!hoofFire&&!(leg&&pose.legsBelow!==undefined);
       if (replaced || (pose?.planted&&clip.form==='dismounted'&&slot==='FarLimbs') || !part || (slot === 'WeaponSoulfire' && this.quality === 'LOW')) {
-        if (image.visible) image.setVisible(false).setTexture('__MISSING');
+        if (image.visible) image.setVisible(false);
         continue;
       }
-      const key = this.atlases.key(manifest.textures[part.handle].page);
+      const page = manifest.textures[part.handle].page;
+      if (!this.atlases.isReady(page)) {
+        if (image.visible) image.setVisible(false);
+        continue;
+      }
+      const key = this.atlases.key(page);
       if (image.texture.key !== key || image.frame.name !== part.handle) image.setTexture(key, part.handle);
       if(slot==='Crown')image.setTint(this.recognition>.34?0xc4ebad:0xffffff);
       let x=part.x-ground[0],y=part.y-ground[1];
@@ -101,8 +106,14 @@ export class WardenRenderer {
           y+=ground[1]+pose.crown[1]-cy;
         }
       }
+      const liftShadow = slot === 'Shadow' && this.lift > 0 ? Math.max(0.74, 1 - this.lift / 160) : 1;
+      const alpha = slot === 'WeaponSoulfire' && this.quality === 'MEDIUM'
+        ? .55
+        : slot === 'Shadow' && this.lift > 0
+          ? Math.max(0.55, 1 - this.lift / 90)
+          : 1;
       image.setPosition(x*scale, y*scale-(slot==='Shadow'?0:this.lift))
-        .setScale(scale).setAlpha(slot==='WeaponSoulfire' && this.quality==='MEDIUM' ? .55 : 1).setVisible(true);
+        .setScale(scale * liftShadow).setAlpha(alpha).setVisible(true);
     }
     this.pins.clear();
     if (!this.guides) return;

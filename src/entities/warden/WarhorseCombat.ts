@@ -5,11 +5,13 @@ import { type Intent, type SpectralWarhorseController } from './HeadlessWarden';
 import { ArenaNavigation, distance, toward } from './WardenArenaNavigation';
 import { attach, type Point, vector } from './WardenData';
 import { Soulfire } from './Soulfire';
+import { hasSafeEscapeLane, OVERLAP_DEFER_MS, type ThreatVolume } from './WardenCombatResolver';
 import { boltRange, chooseHorseMove, clamp01, dot, horseHP, inFan, moves, offset, side, stompRadius,
   swept, unit, type HorseMove } from './WarhorseMoves';
 
 interface Situation {
   habit?:Habit; player:Point; rider:Point; velocity:Point; riderBusy:boolean; riderExposed:boolean;
+  activeThreats?:readonly ThreatVolume[];
 }
 interface Cast {
   kind:HorseMove; origin:Point; axis:Point; range:number; age:number; hit:boolean;
@@ -50,8 +52,14 @@ export class WarhorseCombat {
     return {hp:this.hp,maxHp:horseHP,warning:move&&this.cast&&this.cast.age<moves[move].warn?moves[move].name:''};
   }
   get attacking(){return !!this.cast;}
+  get activeMove():HorseMove|undefined{return this.cast?.kind;}
   get needsCover(){return this.now-this.lastHit<1350;}
   get airborne(){return this.cast?.kind==='stomp'&&this.cast.age>=245&&this.cast.age<moves.stomp.warn;}
+  activeThreat():ThreatVolume|undefined{
+    if(!this.cast)return undefined;
+    const radius=this.cast.kind==='stomp'?stompRadius:this.cast.kind==='breath'?72:44;
+    return {center:this.cast.kind==='ram'?offset(this.body.point,this.cast.axis,36):this.body.point,radius};
+  }
   snapshot(){
     return {...this.status,role:this.role,move:this.cast?.kind,elapsed:this.cast?.age,airborne:this.airborne};
   }
@@ -152,7 +160,18 @@ export class WarhorseCombat {
       if(kind){
         if(kind!=='stomp'&&kind!=='shades'&&dot(vector[this.body.facing],axis)<.60)
           return {...idle,heading:toward(from,aim)};
-        if(!s.riderBusy&&this.now>=this.ready)this.start(kind,axis,lane,aim);
+        if(!s.riderBusy&&this.now>=this.ready){
+          const riderThreats=s.activeThreats??[];
+          const proposedRadius=kind==='stomp'?stompRadius:kind==='breath'?72:44;
+          const proposedCenter=kind==='ram'?offset(from,axis,Math.min(gap,64)):from;
+          if(riderThreats.length>0&&!hasSafeEscapeLane(this.nav,player,[...riderThreats,{center:proposedCenter,radius:proposedRadius}],1)){
+            this.ready=this.now+OVERLAP_DEFER_MS;
+            this.wing*=-1;
+            this.hooks.trace('director_escape_preserved');
+            return this.run(goal,1.25);
+          }
+          this.start(kind,axis,lane,aim);
+        }
         return idle;
       }
     }

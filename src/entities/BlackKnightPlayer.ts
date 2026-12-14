@@ -218,6 +218,10 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
   // Lớp hiển thị đồ họa trực quan của chiếc đèn lồng hổ phách (C4-12-07 Lantern Overlay)
   private lanternOverlayImg: Phaser.GameObjects.Image | null = null;
   private footShadowGfx: Phaser.GameObjects.Graphics | null = null;
+  private bufferedCombatAction: {
+    kind: 'attack' | 'heavy_attack' | 'weapon_art' | 'parry' | 'roll' | 'skill_t' | 'skill_g';
+    expiresAt: number;
+  } | null = null;
   private lastLanternToggleTime: number = 0;
 
   // C4-13-01: Quản lý trạng thái ẩn nấp an toàn (Hiding & Stealth Stance)
@@ -1320,54 +1324,62 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     }
 
     const suppressCombatAfterCinematic = this.isPostCinematicSuppressActive();
+    const nowInputMs = performance.now();
     const castT = this.consumeOneShotAction('skill_t');
     const castG = this.consumeOneShotAction('skill_g');
     const cycle = this.consumeOneShotAction('skill_cycle');
-    if (!suppressCombatAfterCinematic && !this.isActionLocked() && !this.eKeyJustPressed) {
-      if (cycle) this.skills.cycle();
-      else if (castT || castG) this.castArt(arts[this.skills.equipped[castT ? 0 : 1]]);
-    }
-
-    // Xử lý tấn công cận chiến bằng [SPACE] (tách biệt hoàn toàn khỏi phím [J] Sổ Tay)
     const phaserSpace = this.keySpace ? Phaser.Input.Keyboard.JustDown(this.keySpace) : false;
     const physicalSpace = this.consumeOneShotAction('attack');
-    if (!suppressCombatAfterCinematic && !this.isActionLocked() && (phaserSpace || physicalSpace)) {
-      this.attack();
-    }
-
-    // Xử lý Trọng Kích [K] / Chuột phải
     const phaserK = this.keyK ? Phaser.Input.Keyboard.JustDown(this.keyK) : false;
     const physicalK = this.consumeOneShotAction('heavy_attack');
-    if (!suppressCombatAfterCinematic && !this.isActionLocked() && (phaserK || physicalK)) {
-      this.heavyAttack();
-    }
-
-    // Xử lý Tuyệt Kỹ Kiếm Khí [R]
     const phaserR = this.keyR ? Phaser.Input.Keyboard.JustDown(this.keyR) : false;
     const physicalR = this.consumeOneShotAction('weapon_art');
-    if (!suppressCombatAfterCinematic && !this.isActionLocked() && (phaserR || physicalR)) {
-      this.weaponArt();
-    }
-
-    // Xử lý Đỡ Đòn Phản Công (Parry) [V]
     const phaserV = this.keyV ? Phaser.Input.Keyboard.JustDown(this.keyV) : false;
     const physicalV = this.consumeOneShotAction('parry');
-    if (!suppressCombatAfterCinematic && !this.isActionLocked() && (phaserV || physicalV)) {
-      this.parry();
-    }
-
-    // Xử lý Lăn Né (Roll) [Ctrl] / [Z]
     const phaserZ = this.keyZ ? Phaser.Input.Keyboard.JustDown(this.keyZ) : false;
     const physicalRoll = this.consumeOneShotAction('roll');
-    if (!suppressCombatAfterCinematic && !this.isActionLocked() && (phaserZ || physicalRoll)) {
-      this.roll();
-    }
-
-    // Xử lý Rút / Tra kiếm thủ công [X]
     const phaserX = this.keyX ? Phaser.Input.Keyboard.JustDown(this.keyX) : false;
     const physicalX = this.consumeOneShotAction('weapon_toggle');
-    if (!suppressCombatAfterCinematic && !this.isActionLocked() && (phaserX || physicalX)) {
-      this.toggleWeapon();
+
+    if (suppressCombatAfterCinematic) {
+      this.bufferedCombatAction = null;
+    } else if (this.isActionLocked() && !this._isDead && !this._isHurt) {
+      const BUFFER_MS = 150;
+      if (phaserZ || physicalRoll) this.bufferedCombatAction = { kind: 'roll', expiresAt: nowInputMs + BUFFER_MS };
+      else if (phaserV || physicalV) this.bufferedCombatAction = { kind: 'parry', expiresAt: nowInputMs + BUFFER_MS };
+      else if (phaserR || physicalR) this.bufferedCombatAction = { kind: 'weapon_art', expiresAt: nowInputMs + BUFFER_MS };
+      else if (phaserK || physicalK) this.bufferedCombatAction = { kind: 'heavy_attack', expiresAt: nowInputMs + BUFFER_MS };
+      else if (castT) this.bufferedCombatAction = { kind: 'skill_t', expiresAt: nowInputMs + BUFFER_MS };
+      else if (castG) this.bufferedCombatAction = { kind: 'skill_g', expiresAt: nowInputMs + BUFFER_MS };
+      else if (phaserSpace || physicalSpace) this.bufferedCombatAction = { kind: 'attack', expiresAt: nowInputMs + BUFFER_MS };
+    }
+
+    if (!suppressCombatAfterCinematic && !this.isActionLocked()) {
+      let triggered = false;
+      if (!this.eKeyJustPressed) {
+        if (cycle) { this.skills.cycle(); triggered = true; }
+        else if (castT || castG) { this.castArt(arts[this.skills.equipped[castT ? 0 : 1]]); triggered = true; }
+      }
+      if (!triggered && (phaserSpace || physicalSpace)) triggered = this.attack();
+      if (!triggered && (phaserK || physicalK)) triggered = this.heavyAttack();
+      if (!triggered && (phaserR || physicalR)) triggered = this.weaponArt();
+      if (!triggered && (phaserV || physicalV)) triggered = this.parry();
+      if (!triggered && (phaserZ || physicalRoll)) triggered = this.roll();
+      if (!triggered && (phaserX || physicalX)) triggered = this.toggleWeapon();
+
+      if (!triggered && this.bufferedCombatAction) {
+        const queued = this.bufferedCombatAction;
+        this.bufferedCombatAction = null;
+        if (nowInputMs <= queued.expiresAt) {
+          if (queued.kind === 'roll') this.roll();
+          else if (queued.kind === 'parry') this.parry();
+          else if (queued.kind === 'weapon_art') this.weaponArt();
+          else if (queued.kind === 'heavy_attack') this.heavyAttack();
+          else if (queued.kind === 'skill_t') this.castArt(arts[this.skills.equipped[0]]);
+          else if (queued.kind === 'skill_g') this.castArt(arts[this.skills.equipped[1]]);
+          else if (queued.kind === 'attack') this.attack();
+        }
+      }
     }
 
     // Tự động rút / tra kiếm theo phân khu an toàn & nguy hiểm
@@ -1479,11 +1491,15 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
 
   private syncFootShadow(): void {
     if (this.footShadowGfx) {
-      this.footShadowGfx.setPosition(this.x, this.y);
+      this.footShadowGfx.setPosition(this.x, this.y + 1);
       const targetShadowDepth = this.depth - 1;
       if (this.footShadowGfx.depth !== targetShadowDepth) {
         this.footShadowGfx.setDepth(targetShadowDepth);
       }
+      const shadowScale = this._isRolling ? 0.85 : 1;
+      const shadowAlpha = this._isRolling ? 0.72 : 1;
+      if (this.footShadowGfx.scaleX !== shadowScale) this.footShadowGfx.setScale(shadowScale, 1);
+      if (this.footShadowGfx.alpha !== shadowAlpha) this.footShadowGfx.setAlpha(shadowAlpha);
       const shouldBeVisible = this.visible && !this.stats.isHiding && !this._isDead;
       if (this.footShadowGfx.visible !== shouldBeVisible) {
         this.footShadowGfx.setVisible(shouldBeVisible);
@@ -1930,6 +1946,7 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     if (this.anims?.isPlaying && this.texture?.key === BLACK_KNIGHT_DEFENSE_KEY) this.anims.stop();
     if (this._isRolling && this.body) this.setVelocity(0, 0);
     this.attackCombo = undefined;
+    this.bufferedCombatAction = null;
     this._isAttacking = false;
     this._isHeavyAttacking = false;
     this._isWeaponArting = false;
@@ -1995,12 +2012,19 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
 
     const now = Date.now();
     const lightCfg = BALANCE_CONFIG.combat.light;
-    const attackCd = Math.min(lightCfg.cooldownMs, weaponDef.attackCooldown || lightCfg.cooldownMs) / DeveloperModeManager.getInstance().getCombatSpeedMultiplier();
+    const attackCd = Math.max(lightCfg.cooldownMs, weaponDef.attackCooldown || lightCfg.cooldownMs) / DeveloperModeManager.getInstance().getCombatSpeedMultiplier();
     if (now - this._lastAttackTime < attackCd) {
       return false;
     }
 
-    const staminaCost = lightCfg.staminaCost;
+    const combo = this.attackCombo;
+    const action = combo?.facing === this.facing
+      ? 'attack_combo' : 'attack';
+    if (!this.hasValidAttackClip(action)) {
+      return false;
+    }
+
+    const staminaCost = weaponDef.staminaCost || lightCfg.staminaCost;
     const dev = DeveloperModeManager.getInstance();
     if (!dev.isEnabled || !dev.isInfiniteStamina) {
       if (this.stats.stamina < staminaCost) return false;
@@ -2008,9 +2032,6 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     }
     this._lastAttackTime = now;
 
-    const combo = this.attackCombo;
-    const action = combo?.facing === this.facing
-      ? 'attack_combo' : 'attack';
     this.playAttackAnimation(action, weaponDef);
     return true;
   }
@@ -2033,6 +2054,10 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
       return false;
     }
 
+    if (!this.hasValidAttackClip('heavy_attack')) {
+      return false;
+    }
+
     const staminaCost = heavyCfg.staminaCost;
     const dev = DeveloperModeManager.getInstance();
     if (!dev.isEnabled || !dev.isInfiniteStamina) {
@@ -2045,11 +2070,24 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     return true;
   }
 
+  private hasValidAttackClip(action: CoreCombatAction | 'weapon_art', art?: Art): boolean {
+    const input = this.getMovementInputDirection();
+    const targetFacing = (!!input.x !== !!input.y)
+      ? (input.x < 0 ? 'left' : input.x > 0 ? 'right' : input.y < 0 ? 'up' : 'down')
+      : this.facing;
+    const weaponArt = action === 'weapon_art';
+    const atlas = weaponArt || (art && art.id !== 'crescent') ? BLACK_KNIGHT_EXTENDED_SKILLS_KEY : BLACK_KNIGHT_CORE_COMBAT_KEY;
+    const key = `wayfarer_${art?.action ?? action}_${targetFacing}`;
+    const animation = this.scene.anims.get(key);
+    return animation?.frames.length === CORE_COMBAT_FRAMES &&
+      animation.frames.every(frame => frame.textureKey === atlas);
+  }
+
   private castArt(art: Art): void {
     const ui = this.scene.scene.get('UIScene') as Phaser.Scene & { showPopupMessage?(text:string):void };
     if (!this.skills.unlocked(art)) { ui.showPopupMessage?.(art.name + ' · ' + art.requires); return; }
     if (this.skills.remaining(art)) return;
-    if (!this.scene.anims.exists('wayfarer_' + art.action + '_' + this.facing)) return;
+    if (!this.hasValidAttackClip('attack_combo', art)) return;
     if (!this.skills.spend(art)) { ui.showPopupMessage?.('Thiếu thể lực · ' + art.cost); return; }
     this.playAttackAnimation('attack_combo', EquipmentSystem.getInstance().getActiveWeaponDef(), art);
   }
@@ -2068,7 +2106,11 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     const useAttackClip = animation?.frames.length === CORE_COMBAT_FRAMES &&
       animation.frames.every(frame => frame.textureKey === atlas);
     const events = Phaser.Animations.Events;
-    const duration = CORE_COMBAT_FRAMES * clip.frameMs;
+    if (!useAttackClip) {
+      // P1-09: Never emit invisible attack damage from an Idle fallback animation.
+      this.playIdleAnim();
+      return;
+    }
 
     this.attackCombo = undefined;
     this._isWeaponDrawn = true;
@@ -2169,26 +2211,13 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     };
     this.cancelAttackAnimation = clear;
 
-    if (useAttackClip) {
-      this.on(events.ANIMATION_UPDATE, onFrame);
-      this.on(events.ANIMATION_COMPLETE, onComplete);
-      this.on(events.ANIMATION_STOP, onStop);
-      endTimer = this.scene.time.addEvent(watchdog);
-      this.play(key);
-      // Weapon Art already hits on input. Start on its authored impact frame.
-      if (clip.impactFrame === 0) strike();
-    } else {
-      // If the atlas is unavailable, retain the matching artist idle and
-      // apply the existing attack through scene time without a legacy sprite.
-      const idle = this.getIdleAnimationKey();
-      const texture = idle ? this.scene.anims.get(idle)?.frames[0]?.textureKey : undefined;
-      if (idle && texture === MELIODAS_LOCOMOTION_KEY) {
-        this.play(idle, true);
-      }
-      endTimer = this.scene.time.delayedCall(duration, () => resolve(false));
-      if (clip.impactFrame === 0) strike();
-      else impactTimer = this.scene.time.delayedCall(clip.impactFrame * clip.frameMs, strike);
-    }
+    this.on(events.ANIMATION_UPDATE, onFrame);
+    this.on(events.ANIMATION_COMPLETE, onComplete);
+    this.on(events.ANIMATION_STOP, onStop);
+    endTimer = this.scene.time.addEvent(watchdog);
+    this.play(key);
+    // Weapon Art already hits on input. Start on its authored impact frame.
+    if (clip.impactFrame === 0) strike();
   }
 
   private emitCoreAttackHit(facing: FacingDirection, weapon: WeaponDef, heavy: boolean): void {
@@ -2232,6 +2261,8 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     if (now - this._lastWeaponArtTime < artCfg.cooldownMs / DeveloperModeManager.getInstance().getCombatSpeedMultiplier()) {
       return false;
     }
+
+    if (!this.hasValidAttackClip('weapon_art')) return false;
 
     const staminaCost = artCfg.staminaCost;
     const dev = DeveloperModeManager.getInstance();
@@ -2419,7 +2450,7 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
   }
 
   public playHurt(knockbackVx?: number, knockbackVy?: number, source?: Phaser.GameObjects.GameObject,
-    guardBreak = false): boolean {
+    guardBreak = false, parryable = true): boolean {
     const dev = DeveloperModeManager.getInstance();
     if (dev.isEnabled && dev.isGodMode) return false;
     if (this._isDead) return false;
@@ -2428,9 +2459,25 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
       this.clearDefenseTimer();
       this._isParrying = false;
       if (!dev.isEnabled || !dev.isInfiniteStamina) this.stats.stamina = Math.max(0, this.stats.stamina - 18);
+    } else if (this._isParrying && !parryable) {
+      // P1-01: Ranged/AoE spells cannot be melee-parried or reflected onto the boss.
+      // Instead, end parry stance cleanly, consume guard stamina, and take mitigated damage.
+      this.clearDefenseTimer();
+      this._isParrying = false;
+      this.bufferedCombatAction = null;
+      if (!dev.isEnabled || !dev.isInfiniteStamina) this.stats.stamina = Math.max(0, this.stats.stamina - 10);
+      const body = this.body as Phaser.Physics.Arcade.Body;
+      if (body && knockbackVx !== undefined && knockbackVy !== undefined) {
+        body.setVelocity(knockbackVx * 0.45, knockbackVy * 0.45);
+      }
+      this.setTint(0xffe0a0);
+      this.scene.time.delayedCall(150, () => {
+        if (this.active && !this._isHurt && !this._isDead) this.clearTint();
+      });
+      return true;
     }
     if (this._isParrying) {
-      // V152-05: Đỡ đòn phản công thành công
+      // V152-05: Đỡ đòn phản công thành công (chỉ cho đòn cận chiến)
       this.handleParrySuccess(source);
       return false;
     }
@@ -2438,6 +2485,7 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     this.cancelAttackAnimation?.();
     this._isTogglingWeapon = false;
     this.attackCombo = undefined;
+    this.bufferedCombatAction = null;
     this._isHurt = true;
     this._actionLockTimestamp = 0;
     this._isAttacking = false;

@@ -1,6 +1,7 @@
 import { PORTRAIT_PILOT_WAYFARER } from '../config/Constants';
 import type { WardenHit } from '../entities/warden/WardenEncounter';
 import { LastVigil } from '../systems/LastVigil';
+import { RANGED_PARRY_DAMAGE_FACTOR, RANGED_PARRY_SANITY_FACTOR } from '../entities/warden/WardenCombatResolver';
 import { isVillageSanctuary } from '../world/ZoneSafety';
 import * as Phaser from 'phaser';
 import { BALANCE_CONFIG } from '../config/BalanceConfig';
@@ -124,6 +125,7 @@ interface PlayerAttackHitbox {
   stunDuration?: number;
   poiseDamage?: number;
   damageMultiplier?: number;
+  skill?: string;
 }
 
 export class GameScene extends Phaser.Scene {
@@ -682,6 +684,7 @@ export class GameScene extends Phaser.Scene {
       },
     });
     this.events.once('shutdown', () => {
+      if (this.anims) this.anims.globalTimeScale = 1;
       this.lastVigil?.destroy();
       this.lastVigil = undefined;
     });
@@ -3575,7 +3578,10 @@ export class GameScene extends Phaser.Scene {
     const noiseRad = weaponDef.noiseRadius || 120;
     const soundVol = noiseRad / 120;
     let didHitAny = this.lastVigil?.strike(hitbox,scaledDmg) ?? false;
-    if(didHitAny)this.createHitSpark(hitbox.x,hitbox.y);
+    if (didHitAny) {
+      this.createHitSpark(hitbox.x, hitbox.y);
+      this.triggerCombatHitFeel(Boolean(hitbox.isHeavy || hitbox.isWeaponArt || hitbox.skill));
+    }
     this.createSlashArc(hitbox);
 
     // 1. V1.4 - P8-03: Mọi cú vung vũ khí đều phát ra sóng âm bán kính 120px báo động The Listener ở gần
@@ -7878,19 +7884,37 @@ export class GameScene extends Phaser.Scene {
   /**
    * Kích hoạt trận đấu trùm Miếu Chuông / Mạch Rễ
    */
+  private triggerCombatHitFeel(heavy: boolean): void {
+    this.cameraSystem?.shake(heavy ? 80 : 42, heavy ? 0.0032 : 0.0014);
+    if (heavy) {
+      this.anims.globalTimeScale = 0.24;
+      this.time.delayedCall(38, () => {
+        if (this.sys?.isActive()) this.anims.globalTimeScale = 1;
+      });
+    }
+  }
+
   private hitFromHeadlessWarden(hit:WardenHit):boolean {
     if(this.isGameplayInputLocked()||this.dialogueSystem.isActive||this.uiScene?.cinematicPilot?.isActive()||
        this.isTransitioning||this.player.isHurt()||this.player.isDead())return false;
     const theta=Math.atan2(this.player.y-hit.origin[1],this.player.x-hit.origin[0]);
-    const broken=hit.guardBreak&&this.player.isParrying();
-    if(!this.player.playHurt(Math.cos(theta)*132,Math.sin(theta)*132,hit.source,hit.guardBreak))return false;
+    const parryable=hit.parryable!==false;
+    const broken=Boolean(hit.guardBreak&&this.player.isParrying());
+    const rangedMitigated=Boolean(!broken&&!parryable&&this.player.isParrying());
+    if(!this.player.playHurt(Math.cos(theta)*132,Math.sin(theta)*132,hit.source,hit.guardBreak,parryable))return false;
     if(broken){
       this.audioManager.playArmorClank();
       this.uiScene?.showPopupMessage('Vỡ thế đỡ · Né khỏi vệt đỏ');
+    } else if(rangedMitigated){
+      this.audioManager.playArmorClank();
+      this.createHitSpark(this.player.x,this.player.y);
+      this.uiScene?.showPopupMessage('Đỡ phép · Không thể phản đòn tầm xa');
     }
-    this.playerState.stats.health=Math.max(0,this.playerState.stats.health-(broken?10:hit.hp));
-    this.playerState.stats.composure=Math.max(5,this.playerState.stats.composure-hit.sanity);
-    this.cameraSystem.shake(190,.009);
+    const finalHp=broken?10:rangedMitigated?Math.max(1,Math.round(hit.hp*RANGED_PARRY_DAMAGE_FACTOR)):hit.hp;
+    const finalSanity=rangedMitigated?Math.max(1,Math.round(hit.sanity*RANGED_PARRY_SANITY_FACTOR)):hit.sanity;
+    this.playerState.stats.health=Math.max(0,this.playerState.stats.health-finalHp);
+    this.playerState.stats.composure=Math.max(5,this.playerState.stats.composure-finalSanity);
+    this.cameraSystem.shake(rangedMitigated?105:190,rangedMitigated?.004:.009);
     if(this.playerState.stats.health<=0)this.triggerPlayerDeath('Ngã xuống tại phiên gác cổ…');
     return true;
   }
