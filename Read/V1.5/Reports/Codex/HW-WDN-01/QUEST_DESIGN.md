@@ -1,0 +1,20 @@
+# The Last Vigil · Phiên Gác Cuối Cùng
+
+**Đề xuất tám chương · chỉ để duyệt · lộ trình tự nhiên sử dụng tương tác hiện có**
+
+| Chương | Mục tiêu và khu vực đề xuất | Điều kiện vào và thao tác | Manh mối, Journal và hội thoại | Hoàn thành, Continue và hậu quả |
+|---|---|---|---|---|
+| I. Người Vẫn Đứng Gác | Đến gặp lại Mordric tại đấu trường hậu chiến Rừng Sâu | NPC hậu chiến có mặt. Hoàn tất thoại hiện hành `mordric_memory_intro`, sau đó chọn hỏi thêm | B1 · Vết xước trên cột. “Mordric nghe tiếng vó trở lại ở đoạn đường cũ.” | Khép thoại B1. Save cũ đã có `mordric_memory_intro_heard` có thể hỏi luôn. Mở đường điều tra độc lập |
+| II. Dấu Vết Linh Hỏa | Lề đường phía bắc Đường Mòn Quanh Co | Qua tuyến hiện hữu. Quan sát bùn và rễ cây theo hai thứ tự đều hợp lệ | A2 · Dấu móng dừng tại đá. “Vết chân đổi hướng ở cột đá.” | Cả hai dấu được ghi một lần. Continue giữ dấu đã xem sau này; không cấp vật phẩm |
+| III. Lời Thề Không Tên | Mép Rừng Sâu trên đường trở lại | Đọc ba mảnh bia trong cùng khoảng trống. Lắp trình tự theo vết mài từ đường vào đến đường ra, có thể thử lại | A3 · Khắc văn bị mòn nơi tên người nhận. “Bia ghi một lời gác, tên đã mòn.” | Đúng thứ tự mới ghi mốc. Continue ghi số mảnh đã đọc; chấp nhận reset phần thao tác nếu rời mà không khóa lối |
+| IV. Tiếng Vó Trong Sương | Khoảng Trống Thì Thầm từ Rừng Sâu | Đứng tại điểm quan sát có đánh dấu và theo một hồi âm trọn vẹn. Âm thanh có tín hiệu hình song song; thử được mọi giờ | A4 · Vệt Linh Hỏa dừng trước ba dấu đá. “Tiếng vó luôn dừng ở cùng một chỗ.” | Xác nhận dấu cuối. Pause/Continue khởi động lại đoạn quan sát; không lưu đồng hồ và không đụng Shadow Behemoth |
+| V. Người Gác Đường Cổ | Lối phụ đề xuất trên cùng tầng Rừng Sâu; mô hình Tiled độc lập | Theo ba dấu đường tìm lối đi. Nhìn vật cản và vòng đường; có lối ra đọc được ngay. Chưa tạo link production | B5 · Người gác nhận ra nhịp bước. “Người canh giữ đứng trước cột gãy.” | Kết thúc đối thoại và chủ động tiến vào. Có thể quay ra trước encounter. Continue ở ngoài cửa |
+| VI. Ngọn Thương Linh Hồn | Sân vòng 32 ô rộng trong phương án Tiled | Mounted có hành lang lấy đà, dấu chuẩn bị dễ đọc và cửa né ngang. Gameplay tuning để W06 | A6 · Tiếng móng đổi nhịp trước đòn. “Trường thương giữ khoảng trống quanh lối cổ.” | Kết thúc Mounted theo điều kiện W06, không đặt ngưỡng HP. Continue trước encounter cho đến khi Owner duyệt checkpoint hai pha |
+| VII. Hắc Kiếm Linh Hỏa | Ô trung tâm cùng sân; chiến mã lùi khỏi luồng bộ chiến | Chuyển dạng qua cutaway C7 ngắn có thể bỏ qua; commit handoff đúng một lần. Chống đòn và tận dụng thời gian hồi đòn | C7 · Soulblade giữ lời gác khi chiến mã thôi chạy. “Người gác vẫn đứng lại.” | Hoàn thành Form II và mở đoạn chứng kiến. Chưa giả định chết, ngưỡng HP, summon hay phần thưởng |
+| VIII. Phiên Gác Cuối Cùng | Cột mốc cuối và đường trở lại Rừng Sâu | Chọn ở lại nghe hoặc rời đi rồi quay lại nhận cùng lời nhắn. Không chọn đáp án để test phẩm hạnh | C8 và B8 · Lời hồi đáp được nghe lần đầu. “Phiên gác đã được lắng nghe.” | Ghi một kết quả theo lần đầu hoàn tất. Lặp lại chỉ đọc. Return Mordric là kết đoạn tự chọn. Không mở Ending Gate |
+
+## Hợp đồng Save và tiến trình để duyệt sau
+
+Đọc `boss_hooded_knight_defeated` và `mordric_memory_intro_heard` qua luồng NPC hiện có. Quyết định hook chính xác sau khi xét interaction priority giữa Mordric, trả huy hiệu và NPC arena. SQ08 trả `quest_corrupted_crest` cho Vaelen vẫn chạy riêng và không làm điều kiện bắt buộc cho I.
+
+Khi được duyệt tích hợp, dùng stable IDs qua cơ chế Quest/Story Flags schema 3 hiện hữu. Save cũ thiếu trạng thái WDN mặc định chưa bắt đầu. Mốc xong chỉ được ghi sau khi quan sát/hội thoại đã kết thúc. Không serialize tiến trình hiệu ứng, chiến mã, frame hay animation marker. Load trong combat quay checkpoint đã duyệt, với thao tác hồi phục idempotent. Journal đọc cùng nguồn tiến trình, không tạo cờ nhận dạng hoặc kết thúc mới. QA sau W07 kiểm save trước/sau Mordric, trước/sau khi trả SQ08, load giữa từng đoạn, skip Type C, quay lại zone và tương đương danh xưng trước/sau reveal. Chưa khai báo quest/flags production.
