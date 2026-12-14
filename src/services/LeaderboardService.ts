@@ -4,9 +4,8 @@
  * Tuân thủ nghiêm ngặt đặc tả P2Game SDK v1.1
  */
 
-import { QA_BUILD } from '../debug/DevSessionPolicy';
+import { QA_BUILD, isDevSessionActive, canReportGameplayProgress } from '../debug/DevSessionPolicy';
 import { P2GamePlayer, P2LeaderboardEntry, P2LeaderboardSubmitResult } from '../types/p2game';
-import { DeveloperModeManager } from '../debug/DeveloperModeManager';
 
 export const SURVIVAL_LEADERBOARD_ID = 'survival-score';
 
@@ -109,7 +108,7 @@ export class LeaderboardService {
    * Metadata luôn được đảm bảo kích thước dưới 1 KB (khoảng 150-200 bytes)
    */
   public async submitSurvivalScore(params: SubmitScoreParams): Promise<P2LeaderboardSubmitResult | null> {
-    if (QA_BUILD || DeveloperModeManager.getInstance().isDevSession) {
+    if (QA_BUILD || isDevSessionActive()) {
       console.warn('[DevMode] Đã chặn gửi điểm BXH vì phiên chơi có dùng công cụ Developer');
       return { accepted: false, reason: 'developer_mode_session' };
     }
@@ -149,7 +148,7 @@ export class LeaderboardService {
 
       // Xác thực người chơi nếu cần
       await this.ensureAuthenticated();
-      if (!DeveloperModeManager.getInstance().canReportProgress()) {
+      if (!canReportGameplayProgress()) {
         return { accepted: false, reason: 'developer_mode_session' };
       }
 

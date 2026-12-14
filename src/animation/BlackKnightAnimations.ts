@@ -82,7 +82,9 @@ const COMPATIBILITY_ACTIONS = {
 /** Keep historical animation names backed by approved custom frames. */
 export function registerWayfarerAnimations(anims: Phaser.Animations.AnimationManager): void {
   const actions = new Map<string, ArtistAction>();
+  const textures = (anims as unknown as { game?: Phaser.Game }).game?.textures;
   const collect = (texture: string, config: Readonly<Record<string, Clip>>, repeat = 0) => {
+    if (textures && !textures.exists(texture)) return;
     const available = new Set(anims.generateFrameNames(texture).map(frame => frame.frame));
     for (const [action, spec] of Object.entries(config)) {
       const frames = DIRECTIONS.map(dir => Array.from({ length: spec.frames ?? CORE_COMBAT_FRAMES }, (_, index) => ({

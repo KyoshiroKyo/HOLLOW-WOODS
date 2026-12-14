@@ -16,7 +16,19 @@ import {
 import { BlackKnightPlayer } from '../entities/BlackKnightPlayer';
 import { registerBlackKnightAnimations } from '../animation/BlackKnightAnimations';
 import { WorldBuilder } from '../world/WorldBuilder';
-import { queueForgottenSanctum } from '../world/TiledWorldMap';
+import {
+  expandPriorityZones,
+  isTiledWorldMapZone,
+  isTiledZoneAssetsReady,
+  preloadTiledWorldMaps,
+  queueForgottenSanctum,
+  queueRemainingTiledWorldMaps,
+} from '../world/TiledWorldMap';
+import {
+  applyDeferredAtlasNearestFilters,
+  queueDeferredBlackKnightAtlases,
+  queueDeferredEnemyAssets,
+} from './DeferredGameplayAssets';
 import { CameraSystem } from '../systems/camera/CameraSystem';
 import { DebugOverlay } from '../utils/DebugOverlay';
 import { QA_BUILD, isPilotPreviewSession } from '../debug/DevSessionPolicy';
@@ -274,7 +286,18 @@ export class GameScene extends Phaser.Scene {
   }
 
   public preload(): void {
-    if (this.continueSaveData?.zoneId === 'forgotten_sanctum') queueForgottenSanctum(this);
+    const devZone = DeveloperModeManager.getInstance().canToggleWithSimpleF9() && typeof window !== 'undefined'
+      ? new URLSearchParams(window.location.search).get('zone')
+      : null;
+    const targetZone = devZone || this.continueSaveData?.zoneId || (this.pendingNarrativePilot ? 'bellhollow' : 'fog_crossing');
+    if (targetZone === 'forgotten_sanctum') {
+      queueForgottenSanctum(this);
+    } else if (isTiledWorldMapZone(targetZone) && !isTiledZoneAssetsReady(this, targetZone)) {
+      preloadTiledWorldMaps(this, expandPriorityZones(targetZone));
+    }
+    if (targetZone && !['fog_crossing', 'bellhollow', 'sanctuary_farm'].includes(targetZone)) {
+      queueDeferredEnemyAssets(this);
+    }
   }
 
   public init(data: { isContinue?: boolean; saveData?: SaveData; playPilot?: boolean }): void {
@@ -358,7 +381,9 @@ export class GameScene extends Phaser.Scene {
     this.events.once('shutdown', () => DeveloperModeManager.getInstance().detachGameScene());
     // 1. Khởi tạo trạng thái dữ liệu & hệ thống sinh tồn
     this.playerState = PlayerState.getInstance();
-    if (!this.isContinueMode) {
+    if (this.isContinueMode && this.continueSaveData) {
+      SaveManager.applySaveToState(this.continueSaveData);
+    } else if (!this.isContinueMode) {
       this.playerState.reset();
     }
     this.survivalSystem = new SurvivalSystem();
@@ -909,6 +934,7 @@ export class GameScene extends Phaser.Scene {
       this.audioManager.preloadZoneAudio(this.currentZoneId);
     }
     this.prefetchMireWardenAssets();
+    this.scheduleDeferredGameplayStreaming();
     this.worldEventSystem = new WorldEventSystem(this);
 
     // Lắng nghe sự kiện đàn quạ giật mình bay lên đánh động The Listener
@@ -5269,6 +5295,18 @@ export class GameScene extends Phaser.Scene {
 
     if (!dev.markDevUsed()) return;
 
+    if (isTiledWorldMapZone(zoneId) && !isTiledZoneAssetsReady(this, zoneId)) {
+      void this.worldBuilder.ensureZoneTiledLoaded(zoneId).then(() => {
+        if (!this.sys.isActive()) return;
+        this.finishDeveloperTeleport(zoneId, x, y, insideZone);
+      });
+      return;
+    }
+
+    this.finishDeveloperTeleport(zoneId, x, y, insideZone);
+  }
+
+  private finishDeveloperTeleport(zoneId: ZoneId, x: number, y: number, insideZone: (atX: number, atY: number) => boolean): void {
     this.worldBuilder.ensureZoneRendered(zoneId);
     const spawn = SafeSpawnResolver.resolveSafeSpawn(this, x, y, zoneId);
     if (!spawn || !insideZone(spawn.x, spawn.y)) {
@@ -7878,6 +7916,33 @@ export class GameScene extends Phaser.Scene {
     } else {
       this.uiScene.updateBossHealth();
     }
+  }
+
+  private scheduleDeferredGameplayStreaming(): void {
+    this.time.delayedCall(120, () => {
+      if (!this.sys.isActive()) return;
+      this.audioManager?.preloadGameplayCoreAudio();
+      const queuedMaps = queueRemainingTiledWorldMaps(this);
+      const queuedAtlases = queueDeferredBlackKnightAtlases(this);
+      const queuedEnemies = queueDeferredEnemyAssets(this);
+      if (!queuedMaps && !queuedAtlases && !queuedEnemies) {
+        this.worldBuilder.syncLoadedTiledMaps();
+        return;
+      }
+      const onComplete = () => {
+        if (!this.sys.isActive()) return;
+        applyDeferredAtlasNearestFilters(this);
+        registerBlackKnightAnimations(this.anims);
+        this.worldBuilder.syncLoadedTiledMaps();
+      };
+      this.load.once(Phaser.Loader.Events.COMPLETE, onComplete);
+      this.events.once('shutdown', () => {
+        this.load.off(Phaser.Loader.Events.COMPLETE, onComplete);
+      });
+      if (!this.load.isLoading()) {
+        this.load.start();
+      }
+    });
   }
 
   private prefetchMireWardenAssets(): void {

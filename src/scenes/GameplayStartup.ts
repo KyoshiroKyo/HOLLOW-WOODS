@@ -4,6 +4,7 @@ import type { PreloadScene } from './PreloadScene';
 
 export interface GameplayLoadRequest {
   showProgress: boolean;
+  priorityZoneId?: string;
   complete: () => void;
 }
 
@@ -29,7 +30,7 @@ export function prepareGameplayScenes(game: Phaser.Game): Promise<void> {
   return ready;
 }
 
-export function prepareGameplayAssets(game: Phaser.Game, showProgress = false): Promise<void> {
+export function prepareGameplayAssets(game: Phaser.Game, showProgress = false, priorityZoneId?: string): Promise<void> {
   const pending = assetLoads.get(game);
   if (pending) {
     if (showProgress) {
@@ -40,7 +41,7 @@ export function prepareGameplayAssets(game: Phaser.Game, showProgress = false): 
     return pending.ready;
   }
 
-  const request: GameplayLoadRequest = { showProgress, complete: () => {} };
+  const request: GameplayLoadRequest = { showProgress, priorityZoneId, complete: () => {} };
   const ready = prepareGameplayScenes(game).then(() => new Promise<void>((resolve) => {
     request.complete = resolve;
     game.scene.start(SCENE_PRELOAD, request);

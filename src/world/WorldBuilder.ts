@@ -5,7 +5,12 @@ import { ZoneData, ZoneId, InteractableSpec, TransitionZone, Point2D } from '../
 import { PlayerState } from '../state/PlayerState';
 import { ZoneConnectionRegistry } from './ZoneConnectionRegistry';
 import { WorldGatingSystem } from './WorldGatingSystem';
-import { TiledWorldMap } from './TiledWorldMap';
+import {
+  TiledWorldMap,
+  isTiledWorldMapZone,
+  isTiledZoneAssetsReady,
+  queueTiledZoneMap,
+} from './TiledWorldMap';
 import { CampSystem } from '../systems/CampSystem';
 import {
   TILE_FOREST_GRASS,
@@ -149,6 +154,7 @@ export class WorldBuilder {
 
   // V152-07 (#13): Quản lý dựng phân khu bất đồng bộ ưu tiên cụm khởi đầu
   private renderedZones: Set<string> = new Set();
+  private collidersBuiltZones: Set<string> = new Set();
   private pendingDeferredZones: ZoneId[] = [];
   private sanctumAtmosphere?: SanctumAtmosphere;
   private deferredTimer: Phaser.Time.TimerEvent | null = null;
@@ -226,29 +232,41 @@ export class WorldBuilder {
     this.colliderGroup = this.scene.physics.add.staticGroup();
     this.treeCanopyGroup = this.scene.add.group();
 
-    // V152-07 (#13): Thiết lập collider, interactables, transitions cho TẤT CẢ phân khu ngay tức thì
-    // để SafeSpawnResolver, WorldGatingSystem và logic chuyển vùng luôn sẵn sàng 100%
+    // V152-07 (#13): Đọc trước những Tiled map đã sẵn sàng từ PreloadScene; phần còn lại nạp nền bất đồng bộ.
     for (const zone of this.zones.values()) {
+      if (zone.id === 'forgotten_sanctum') continue;
+      if (isTiledWorldMapZone(zone.id) && !isTiledZoneAssetsReady(this.scene, zone.id)) continue;
       const map = TiledWorldMap.read(this.scene, zone.id, this.getTerrainBounds(zone));
       if (map?.prepareGround(this.scene)) this.tiledMaps.set(zone.id, map);
     }
 
     this.composeNestedGround('deep_forest', 'sub_whispering_clearing', 46);
-    this.buildMordricOathGate();
+    if (this.tiledMaps.has('deep_forest')) {
+      this.buildMordricOathGate();
+    }
     this.composeNestedGround('silent_mire', 'ancient_rune_puzzle', 42);
     for (const zone of this.zones.values()) {
-      if (zone.id !== 'forgotten_sanctum' || this.tiledMaps.has(zone.id)) this.setupZoneColliders(zone);
+      const canBuildColliders = zone.id !== 'forgotten_sanctum' &&
+        (!isTiledWorldMapZone(zone.id) || this.tiledMaps.has(zone.id));
+      if (canBuildColliders) {
+        this.setupZoneColliders(zone);
+        this.collidersBuiltZones.add(zone.id);
+      }
       this.setupZoneInteractables(zone);
       this.setupZoneTransitions(zone);
     }
 
-    // Dựng ưu tiên tức thì cụm vùng khởi đầu để khung hình đầu hiện nhanh mượt (<100ms)
+    // Dựng ưu tiên tức thì cụm vùng khởi đầu (những vùng Tiled đã sẵn sàng) để khung hình đầu hiện nhanh mượt
     const IMMEDIATE_ZONES: ZoneId[] = ['fog_crossing', 'bellhollow', 'sanctuary_farm', 'outer_woods'];
+    const deferredImmediate: ZoneId[] = [];
     for (const zoneId of IMMEDIATE_ZONES) {
       const zone = this.zones.get(zoneId);
-      if (zone) {
+      if (!zone) continue;
+      if (!isTiledWorldMapZone(zoneId) || this.tiledMaps.has(zoneId)) {
         this.renderZoneTerrain(zone);
         this.renderedZones.add(zoneId);
+      } else {
+        deferredImmediate.push(zoneId);
       }
     }
 
@@ -276,6 +294,7 @@ export class WorldBuilder {
 
     // V152-07 (#13): Giãn nhịp bất đồng bộ (deferred chunked) phần dựng địa hình & props các vùng sâu
     this.pendingDeferredZones = [
+      ...deferredImmediate,
       'crooked_path',
       'deep_forest',
       'silent_mire',
@@ -317,10 +336,73 @@ export class WorldBuilder {
     this.sanctumAtmosphere?.update(delta, this.activeZoneId === 'forgotten_sanctum');
   }
 
+  private syncZoneTiledMap(zoneId: ZoneId): boolean {
+    if (this.tiledMaps.has(zoneId)) return true;
+    const zone = this.zones.get(zoneId);
+    if (!zone || !isTiledWorldMapZone(zoneId) || !isTiledZoneAssetsReady(this.scene, zoneId)) return false;
+
+    const map = TiledWorldMap.read(this.scene, zoneId, this.getTerrainBounds(zone));
+    if (!map?.prepareGround(this.scene)) return false;
+    this.tiledMaps.set(zoneId, map);
+
+    if (!this.collidersBuiltZones.has(zoneId)) {
+      this.setupZoneColliders(zone);
+      this.collidersBuiltZones.add(zoneId);
+      this.colliderGroup?.refresh();
+    }
+    if (zoneId === 'deep_forest' && !this.mordricOathGate) {
+      this.buildMordricOathGate();
+    }
+    if (zoneId === 'deep_forest' || zoneId === 'sub_whispering_clearing') {
+      this.composeNestedGround('deep_forest', 'sub_whispering_clearing', 46);
+    }
+    if (zoneId === 'silent_mire' || zoneId === 'ancient_rune_puzzle') {
+      this.composeNestedGround('silent_mire', 'ancient_rune_puzzle', 42);
+    }
+    return true;
+  }
+
+  public syncLoadedTiledMaps(): void {
+    for (const zone of this.zones.values()) {
+      if (zone.id === 'forgotten_sanctum') continue;
+      if (isTiledWorldMapZone(zone.id) && !this.tiledMaps.has(zone.id) && isTiledZoneAssetsReady(this.scene, zone.id)) {
+        this.syncZoneTiledMap(zone.id);
+      }
+    }
+    if (this.pendingDeferredZones.length > 0 && !this.deferredTimer) {
+      this.scheduleDeferredZoneRendering();
+    }
+  }
+
+  public async ensureZoneTiledLoaded(zoneId: ZoneId): Promise<boolean> {
+    if (this.syncZoneTiledMap(zoneId) || !isTiledWorldMapZone(zoneId)) {
+      this.ensureZoneRendered(zoneId);
+      return true;
+    }
+    const queued = queueTiledZoneMap(this.scene, zoneId);
+    if (queued) {
+      await new Promise<void>(resolve => {
+        const onComplete = () => resolve();
+        this.scene.load.once(Phaser.Loader.Events.COMPLETE, onComplete);
+        if (!this.scene.load.isLoading()) {
+          this.scene.load.start();
+        }
+      });
+    }
+    this.syncZoneTiledMap(zoneId);
+    this.ensureZoneRendered(zoneId);
+    return this.tiledMaps.has(zoneId);
+  }
+
   public ensureZoneRendered(zoneId: string): void {
     if (zoneId === 'forgotten_sanctum' && !this.tiledMaps.has(zoneId)) return;
     if (this.renderedZones.has(zoneId)) return;
-    const zone = this.zones.get(zoneId as ZoneId);
+    const typedId = zoneId as ZoneId;
+    if (isTiledWorldMapZone(typedId) && !this.syncZoneTiledMap(typedId)) {
+      // Wait for background/on-demand Tiled asset load instead of baking legacy fallback.
+      return;
+    }
+    const zone = this.zones.get(typedId);
     if (zone) {
       const parent = this.nestedGroundParents.get(zone.id);
       if (parent) this.ensureZoneRendered(parent);
@@ -335,12 +417,18 @@ export class WorldBuilder {
     this.deferredTimer = this.scene.time.addEvent({
       delay: 140,
       callback: () => {
-        const nextZoneId = this.pendingDeferredZones.shift();
-        if (nextZoneId) {
-          this.ensureZoneRendered(nextZoneId);
-        }
-        if (this.pendingDeferredZones.length > 0) {
-          this.scheduleDeferredZoneRendering();
+        this.deferredTimer = null;
+        const readyIndex = this.pendingDeferredZones.findIndex(
+          id => !isTiledWorldMapZone(id) || this.syncZoneTiledMap(id)
+        );
+        if (readyIndex >= 0) {
+          const [nextZoneId] = this.pendingDeferredZones.splice(readyIndex, 1);
+          if (nextZoneId) {
+            this.ensureZoneRendered(nextZoneId);
+          }
+          if (this.pendingDeferredZones.length > 0) {
+            this.scheduleDeferredZoneRendering();
+          }
         }
       },
       loop: false

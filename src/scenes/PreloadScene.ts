@@ -5,7 +5,8 @@
  */
 
 import * as Phaser from 'phaser';
-import { preloadTiledWorldMaps } from '../world/TiledWorldMap';
+import { expandPriorityZones, preloadTiledWorldMaps } from '../world/TiledWorldMap';
+import { queueDeferredEnemyAssets } from './DeferredGameplayAssets';
 import type { GameplayLoadRequest } from './GameplayStartup';
 import { 
   SCENE_PRELOAD, 
@@ -73,24 +74,6 @@ import {
   PORTRAIT_CAMPFIRE_KNIGHT,
   SPRITE_THE_LISTENER,
   SPRITE_THE_ECHO,
-  SPRITE_SKULL_WOLF,
-  PORTRAIT_SKULL_WOLF,
-  SPRITE_SHADOW_CROW,
-  SPRITE_SHADOW_EYES,
-  SPRITE_SHADOW_BIG_BOSS,
-  PORTRAIT_SHADOW_BIG_BOSS,
-  SPRITE_FALLEN_KNIGHT,
-  SPRITE_MORDRIC_GUARD,
-  SPRITE_LOREON_SENTRY,
-  SPRITE_CRIMSON_KNIGHT,
-  PORTRAIT_FALLEN_KNIGHT,
-  SPRITE_DREAD_HORSEMAN,
-  PORTRAIT_DREAD_HORSEMAN,
-  SPRITE_HOODED_KNIGHT,
-  PORTRAIT_HOODED_KNIGHT,
-  SPRITE_MIST_BAT,
-  SPRITE_WANDERING_SHADE,
-  SPRITE_GOBLIN_SCOUT,
   SPRITE_HOUSE_ELDER_EDDA_V15,
   SPRITE_HOUSE_HERBALIST_NERIS_V15,
   SPRITE_SMITHY_WORKSHOP_BRAM_V15,
@@ -163,7 +146,8 @@ export class PreloadScene extends Phaser.Scene {
   }
 
   public preload(): void {
-    preloadTiledWorldMaps(this);
+    const priorityZone = this.request?.priorityZoneId;
+    preloadTiledWorldMaps(this, expandPriorityZones(priorityZone));
     this.cameras.main.setVisible(this.request.showProgress);
     // C4-13-11: Tạo texture trong suốt 1x1 sớm nhất có thể chống ô vuông lỗi texture
     if (!this.textures.exists('dummy_transparent')) {
@@ -508,35 +492,9 @@ export class PreloadScene extends Phaser.Scene {
       'assets/characters/black_knight/black_knight_extended_skills.png',
       'assets/characters/black_knight/black_knight_extended_skills.json'
     );
-    this.load.atlas(
-      BLACK_KNIGHT_CONVERSION_ACTIONS_KEY,
-      'assets/characters/black_knight/black_knight_conversion_actions.png',
-      'assets/characters/black_knight/black_knight_conversion_actions.json'
-    );
-    this.load.atlas(
-      BLACK_KNIGHT_CONVERSION_AIR_KEY,
-      'assets/characters/black_knight/black_knight_conversion_air.png',
-      'assets/characters/black_knight/black_knight_conversion_air.json'
-    );
-    this.load.atlas(
-      BLACK_KNIGHT_CONVERSION_COMBAT_KEY,
-      'assets/characters/black_knight/black_knight_conversion_combat.png',
-      'assets/characters/black_knight/black_knight_conversion_combat.json'
-    );
-    this.load.atlas(
-      BLACK_KNIGHT_CONVERSION_STATES_KEY,
-      'assets/characters/black_knight/black_knight_conversion_states.png',
-      'assets/characters/black_knight/black_knight_conversion_states.json'
-    );
-    this.load.atlas(
-      BLACK_KNIGHT_CONVERSION_MOTION_KEY,
-      'assets/characters/black_knight/black_knight_conversion_motion.png',
-      'assets/characters/black_knight/black_knight_conversion_motion.json'
-    );
 
     const blackKnightPortrait = 'assets/characters/black_knight/black_knight_portrait.png';
     this.load.image(SATYR_PORTRAIT_KEY, blackKnightPortrait);
-    this.load.image(WAYFARER_PORTRAIT_KEY, blackKnightPortrait);
 
     // 4. Nạp các tileset môi trường đã trích xuất
     this.load.image('tx_grass', 'assets/environment/tilesets/TX Tileset Grass.png');
@@ -576,8 +534,7 @@ export class PreloadScene extends Phaser.Scene {
     // Lưu ý: Các sprite cây sồi, cây khô, cây rỗng, bụi rậm, bạch dương, phong đỏ, gỗ mục và vật phẩm tài nguyên
     // (res_dry_wood, res_tree_resin, res_flint, res_herbs) đã được đóng gói tối ưu trong Atlas Props (hollow_props_atlas)
     // và được AtlasTextureResolver tự động điều phối, tuyệt đối không nạp lặp để tránh cảnh báo Texture key in use.
-    // V152-09: Hợp nhất cặp cây trùng 100% byte (tree_pine_tall_topdown dùng chung tree_mist_pine.png)
-    this.load.image('tree_pine_tall_topdown', 'assets/environment/trees/tree_mist_pine.png');
+    // V152-09: tree_pine_tall_topdown aliases SPRITE_TREE_MIST_PINE_V15 (already loaded in BootScene).
     this.load.image('tree_pine_med_topdown', 'assets/environment/trees/tree_pine_med_topdown.png');
     this.load.image('tree_pine_slender_topdown', 'assets/environment/trees/tree_pine_slender_topdown.png');
 
@@ -634,10 +591,9 @@ export class PreloadScene extends Phaser.Scene {
     this.load.image('pilot_edda_bust', 'assets/portraits/pilot_edda_bust.png');
     this.load.image(PORTRAIT_NERIS, 'assets/characters/npcs/portrait_neris.png');
     this.load.image(PORTRAIT_BRAM, 'assets/characters/npcs/portrait_blacksmith.png');
-    this.load.image(PORTRAIT_BLACKSMITH, 'assets/characters/npcs/portrait_blacksmith.png');
     this.load.image(PORTRAIT_FINN, 'assets/characters/npcs/portrait_finn.png');
 
-    // Nạp các Spritesheet 64x64 px chuẩn hóa từ assets/characters/npcs/
+    // Nạp các Spritesheet 64x64 px chuẩn hóa từ assets/characters/npcs/ (các key alias được tạo trong create())
     this.load.spritesheet(SPRITE_EDDA_IDLE_SHEET, 'assets/characters/npcs/edda_idle_sheet.png', {
       frameWidth: 64,
       frameHeight: 64
@@ -668,15 +624,7 @@ export class PreloadScene extends Phaser.Scene {
       frameWidth: 64,
       frameHeight: 64
     });
-    this.load.spritesheet('campfire_knight_pray_sheet.png', 'assets/characters/npcs/campfire_knight_pray_sheet.png', {
-      frameWidth: 64,
-      frameHeight: 64
-    });
     this.load.spritesheet(SPRITE_CAMPFIRE_KNIGHT_IDLE, 'assets/characters/npcs/campfire_knight_idle_sheet.png', {
-      frameWidth: 64,
-      frameHeight: 64
-    });
-    this.load.spritesheet('campfire_knight_idle_sheet.png', 'assets/characters/npcs/campfire_knight_idle_sheet.png', {
       frameWidth: 64,
       frameHeight: 64
     });
@@ -684,156 +632,47 @@ export class PreloadScene extends Phaser.Scene {
       frameWidth: 128, frameHeight: 64
     });
     this.load.image(PORTRAIT_CAMPFIRE_KNIGHT, 'assets/characters/npcs/portrait_campfire_knight.png');
-    this.load.image('portrait_campfire_knight.png', 'assets/characters/npcs/portrait_campfire_knight.png');
 
-    // Giữ tương thích các khóa nạp spritesheet cũ (garth_idle, garth_walk, edda_idle, edda_walk, neris_idle, neris_walk)
-    this.load.spritesheet(SPRITE_GARTH_IDLE, 'assets/characters/npcs/garth_walk_sheet.png', {
-      frameWidth: 64,
-      frameHeight: 64
-    });
-    this.load.spritesheet(SPRITE_GARTH_WALK, 'assets/characters/npcs/garth_walk_sheet.png', {
-      frameWidth: 64,
-      frameHeight: 64
-    });
-    this.load.spritesheet(SPRITE_EDDA_IDLE, 'assets/characters/npcs/edda_idle_sheet.png', {
-      frameWidth: 64,
-      frameHeight: 64
-    });
-    this.load.spritesheet(SPRITE_EDDA_WALK, 'assets/characters/npcs/edda_idle_sheet.png', {
-      frameWidth: 64,
-      frameHeight: 64
-    });
-    this.load.spritesheet(SPRITE_NERIS_IDLE, 'assets/characters/npcs/neris_idle_sheet.png', {
-      frameWidth: 64,
-      frameHeight: 64
-    });
-    this.load.spritesheet(SPRITE_NERIS_WALK, 'assets/characters/npcs/neris_idle_sheet.png', {
-      frameWidth: 64,
-      frameHeight: 64
-    });
-
-    // Giữ tương thích các khóa sprite ảnh tĩnh cũ (npc_garth, npc_edda, npc_neris, npc_bram, npc_finn, npc_blacksmith)
+    // Giữ tương thích các khóa sprite ảnh tĩnh cũ (npc_blacksmith được alias từ npc_bram trong create())
     this.load.image(SPRITE_NPC_GARTH, 'assets/characters/npcs/npc_garth.png');
     this.load.image(SPRITE_NPC_EDDA, 'assets/characters/npcs/npc_edda.png');
     this.load.image(SPRITE_NPC_NERIS, 'assets/characters/npcs/npc_neris.png');
     this.load.image(SPRITE_NPC_BRAM, 'assets/characters/npcs/npc_blacksmith.png');
-    this.load.image(SPRITE_NPC_BLACKSMITH, 'assets/characters/npcs/npc_blacksmith.png');
     this.load.image(SPRITE_NPC_FINN, 'assets/characters/npcs/npc_finn.png');
 
-    // 10. Nạp các sprite quái vật bóng đêm & tàn ảnh (PASS T10, GATE 2B)
+    // 10. Nạp các sprite quái vật cốt lõi ở cụm khởi đầu; quái vật vùng sâu nạp nền sau khi vào game
     this.load.spritesheet(SPRITE_THE_LISTENER, 'assets/monsters/the_listener.png', {
       frameWidth: 64,
       frameHeight: 64
     });
     this.load.image(SPRITE_THE_ECHO, 'assets/monsters/the_echo.png');
-    this.load.spritesheet(SPRITE_SKULL_WOLF, 'assets/characters/monsters/skull_wolf_sheet.png', {
-      frameWidth: 64,
-      frameHeight: 64
-    });
-    this.load.image(PORTRAIT_SKULL_WOLF, 'assets/characters/monsters/portrait_skull_wolf.png');
+    if (priorityZone && !['fog_crossing', 'bellhollow', 'sanctuary_farm'].includes(priorityZone)) {
+      queueDeferredEnemyAssets(this);
+    }
 
-    // V1.4 - P8-09: Quái Vật Bóng Tối (Shadow Crow, Shadow Eyes, Abyssal Shade Behemoth)
-    this.load.spritesheet(SPRITE_SHADOW_CROW, 'assets/characters/monsters/shadow_crow_sheet.png', {
-      frameWidth: 64,
-      frameHeight: 64
-    });
-    this.load.spritesheet(SPRITE_SHADOW_EYES, 'assets/characters/monsters/shadow_eyes_sheet.png', {
-      frameWidth: 48,
-      frameHeight: 48
-    });
-    this.load.spritesheet(SPRITE_SHADOW_BIG_BOSS, 'assets/characters/bosses/shadow_big_boss_sheet.png', {
-      frameWidth: 80,
-      frameHeight: 80
-    });
-    this.load.image(PORTRAIT_SHADOW_BIG_BOSS, 'assets/characters/bosses/portrait_shadow_big_boss.png');
-
-    // V1.4 - Bước 13: Sinh vật Phục kích N3XUS & Trinh sát Goblin Scout
-    this.load.spritesheet(SPRITE_MIST_BAT, 'assets/characters/monsters/bat_sheet.png', {
-      frameWidth: 32,
-      frameHeight: 32
-    });
-    this.load.spritesheet(SPRITE_WANDERING_SHADE, 'assets/characters/monsters/ghost_sheet.png', {
-      frameWidth: 32,
-      frameHeight: 32
-    });
-    this.load.spritesheet(SPRITE_GOBLIN_SCOUT, 'assets/characters/monsters/goblin_scout_dagger_sheet.png', {
-      frameWidth: 64,
-      frameHeight: 64
-    });
-
-    // V1.4 - P8-10: Nhóm Hiệp Sĩ Tà Ác (Evil Knights Faction)
-    this.load.image(PORTRAIT_FALLEN_KNIGHT, 'assets/characters/enemies/portrait_fallen_knight.png');
-    this.load.spritesheet(SPRITE_FALLEN_KNIGHT, 'assets/characters/enemies/fallen_knight_sheet.png', {
-      frameWidth: 64, frameHeight: 64
-    });
-    this.load.spritesheet(SPRITE_MORDRIC_GUARD, 'assets/characters/enemies/mordric_guard_sheet.png', {
-      frameWidth: 64, frameHeight: 64
-    });
-    this.load.spritesheet(SPRITE_LOREON_SENTRY, 'assets/characters/enemies/loreon_sentry_sheet.png', {
-      frameWidth: 64, frameHeight: 64
-    });
-    this.load.spritesheet(SPRITE_CRIMSON_KNIGHT, 'assets/characters/enemies/crimson_knight_sheet.png', {
-      frameWidth: 80, frameHeight: 80
-    });
-    this.load.image('portrait_mordric_white', 'assets/characters/enemies/portrait_mordric_white.png');
-    this.load.image('portrait_mordric_red', 'assets/characters/enemies/portrait_mordric_red.png');
-    this.load.spritesheet(SPRITE_DREAD_HORSEMAN, 'assets/characters/enemies/dread_horseman_sheet.png', {
-      frameWidth: 64,
-      frameHeight: 64
-    });
-    this.load.image(PORTRAIT_DREAD_HORSEMAN, 'assets/characters/enemies/portrait_dread_horseman.png');
-    this.load.spritesheet(SPRITE_HOODED_KNIGHT, 'assets/characters/bosses/hooded_knight_sheet.png', {
-      frameWidth: 160,
-      frameHeight: 160
-    });
-    this.load.image(PORTRAIT_HOODED_KNIGHT, 'assets/characters/bosses/portrait_hooded_knight.png');
-
-
-    // 12. Nạp toàn bộ hiệu ứng âm thanh & âm thanh khí quyển mã nguồn mở (C4-133-02)
+    // 12. Nạp tối thiểu hiệu ứng âm thanh khởi đầu (bỏ qua mọi khóa đã được AudioManager nạp, phần còn lại nạp nền)
+    const audioMgr = AudioManager.getInstance();
     const queueSound = (key: string, file: string) => {
+      if (audioMgr.hasAudioBuffer(key)) return;
       // Phaser needs the original codec when the local launcher serves a binary URL.
       this.load.audio(key, { type: file.slice(file.lastIndexOf('.') + 1), url: audioResource(file) });
     };
-    // Nhạc nền khí quyển theo vùng (Ambience)
-    queueSound('ambience_village', 'assets/audio/ambience/ambience_village.mp3');
-    queueSound('ambience_forest', 'assets/audio/ambience/ambience_forest.mp3');
-    queueSound('ambience_mire', 'assets/audio/ambience/ambience_mire.mp3');
-    queueSound('ambience_crossing', 'assets/audio/ambience/ambience_crossing.mp3');
-
-    // SFX Hành động, Sinh tồn & Chiến đấu
+    const startAmbience = priorityZone === 'bellhollow' || priorityZone === 'sanctuary_farm' || priorityZone === 'sub_bell_workshop' || priorityZone === 'sub_root_cellar'
+      ? { key: 'ambience_village', file: 'assets/audio/ambience/ambience_village.mp3' }
+      : priorityZone === 'silent_mire' || priorityZone === 'ancient_rune_puzzle'
+        ? { key: 'ambience_mire', file: 'assets/audio/ambience/ambience_mire.mp3' }
+        : { key: 'ambience_crossing', file: 'assets/audio/ambience/ambience_crossing.mp3' };
+    queueSound(startAmbience.key, startAmbience.file);
     queueSound('attack_swing', 'assets/audio/sfx/attack_swing.mp3');
-    queueSound('bell_low', 'assets/audio/sfx/bell_low.mp3');
     queueSound('bush_rustle', 'assets/audio/sfx/bush_rustle.mp3');
-    queueSound('craft_success', 'assets/audio/sfx/craft_success.wav');
     queueSound('footstep_grass', 'assets/audio/sfx/footstep_grass.mp3');
-    queueSound('herb_gather', 'assets/audio/sfx/herb_gather.wav');
     queueSound('hurt', 'assets/audio/sfx/hurt.wav');
     queueSound('interact', 'assets/audio/sfx/interact.wav');
     queueSound('lantern_toggle', 'assets/audio/sfx/lantern_toggle.mp3');
-    queueSound('listener_alert', 'assets/audio/sfx/listener_alert.mp3');
-    queueSound('monster_step', 'assets/audio/sfx/monster_step.mp3');
-    queueSound('player_death', 'assets/audio/sfx/player_death.wav');
-    queueSound('quest_update', 'assets/audio/sfx/quest_update.wav');
-    queueSound('resource_gather', 'assets/audio/sfx/resource_gather.mp3');
-    queueSound('rune_error', 'assets/audio/sfx/rune_error.mp3');
-    queueSound('rune_resonance', 'assets/audio/sfx/rune_resonance.mp3');
+    queueSound('dialogue_text_blip', 'assets/audio/dialogue/dialogue_text_blip.wav');
     queueSound('ui_select', 'assets/audio/sfx/ui_select.wav');
     queueSound('ui_confirm', 'assets/audio/sfx/ui_confirm.wav');
     queueSound('ui_cancel', 'assets/audio/sfx/ui_cancel.wav');
-    queueSound('heal_poultice', 'assets/audio/sfx/heal_poultice.wav');
-    queueSound('oil_refill', 'assets/audio/sfx/oil_refill.wav');
-
-    // Giọng thoại mở đầu NPC & Hiệu ứng máy đánh chữ (Super Dialogue & 8-bit Pack)
-    queueSound('dialogue_garth', 'assets/audio/dialogue/dialogue_garth.wav');
-    queueSound('dialogue_edda', 'assets/audio/dialogue/dialogue_edda.wav');
-    queueSound('dialogue_neris', 'assets/audio/dialogue/dialogue_neris.wav');
-    queueSound('dialogue_bram', 'assets/audio/dialogue/dialogue_bram.wav');
-    queueSound('dialogue_finn', 'assets/audio/dialogue/dialogue_finn.wav');
-    queueSound('dialogue_text_blip', 'assets/audio/dialogue/dialogue_text_blip.wav');
-
-    // 13. V1.4 - Nạp toàn bộ tài nguyên âm thanh mở rộng V1.4 (Bề mặt di chuyển, Hù dọa, Quái vật, Boss)
-    queueSound('footstep_wood_1', 'assets/audio/sfx/v14/footstep_wood_1.wav');
-    queueSound('footstep_stone_1', 'assets/audio/sfx/v14/footstep_stone_1.wav');
 
     // =========================================================================
     // V152-06B: Nạp trọn bộ 28 Asset UI Pack Pixel Art (Dark Woodland Parchment)
@@ -894,6 +733,31 @@ export class PreloadScene extends Phaser.Scene {
 
     // C4-13-15: Nạp 4 Icon Pixel Art (16x16 px) sắc nét cho các thuộc tính sinh tồn HUD
     HUDIconGenerator.generateAllHUDIcons(this);
+
+    // Alias duplicate texture keys directly from already-loaded images (zero extra network/decode).
+    const aliasImage = (targetKey: string, sourceKey: string) => {
+      if (this.textures.exists(targetKey) || !this.textures.exists(sourceKey)) return;
+      const img = this.textures.get(sourceKey).getSourceImage() as HTMLImageElement;
+      if (img) this.textures.addImage(targetKey, img);
+    };
+    const aliasSheet = (targetKey: string, sourceKey: string, frameWidth: number, frameHeight: number) => {
+      if (this.textures.exists(targetKey) || !this.textures.exists(sourceKey)) return;
+      const img = this.textures.get(sourceKey).getSourceImage() as HTMLImageElement;
+      if (img) this.textures.addSpriteSheet(targetKey, img, { frameWidth, frameHeight });
+    };
+    aliasImage('tree_pine_tall_topdown', 'tree_mist_pine');
+    aliasImage(WAYFARER_PORTRAIT_KEY, SATYR_PORTRAIT_KEY);
+    aliasImage(PORTRAIT_BLACKSMITH, PORTRAIT_BRAM);
+    aliasImage(SPRITE_NPC_BLACKSMITH, SPRITE_NPC_BRAM);
+    aliasImage('portrait_campfire_knight.png', PORTRAIT_CAMPFIRE_KNIGHT);
+    aliasSheet('campfire_knight_pray_sheet.png', SPRITE_CAMPFIRE_KNIGHT_PRAY, 64, 64);
+    aliasSheet('campfire_knight_idle_sheet.png', SPRITE_CAMPFIRE_KNIGHT_IDLE, 64, 64);
+    aliasSheet(SPRITE_GARTH_IDLE, SPRITE_GARTH_WALK_SHEET, 64, 64);
+    aliasSheet(SPRITE_GARTH_WALK, SPRITE_GARTH_WALK_SHEET, 64, 64);
+    aliasSheet(SPRITE_EDDA_IDLE, SPRITE_EDDA_IDLE_SHEET, 64, 64);
+    aliasSheet(SPRITE_EDDA_WALK, SPRITE_EDDA_IDLE_SHEET, 64, 64);
+    aliasSheet(SPRITE_NERIS_IDLE, SPRITE_NERIS_IDLE_SHEET, 64, 64);
+    aliasSheet(SPRITE_NERIS_WALK, SPRITE_NERIS_IDLE_SHEET, 64, 64);
 
     // HW-V14-ATLAS: Đồng bộ hóa Texture Atlas & thiết lập NEAREST Filter cho toàn bộ Tilemap & Atlas (chống lem viền pixel)
     AtlasTextureResolver.syncTextures(this);

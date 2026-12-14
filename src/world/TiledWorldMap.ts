@@ -75,15 +75,72 @@ const FLIP_Y = 0x40000000;
 const FLIP_DIAGONAL = 0x20000000;
 const GID_MASK = 0x0fffffff;
 
-export function preloadTiledWorldMaps(scene: Phaser.Scene): void {
-  const images = new Set<string>();
-  for (const map of maps) {
+export function isTiledWorldMapZone(id: string): boolean {
+  return maps.some(entry => entry.id === id);
+}
+
+export function expandPriorityZones(zoneId?: string): string[] {
+  const target = zoneId && isTiledWorldMapZone(zoneId) ? zoneId : 'fog_crossing';
+  const result = new Set<string>([target]);
+  if (target === 'fog_crossing') {
+    result.add('bellhollow');
+  } else if (target === 'bellhollow') {
+    result.add('fog_crossing');
+  } else if (target === 'sub_whispering_clearing' || target === 'deep_forest') {
+    result.add('deep_forest');
+    result.add('sub_whispering_clearing');
+  } else if (target === 'ancient_rune_puzzle' || target === 'silent_mire') {
+    result.add('silent_mire');
+    result.add('ancient_rune_puzzle');
+  }
+  return [...result];
+}
+
+export function isTiledZoneAssetsReady(scene: Phaser.Scene, id: string): boolean {
+  const mapEntry = maps.find(entry => entry.id === id);
+  if (!mapEntry) return false;
+  if (!scene.cache.json.exists(mapKey(id))) return false;
+  return mapEntry.images.every(image => scene.textures.exists(textureKey(image)));
+}
+
+function queueMapEntry(scene: Phaser.Scene, map: (typeof maps)[number], queuedImages: Set<string>): boolean {
+  let queued = false;
+  if (!scene.cache.json.exists(mapKey(map.id))) {
     scene.load.json(mapKey(map.id), `${MAP_DIR}/${map.id}.tmj`);
-    for (const image of map.images) images.add(image);
+    queued = true;
   }
-  for (const image of images) {
-    scene.load.image(textureKey(image), `${MAP_DIR}/${image}`);
+  for (const image of map.images) {
+    const key = textureKey(image);
+    if (queuedImages.has(image) || scene.textures.exists(key)) continue;
+    queuedImages.add(image);
+    scene.load.image(key, `${MAP_DIR}/${image}`);
+    queued = true;
   }
+  return queued;
+}
+
+export function preloadTiledWorldMaps(scene: Phaser.Scene, priorityZones?: readonly string[]): void {
+  const filter = priorityZones && priorityZones.length > 0 ? new Set(priorityZones) : null;
+  const queuedImages = new Set<string>();
+  for (const map of maps) {
+    if (filter && !filter.has(map.id)) continue;
+    queueMapEntry(scene, map, queuedImages);
+  }
+}
+
+export function queueTiledZoneMap(scene: Phaser.Scene, id: string): boolean {
+  const map = maps.find(entry => entry.id === id);
+  if (!map) return false;
+  return queueMapEntry(scene, map, new Set<string>());
+}
+
+export function queueRemainingTiledWorldMaps(scene: Phaser.Scene): boolean {
+  let queued = false;
+  const queuedImages = new Set<string>();
+  for (const map of maps) {
+    if (queueMapEntry(scene, map, queuedImages)) queued = true;
+  }
+  return queued;
 }
 
 export function queueForgottenSanctum(scene: Phaser.Scene): boolean {

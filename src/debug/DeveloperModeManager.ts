@@ -1,6 +1,6 @@
 import * as Phaser from 'phaser';
 import { AudioManager } from '../audio/AudioManager';
-import { QA_BUILD } from './DevSessionPolicy';
+import { QA_BUILD, setDevSessionActive } from './DevSessionPolicy';
 import { QuestSystem } from '../systems/QuestSystem';
 import { TIME_CONFIG, type TimePhase } from '../config/TimeConfig';
 import type { ZoneId } from '../types';
@@ -91,6 +91,7 @@ export class DeveloperModeManager {
   public markDevUsed(): boolean {
     if (!QA_BUILD) return false;
     this.devSession = true;
+    setDevSessionActive(true);
     return true;
   }
 
@@ -105,6 +106,7 @@ export class DeveloperModeManager {
   public attachGameScene(scene: GameScene, continuing: boolean): void {
     this.gameScene = scene;
     this.devSession = QA_BUILD && continuing;
+    setDevSessionActive(this.devSession);
     this.enabled = false;
   }
 

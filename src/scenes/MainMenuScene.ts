@@ -1,6 +1,6 @@
 import * as Phaser from 'phaser';
 import { SCENE_MAIN_MENU, SCENE_GAME, SCENE_PROLOGUE, SPRITE_FOG_SMOOTH } from '../config/Constants';
-import { SaveManager } from '../systems/SaveManager';
+import { SaveStorage } from '../systems/SaveStorage';
 import { HDTextHelper } from '../utils/HDTextHelper';
 import { AudioManager } from '../audio/AudioManager';
 import { SettingsManager } from '../systems/SettingsManager';
@@ -85,7 +85,7 @@ export class MainMenuScene extends Phaser.Scene {
     this.continueBtnX = menuX;
     this.continueBtnY = firstY + step;
     this.renderContinueButton();
-    void SaveManager.syncFromStandaloneBridge().then((hydrated) => {
+    void SaveStorage.syncFromStandaloneBridge().then((hydrated) => {
       if (hydrated && this.scene && this.scene.isActive()) {
         this.renderContinueButton();
       }
@@ -143,7 +143,7 @@ export class MainMenuScene extends Phaser.Scene {
         if (this.activeMenuModal) return;
         const selected = this.menuSelection && this.menuButtons.get(this.menuSelection);
         if (selected && selected.enabled) selected.activate();
-        else if (SaveManager.hasSave()) this.continueGame();
+        else if (SaveStorage.hasSave()) this.continueGame();
         else this.startNewGame();
       };
       keyboard.on('keydown-ENTER', activate);
@@ -176,7 +176,7 @@ export class MainMenuScene extends Phaser.Scene {
     // 7. V152-08: WIDGET ĐĂNG NHẬP CHUẨN P2.AUTH & TÍN HIỆU P2.READY()
     // =========================================================================
     this.setupAuthWidget();
-    this.time.delayedCall(700, () => {
+    this.time.delayedCall(60, () => {
       void prepareGameplayScenes(this.game).catch((error: unknown) => console.warn('[Gameplay startup]', error));
     });
 
@@ -350,7 +350,11 @@ export class MainMenuScene extends Phaser.Scene {
     this.leavingMenu = true;
     AudioManager.getInstance().playInteract();
     try {
-      const [saveData] = await Promise.all([SaveManager.loadGameAsync(), prepareGameplayAssets(this.game, true)]);
+      const targetZone = SaveStorage.getSaveSummary()?.zoneId;
+      const [saveData] = await Promise.all([
+        SaveStorage.loadGameDataAsync(),
+        prepareGameplayAssets(this.game, true, targetZone),
+      ]);
       if (!this.scene.isActive()) return;
       this.cameras.main.fade(500, 0, 0, 0);
       this.time.delayedCall(500, () => {
@@ -365,7 +369,7 @@ export class MainMenuScene extends Phaser.Scene {
     if (this.leavingMenu) return;
     this.leavingMenu = true;
     AudioManager.getInstance().playInteract();
-    void prepareGameplayAssets(this.game, true).then(() => {
+    void prepareGameplayAssets(this.game, true, 'bellhollow').then(() => {
       if (this.scene.isActive()) this.scene.start(SCENE_GAME, { playPilot: true });
     }).catch((error: unknown) => this.handleGameplayLoadError(error));
   }
@@ -381,7 +385,7 @@ export class MainMenuScene extends Phaser.Scene {
     if (this.leavingMenu) return;
     this.leavingMenu = true;
     AudioManager.getInstance().playInteract();
-    SaveManager.clearSave();
+    SaveStorage.clearSave();
     this.scene.start(SCENE_PROLOGUE);
   }
 
@@ -392,8 +396,8 @@ export class MainMenuScene extends Phaser.Scene {
       this.continueBtnContainer = undefined;
     }
 
-    const hasSaveGame = SaveManager.hasSave();
-    const saveSummary = SaveManager.getSaveSummary();
+    const hasSaveGame = SaveStorage.hasSave();
+    const saveSummary = SaveStorage.getSaveSummary();
 
     if (hasSaveGame && saveSummary) {
       const checkpointDesc = saveSummary.checkpoint || 'Hồi 0 • Cổng Làng Bellhollow • Ngày 1';
@@ -643,7 +647,7 @@ export class MainMenuScene extends Phaser.Scene {
       0,
       -modalH / 2 + 322,
       () => {
-        SaveManager.clearSave();
+        SaveStorage.clearSave();
         this.onSaveDataCleared();
       },
       380,

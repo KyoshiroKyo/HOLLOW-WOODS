@@ -1,7 +1,7 @@
 import * as Phaser from 'phaser';
 import { GameConfig } from './config/GameConfig';
 import { ScaleManager } from './utils/ScaleManager';
-import { SaveManager } from './systems/SaveManager';
+import { SaveStorage } from './systems/SaveStorage';
 import { SCENE_MAIN_MENU } from './config/Constants';
 import { focusGameCanvasSafely } from './utils/focusHelper';
 
@@ -64,14 +64,36 @@ async function startGame(): Promise<void> {
     document.fonts.load('400 16px "Hollow Woods UI"', uiFontSample),
     document.fonts.load('700 16px "Hollow Woods UI"', uiFontSample),
   ]);
-  await waitForSdkScript();
-  const sdk = await withDeadline(initSdk(), 11000, 'P2Game chưa phản hồi. Hãy tải lại để kết nối lại.');
-  window.dispatchEvent(new Event('hollow-woods:startup-sdk'));
-  const hostedLoading = window.parent !== window && sdk?.isStandalone === false;
-  if (hostedLoading) window.dispatchEvent(new Event('hollow-woods:startup-hosted'));
-  await withDeadline(uiFontsReady, 4500, 'Font trò chơi tải chậm.').catch((error) => {
-    console.warn('[HOLLOW WOODS startup]', error);
-  });
+  const isHostedIframe = window.parent !== window;
+  const sdkPromise = (async () => {
+    await waitForSdkScript();
+    const sdk = await withDeadline(initSdk(), 11000, 'P2Game chưa phản hồi. Hãy tải lại để kết nối lại.');
+    window.dispatchEvent(new Event('hollow-woods:startup-sdk'));
+    return sdk;
+  })();
+
+  let sdk: Window['p2'] | undefined;
+  let hostedLoading = false;
+  if (isHostedIframe) {
+    [sdk] = await Promise.all([
+      sdkPromise,
+      withDeadline(uiFontsReady, 1500, 'Font trò chơi tải chậm.').catch((error) => {
+        console.warn('[HOLLOW WOODS startup]', error);
+      }),
+    ]);
+    hostedLoading = sdk?.isStandalone === false;
+    if (hostedLoading) window.dispatchEvent(new Event('hollow-woods:startup-hosted'));
+  } else {
+    // Standalone boot should never stall on remote P2Game SDK network requests.
+    await withDeadline(uiFontsReady, 1200, 'Font trò chơi tải chậm.').catch((error) => {
+      console.warn('[HOLLOW WOODS startup]', error);
+    });
+    void sdkPromise.then((resolvedSdk) => {
+      sdk = resolvedSdk;
+    }).catch((error) => {
+      console.warn('[P2Game SDK] Fallback standalone:', error);
+    });
+  }
 
   const canUseWebGL = (() => {
     try {
@@ -104,11 +126,13 @@ async function startGame(): Promise<void> {
       game.events.off(Phaser.Core.Events.POST_RENDER, onMenuRendered);
       window.dispatchEvent(new Event('hollow-woods:startup-ready'));
       // The portal can now reveal a complete, interactive frame.
-      try {
-        sdk?.ready();
-      } catch (error) {
-        console.warn('[P2Game SDK] Không thể gửi tín hiệu sẵn sàng:', error);
-      }
+      void sdkPromise.then((resolvedSdk) => {
+        try {
+          (resolvedSdk ?? sdk)?.ready();
+        } catch (error) {
+          console.warn('[P2Game SDK] Không thể gửi tín hiệu sẵn sàng:', error);
+        }
+      }).catch(() => {});
     }
   };
   game.events.on(Phaser.Core.Events.POST_RENDER, onMenuRendered);
@@ -147,40 +171,43 @@ async function startGame(): Promise<void> {
   }, { passive: false });
 
   // 2. Đăng ký đủ 3 sự kiện vòng đời P2Game SDK (onPause, onResume, onBeforeUnload)
-  try {
-    if (typeof window !== 'undefined' && window.p2) {
-      if (typeof window.p2.onPause === 'function') {
-        window.p2.onPause(() => {
-          console.log('[P2Game SDK] onPause: Tạm dừng game & âm thanh');
-          game.loop.sleep();
-          try {
-            if (game.sound) game.sound.pauseAll();
-          } catch {}
-        });
+  const registerSdkLifecycle = () => {
+    try {
+      if (typeof window !== 'undefined' && window.p2) {
+        if (typeof window.p2.onPause === 'function') {
+          window.p2.onPause(() => {
+            console.log('[P2Game SDK] onPause: Tạm dừng game & âm thanh');
+            game.loop.sleep();
+            try {
+              if (game.sound) game.sound.pauseAll();
+            } catch {}
+          });
+        }
+        if (typeof window.p2.onResume === 'function') {
+          window.p2.onResume(() => {
+            console.log('[P2Game SDK] onResume: Khôi phục game & âm thanh');
+            game.loop.wake();
+            try {
+              if (game.sound) game.sound.resumeAll();
+            } catch {}
+          });
+        }
+        if (typeof window.p2.onBeforeUnload === 'function') {
+          window.p2.onBeforeUnload(() => {
+            console.log('[P2Game SDK] onBeforeUnload: Lưu nhanh tiến trình');
+            try {
+              SaveStorage.quickSaveOnUnload();
+            } catch (unloadErr) {
+              console.warn('[P2Game SDK] Lỗi lưu nhanh onBeforeUnload:', unloadErr);
+            }
+          });
+        }
       }
-      if (typeof window.p2.onResume === 'function') {
-        window.p2.onResume(() => {
-          console.log('[P2Game SDK] onResume: Khôi phục game & âm thanh');
-          game.loop.wake();
-          try {
-            if (game.sound) game.sound.resumeAll();
-          } catch {}
-        });
-      }
-      if (typeof window.p2.onBeforeUnload === 'function') {
-        window.p2.onBeforeUnload(() => {
-          console.log('[P2Game SDK] onBeforeUnload: Lưu nhanh tiến trình');
-          try {
-            SaveManager.quickSaveOnUnload();
-          } catch (unloadErr) {
-            console.warn('[P2Game SDK] Lỗi lưu nhanh onBeforeUnload:', unloadErr);
-          }
-        });
-      }
+    } catch (lifecycleErr) {
+      console.warn('[P2Game SDK] Lỗi khi đăng ký sự kiện vòng đời:', lifecycleErr);
     }
-  } catch (lifecycleErr) {
-    console.warn('[P2Game SDK] Lỗi khi đăng ký sự kiện vòng đời:', lifecycleErr);
-  }
+  };
+  void sdkPromise.then(() => registerSdkLifecycle()).catch(() => {});
 
   game.events.once(Phaser.Core.Events.READY, () => {
     game.canvas.tabIndex = 0;

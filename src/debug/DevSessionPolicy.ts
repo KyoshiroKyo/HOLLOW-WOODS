@@ -55,6 +55,20 @@ export function resolveGraphicsQualityKey(isQa: boolean = QA_BUILD): string {
   return isPilotPreviewSession() ? 'hw_pilot_preview_graphics_quality' : 'hw_graphics_quality';
 }
 
+let activeDevSession = false;
+
+export function setDevSessionActive(active: boolean): void {
+  activeDevSession = active;
+}
+
+export function isDevSessionActive(): boolean {
+  return activeDevSession;
+}
+
+export function canReportGameplayProgress(): boolean {
+  return !QA_BUILD && !activeDevSession;
+}
+
 if (typeof window !== 'undefined') {
   (window as any).__DEV_SESSION_POLICY__ = {
     isQABuild,

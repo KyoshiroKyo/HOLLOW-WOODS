@@ -38,7 +38,15 @@ export const BGM_MANIFEST: Record<BGMTrack, string> = {
   bgm_forgotten_orchard: 'assets/audio/bgm/forgotten_orchard.mp3'
 };
 
-// V15-FIX-04: Nhóm 1 - CORE_SFX (nạp ngay lúc khởi động game)
+// Minimal menu audio loaded upfront on Main Menu (4 files instead of 32).
+export const MENU_SFX_MANIFEST: Record<string, string> = {
+  ui_select: 'assets/audio/sfx/ui_select.wav',
+  ui_confirm: 'assets/audio/sfx/ui_confirm.wav',
+  ui_cancel: 'assets/audio/sfx/ui_cancel.wav',
+  ambience_forest: 'assets/audio/ambience/ambience_forest.mp3'
+};
+
+// V15-FIX-04: Nhóm 1 - CORE_SFX (nạp nền khi vào gameplay)
 export const CORE_SFX_MANIFEST: Record<string, string> = {
   ui_select: 'assets/audio/sfx/ui_select.wav',
   ui_confirm: 'assets/audio/sfx/ui_confirm.wav',
@@ -49,7 +57,6 @@ export const CORE_SFX_MANIFEST: Record<string, string> = {
   dialogue_bram: 'assets/audio/dialogue/dialogue_bram.wav',
   dialogue_finn: 'assets/audio/dialogue/dialogue_finn.wav',
   dialogue_text_blip: 'assets/audio/dialogue/dialogue_text_blip.wav',
-  dialogue_blip: 'assets/audio/dialogue/dialogue_text_blip.wav',
   footstep_grass: 'assets/audio/sfx/footstep_grass.mp3',
   footstep_wood_1: 'assets/audio/sfx/v14/footstep_wood_1.wav',
   footstep_stone_1: 'assets/audio/sfx/v14/footstep_stone_1.wav',
@@ -286,8 +293,8 @@ export class AudioManager {
         this.masterGain.connect(this.masterLimiter);
         this.masterLimiter.connect(this.ctx.destination);
 
-        // Nạp trước các tệp âm thanh mẫu
-        this.preloadSampledAudio();
+        // Only preload minimal menu audio on startup; gameplay audio loads on enter.
+        this.preloadMenuAudio();
       }
     } catch (e) {
       console.warn('[AudioManager] Web Audio API không được hỗ trợ hoặc bị hạn chế:', e);
@@ -336,15 +343,50 @@ export class AudioManager {
     return intervalId;
   }
 
+  private preloadMenuAudio(): void {
+    if (!this.ctx || typeof window === 'undefined') return;
+    for (const [key, url] of Object.entries(MENU_SFX_MANIFEST)) {
+      if (!this.hasAudioBuffer(key)) {
+        void this.loadAudioBuffer(key, url);
+      }
+    }
+  }
+
+  public hasAudioBuffer(key: string): boolean {
+    if (this.audioBuffers.has(key) || this.loadingBuffers.has(key)) return true;
+    const canonical: Record<string, string> = {
+      attack_swing: 'attack',
+      bell_low: 'bronze_bell',
+      craft_success: 'craft',
+      resource_gather: 'gather',
+      rune_error: 'runestone_err',
+      rune_resonance: 'runestone',
+      lantern_toggle: 'lantern',
+      player_death: 'death',
+      dialogue_blip: 'dialogue_text_blip',
+    };
+    const alias = canonical[key];
+    return alias ? (this.audioBuffers.has(alias) || this.loadingBuffers.has(alias)) : false;
+  }
+
   /**
-   * V15-FIX-04: Nạp trước các tệp âm thanh cốt lõi (CORE_SFX) lúc khởi động.
+   * Nạp nền các tệp âm thanh cốt lõi (CORE_SFX) khi vào gameplay, bỏ qua khóa đã nạp.
+   */
+  public preloadGameplayCoreAudio(): void {
+    this.preloadSampledAudio();
+  }
+
+  /**
+   * V15-FIX-04: Nạp trước các tệp âm thanh cốt lõi (CORE_SFX) lúc vào gameplay.
    * Các tệp âm thanh phụ và BGM chuyển sang tải theo nhu cầu (Lazy Loading / Streaming)
    */
   private preloadSampledAudio(): void {
     if (!this.ctx || typeof window === 'undefined') return;
 
     for (const [key, url] of Object.entries(CORE_SFX_MANIFEST)) {
-      this.loadAudioBuffer(key, url);
+      if (!this.hasAudioBuffer(key)) {
+        void this.loadAudioBuffer(key, url);
+      }
     }
   }
 
@@ -372,6 +414,7 @@ export class AudioManager {
           this.smoothAudioBufferLoopEdges(decodedBuffer);
         }
         this.audioBuffers.set(key, decodedBuffer);
+        if (key === 'dialogue_text_blip') this.audioBuffers.set('dialogue_blip', decodedBuffer);
         if (key === 'skull_wolf_growl') this.audioBuffers.set('wolf_growl', decodedBuffer);
         if (key === 'skull_wolf_snarl') this.audioBuffers.set('wolf_lunge', decodedBuffer);
         return decodedBuffer;
@@ -603,7 +646,7 @@ export class AudioManager {
       if (this.ctx && this.ctx.state === 'running') {
         this.isUnlocked = true;
         this.cleanupAutoplayUnlock();
-        this.preloadSampledAudio();
+        this.preloadMenuAudio();
         if (this.pendingAmbienceZone) {
           const zone = this.pendingAmbienceZone;
           this.pendingAmbienceZone = null;
@@ -645,7 +688,7 @@ export class AudioManager {
     if (this.ctx && this.ctx.state === 'suspended') {
       this.ctx.resume().then(() => {
         this.isUnlocked = true;
-        this.preloadSampledAudio();
+        this.preloadMenuAudio();
         if (this.pendingAmbienceZone) {
           const zone = this.pendingAmbienceZone;
           this.pendingAmbienceZone = null;

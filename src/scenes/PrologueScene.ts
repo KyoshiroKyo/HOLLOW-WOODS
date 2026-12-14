@@ -62,7 +62,9 @@ export class PrologueScene extends Phaser.Scene {
       fontSize: '17px', color: '#bbb5a4', padding: { top: 4, bottom: 4 },
     }).setOrigin(0.5);
 
-    void prepareGameplayAssets(this.game).catch((error: unknown) => console.warn('[Gameplay startup]', error));
+    const urlZone = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('zone') ?? undefined : undefined;
+    const priorityZone = urlZone || 'fog_crossing';
+    void prepareGameplayAssets(this.game, false, priorityZone).catch((error: unknown) => console.warn('[Gameplay startup]', error));
     const keyboard = this.input.keyboard;
     let finishing = false;
     let hold: Phaser.Time.TimerEvent | undefined;
@@ -70,7 +72,7 @@ export class PrologueScene extends Phaser.Scene {
       if (finishing) return;
       finishing = true;
       hold?.remove();
-      void prepareGameplayAssets(this.game, true).then(() => {
+      void prepareGameplayAssets(this.game, true, priorityZone).then(() => {
         if (!this.scene.isActive()) return;
         if (reducedMotion) this.scene.start(SCENE_GAME, { isContinue: false });
         else {
