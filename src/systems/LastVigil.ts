@@ -45,6 +45,7 @@ export interface VigilHost {
   dialogue(key:string):void;
   changed():void;
   battleCinematic(beats:CinematicDialogueBeat[],finished:()=>void):void;
+  defensePose(): 'roll'|'guard'|'free';
   hitPlayer(hit:WardenHit):boolean;
   battleSave(name:string, position?:{x:number;y:number}):SaveData;
   savedAfterBattle():void;
@@ -298,6 +299,7 @@ export class LastVigil {
       if(ticket!==this.battleLoad||this.dying)return;
       this.battle=new WardenEncounter(this.scene,this.host.boxes('forgotten_sanctum'),{
         player:()=>this.host.position(),
+        defensePose:()=>this.host.defensePose(),
         blocked:()=>this.host.busy(),
         cinematic:(beats,onDone)=>this.host.battleCinematic(beats,onDone),
         notify:text=>this.host.message(text),
@@ -307,8 +309,9 @@ export class LastVigil {
           this.state.setFlag(phaseTwoCheckpoint);
           this.recovery=this.host.battleSave('PHIÊN GÁC · HẮC KIẾM',this.recovery?.playerPos);
         },
-        victory:()=>{
+        victory:(horseFell)=>{
           if(this.state.hasFlag(lastVigilVictorious))return;
+          if(horseFell)this.state.setFlag('wdn06_warhorse_fallen');
           this.state.setFlag(lastVigilVictorious);
           this.state.flags.delete(phaseTwoCheckpoint);
           syncLastVigil(this.state);
@@ -324,7 +327,7 @@ export class LastVigil {
           }
         },
         hoofSfx:()=>this.host.hoofbeats(),
-      },won,resumeOnFoot);
+      },won,resumeOnFoot,this.state.hasFlag('wdn06_warhorse_fallen'));
       await this.battle.open();
     }catch(error){
       if(ticket!==this.battleLoad)return;

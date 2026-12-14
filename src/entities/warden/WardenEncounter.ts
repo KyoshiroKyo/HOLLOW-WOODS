@@ -11,6 +11,9 @@ import { HeadlessWarden, SpectralWarhorseController } from './HeadlessWarden';
 import type { Intent, WardenHooks } from './HeadlessWarden';
 import { advanceSpell, advice, drawSpell, isSpell, planSpell, type Cast, type Spell } from './WardenSpell';
 import { Soulfire } from './Soulfire';
+import { WardenTactics, ArmorPressure, type Pose } from './WardenTactics';
+import { WarhorseCombat } from './WarhorseCombat';
+import { moves as horseMoves } from './WarhorseMoves';
 import { WardenAtlases } from './WardenAtlases';
 import type { AtlasLease } from './WardenAtlases';
 import { overlapsContact } from './WardenCombat';
@@ -20,9 +23,10 @@ import type { Box } from './WardenNavigation';
 export type EncounterState = 'DORMANT'|'INTRO'|'MOUNTED_COMBAT'|'TRANSITION_PENDING'|'DISMOUNTING'|
   'DISMOUNTED_COMBAT'|'RECOGNITION'|'DEFEATED'|'POST_ENCOUNTER';
 type Move = keyof typeof cfg.moves;
-type AttackStage = 'warning'|'strike'|'recovery';
+type AttackStage = 'feint'|'warning'|'strike'|'recovery';
 type Attack = {move:Move; stage:AttackStage; time:number; origin:Point; direction:Direction;
-  tested:boolean; cast?:Cast; impact?:number};
+  tested:boolean; cast?:Cast; impact?:number; warn:number;
+  tactics:ReturnType<WardenTactics['plan']>};
 const neutral:Intent={ heading:null,pace:'walk',guard:false };
 const phaseHp=Math.round(cfg.hp*cfg.phaseThresholdRatio);
 const active=(state:EncounterState)=>state==='MOUNTED_COMBAT'||state==='DISMOUNTED_COMBAT';
@@ -31,19 +35,20 @@ const point=(list:number[]):Point=>[list[0],list[1]];
 const scalePoint=(p:Point, vec:Point, n:number):Point=>[p[0]+vec[0]*n,p[1]+vec[1]*n];
 
 export const battleZone=cfg.arena;
-export interface WardenHit { hp:number; sanity:number; origin:Point; source:Phaser.GameObjects.GameObject }
+export interface WardenHit { guardBreak?:boolean; hp:number; sanity:number; origin:Point; source:Phaser.GameObjects.GameObject }
 export interface WardenPlayerStrike {
   x:number;y:number;radius:number;playerX:number;playerY:number;isHeavy?:boolean;isWeaponArt?:boolean;
-  isAoE?:boolean;poiseDamage?:number;
+  isAoE?:boolean;poiseDamage?:number;skill?:string;
 }
 export interface WardenBattleHost {
   player():Point;
+  defensePose():Pose;
   blocked():boolean;
   cinematic(beats:CinematicDialogueBeat[],finished:()=>void):void;
   notify(text:string):void;
   hitPlayer(hit:WardenHit):boolean;
   phaseTwo():void;
-  victory():void;
+  victory(horseFell:boolean):void;
   recognition():void;
   hoofSfx():void;
 }
@@ -58,6 +63,20 @@ export class WardenEncounter {
   private animation?:Animations;
   private actor?:HeadlessWarden;
   private horse?:SpectralWarhorseController;
+  private partner?:WarhorseCombat;
+  private covering=false;
+  private readonly mind=new WardenTactics();
+  private readonly pressure=new ArmorPressure();
+  private readonly cue:Phaser.GameObjects.Graphics;
+  private lightReady=0;
+  private readonly trapFx:Soulfire;
+  private trap?:{center:Point;start:number};
+  private resilientUntil=0;
+  private hurtUntil=0;
+  private distractUntil=0;
+  private nextDistract=0;
+  private followUp?:{move:Move;expires:number};
+  private enraged=false;
   private warmed?:AtlasLease;
   private pendingPlan?:Move;
   private attack?:Attack;
@@ -88,10 +107,12 @@ export class WardenEncounter {
   private transitionPeak=0;
   private readonly events:{name:string;state:EncounterState;hp:number;ms:number}[]=[];
   private error?:string;
-  constructor(private readonly scene:Phaser.Scene,boxes:Box[],private readonly host:WardenBattleHost,private readonly won:boolean, private readonly resumeOnFoot = false) {
+  constructor(private readonly scene:Phaser.Scene,boxes:Box[],private readonly host:WardenBattleHost,private readonly won:boolean, private readonly resumeOnFoot = false, private readonly fallen = false) {
     this.navigation=new ArenaNavigation(battleZone,boxes);
     this.field=scene.add.graphics().setDepth(-6500);
     this.magic=new Soulfire(scene);
+    this.trapFx=new Soulfire(scene);
+    this.cue=scene.add.graphics().setDepth(-6400);
     this.cameraZoom=scene.cameras.main.zoom;
   }
   get busy():boolean{return !this.won&&this.state!=='DEFEATED'&&this.state!=='RECOGNITION'&&this.state!=='POST_ENCOUNTER';}
@@ -99,8 +120,13 @@ export class WardenEncounter {
   get status(){
     if(!active(this.state)&&this.state!=='TRANSITION_PENDING'&&this.state!=='DISMOUNTING')return undefined;
     const phase=this.state==='MOUNTED_COMBAT'?'I · Trường Thương':this.state==='DISMOUNTED_COMBAT'?'II · Hắc Kiếm':'Đang xuống ngựa';
-    const text=this.attack?.stage==='warning'?cfg.moves[this.attack.move].name:this.guard>0?'Thế thủ':'';
-    return {name:'THE HEADLESS WARDEN · '+actorName,hp:this.hp,maxHp:cfg.hp,phase:text?phase+' · '+text:phase};
+    const a=this.attack;
+    const text=a?.tactics.breaker&&a.stage!=='recovery'?'Phá thế · Né vệt đỏ':
+      a?.stage==='feint'||this.meter<this.distractUntil?'Lấy đà':
+      a?.stage==='warning'?cfg.moves[a.move].name+(a.tactics.armor?' · Giáp':''):this.guard>0?'Thế thủ':'';
+    const title=phase+(this.enraged?' · Cuồng nộ':'');
+    return {name:'THE HEADLESS WARDEN · '+actorName,hp:this.hp,maxHp:cfg.hp,
+      horse:this.state==='DISMOUNTED_COMBAT'&&this.partner?.hp?this.partner.status:undefined,phase:text?title+' · '+text:title};
   }
   private trace(name:string):void {
     this.events.push({name,state:this.state,hp:this.hp,ms:this.meter});
@@ -149,21 +175,24 @@ export class WardenEncounter {
       this.select('POST_ENCOUNTER');
       await this.actor.act('kneeling',true);
       const horse=this.navigation.nearest(point(cfg.arena.horseRefuge),'warhorse');
-      if(horse)this.makeHorse(horse,'East');
+      if(horse&&!this.fallen)this.makeHorse(horse,'East');
       return;
     }
     this.framing=true;
-    this.frameDuel(0,true);
     if(this.resumeOnFoot){
-      const horse=this.navigation.nearest(point(cfg.arena.horseRefuge),'warhorse');
-      if(horse)this.makeHorse(horse,'East');
+      this.frameDuel(0,true);
+      const horse=this.navigation.nearest(scalePoint(spawn,[1,.6],117),'warhorse')
+        ??this.navigation.nearest(point(cfg.arena.horseRefuge),'warhorse');
+      if(!horse)throw Error('Thiếu vị trí chiến mã ở điểm lưu.');
+      this.makeHorse(horse,'East');
       this.hp=phaseHp;
       this.attackCooldown=1100;
       this.select('DISMOUNTED_COMBAT');
-      this.host.notify('Phiên gác tiếp tục · Hắc Kiếm Linh Hỏa.');
+      // The two bars and move cues carry the phase information on Continue.
       return;
     }
     this.select('INTRO');
+    this.frameCemetery(0);
     const beats=dialogue.intro.map(([speaker,text]):CinematicDialogueBeat=>({
       speaker:speaker==='warden'?actorName:'Lữ khách',side:speaker==='warden'?'right':'left',text,
     }));
@@ -191,10 +220,25 @@ export class WardenEncounter {
     this.horse=new SpectralWarhorseController(this.scene,this.animation,this.atlas,this.navigation,p,dir,
       {marker:()=>{},contact:()=>{},detached:()=>{},error:e=>{this.error=e;}});
     void this.horse.enter();
+    if(!this.won)this.partner=new WarhorseCombat(this.scene,this.horse,this.navigation,{
+      trace:name=>this.trace(name),
+      hoof:()=>this.host.hoofSfx(),
+      hit:(move,origin)=>{
+        if(!this.horse||this.recentHit>0||this.state!=='DISMOUNTED_COMBAT'||this.host.blocked())return;
+        const {hp,sanity}=horseMoves[move];
+        if(this.host.hitPlayer({origin,hp,sanity,source:this.horse.combatSource})){
+          this.recentHit=cfg.playerIFrameGraceMs;
+          this.trace('player_hit:horse_'+move);
+        }
+      },
+    });
     this.trace('warhorse_attached_to_world');
   }
   private clearAttack():void {
     this.attack=undefined;
+    this.cue.clear();
+    this.distractUntil=0;
+    this.followUp=undefined;
     this.pendingPlan=undefined;
     this.field.clear();
     this.magic.clear();
@@ -206,8 +250,10 @@ export class WardenEncounter {
     if(!this.actor||!this.attack||this.attack.tested||!active(this.state))return;
     this.attack.tested=true;
     if(this.recentHit>0||this.host.blocked())return;
+    const guardBreak=this.attack.tactics.breaker;
     const {hp,sanity}=cfg.moves[move];
-    if(this.host.hitPlayer({origin,hp,sanity,source:this.actor.combatSource})){
+    if(guardBreak&&this.host.defensePose()==='guard')this.trace('guard_broken');
+    if(this.host.hitPlayer({origin,hp:guardBreak?18:hp,sanity,guardBreak,source:this.actor.combatSource})){
       this.recentHit=cfg.playerIFrameGraceMs;
       this.trace('player_hit:'+move);
     }
@@ -229,13 +275,15 @@ export class WardenEncounter {
     if(a.tested)return;
     const info=cfg.moves[a.move],player=this.host.player(),origin=this.actor?.point??a.origin;
     a.impact=a.time;
+    this.trace('impact:'+a.move);
+    this.placeTrap(!!a.cast);
     if(a.cast){
       this.advanceCast(a);
       return;
     }
     if(a.move==='hoof'){
       if(distance(origin,player)<=info.range)this.hit(origin,a.move);
-    }else if(overlapsContact({origin,axis:vector[a.direction],reach:info.range,halfWidth:info.halfWidth},player,6)){
+    }else if(overlapsContact({origin,axis:vector[a.direction],reach:info.range,halfWidth:info.halfWidth},player,a.tactics.breaker?0:6)){
       this.hit(origin,a.move);
     }
     a.tested=true;
@@ -248,7 +296,7 @@ export class WardenEncounter {
   }
   private magicFrame(a:Attack):void {
     if(!a.cast)return;
-    const progress=a.stage==='strike'?1:Math.min(1,a.time/cfg.moves[a.move].warn);
+    const progress=a.stage==='strike'?1:Math.min(1,a.time/a.warn);
     this.magic.begin(this.meter);
     drawSpell(this.magic,a.cast,progress,a.impact===undefined?-1:a.time-a.impact);
   }
@@ -258,7 +306,15 @@ export class WardenEncounter {
     const [x,y]=a.origin;
     this.field.clear();
     const opacity=GraphicsQualitySystem.getInstance().getQuality()==='LOW'?.12:.21;
-    this.field.fillStyle(0xeb9147,opacity).lineStyle(1.8,0xffcc72,.94);
+    const red=a.tactics.breaker;
+    this.field.fillStyle(red?0xff263f:0xeb9147,red?.38:opacity)
+      .lineStyle(red?3:1.8,red?0xff5850:0xffcc72,.94);
+    if(red){
+      for(let i=12;i<info.range;i+=16){
+        const [cx,cy]=scalePoint(a.origin,v,i);
+        this.field.lineBetween(cx-7*side[0],cy-7*side[1],cx+7*side[0],cy+7*side[1]);
+      }
+    }
     if(a.move==='hoof'){this.field.fillCircle(x,y,info.range).strokeCircle(x,y,info.range);return;}
     const tail=scalePoint(a.origin,v,-5);
     const front=a.move==='charge'?this.navigation.move(a.origin,v,info.range,'mounted'):scalePoint(a.origin,v,info.range);
@@ -266,13 +322,33 @@ export class WardenEncounter {
       scalePoint(front,side,-info.halfWidth),scalePoint(tail,side,-info.halfWidth)].map(([x,y])=>new Phaser.Math.Vector2(x,y));
     this.field.fillPoints(corners,true).strokePoints(corners,true);
   }
-  private beginStrike(move:Move):void {
+  private beginStrike(move:Move,breaker=false,chained=false):void {
     const actor=this.actor;
     if(!actor)return;
     this.pendingPlan=undefined;
-    this.attack={move,stage:'warning',time:0,origin:actor.point,direction:actor.facing,tested:false};
-    const a=this.attack;
+    this.followUp=undefined;
+    const tactics=this.mind.plan(this.meter,move,this.enraged,breaker,chained);
+    const warn=breaker?570:cfg.moves[move].warn+tactics.delay;
+    const a:Attack={move,stage:tactics.fake?'feint':'warning',time:0,origin:actor.point,
+      direction:actor.facing,tested:false,tactics,warn};
+    this.attack=a;
     void actor.prepare(cfg.moves[move].action);
+    if(tactics.fake){
+      const bait=this.state==='MOUNTED_COMBAT'?(move==='spearI'?'spearII':'spearI'):
+        (move==='swordI'?'swordII':'swordI');
+      this.drawTelegraph({...a,move:bait});
+      void actor.act(cfg.moves[bait].action);
+      this.trace('feint:'+bait);
+      return;
+    }
+    this.warn(a);
+  }
+  private warn(a:Attack):void {
+    const move=a.move;
+    if(a.tactics.breaker)this.trace('guard_break');
+    if(a.tactics.delay)this.trace('delay:'+a.tactics.delay);
+    if(a.tactics.armor)this.trace('armor:'+move);
+    if(a.tactics.chained)this.trace('follow:'+move);
     if(isSpell(move)){
       const lead=move==='veil'||move==='march'?.23:.16;
       a.cast=planSpell(move,a.origin,vector[a.direction],this.predict(lead),this.navigation);
@@ -288,11 +364,33 @@ export class WardenEncounter {
     if(!a||!actor)return neutral;
     a.time+=delta;
     const info=cfg.moves[a.move];
+    if(a.stage==='feint'){
+      if(a.time>=225){
+        actor.interrupt();
+        this.field.clear();
+        a.stage='warning';
+        a.time=0;
+        a.warn+=155;
+        this.warn(a);
+      }
+      return neutral;
+    }
     if(a.stage==='strike'&&a.cast)this.advanceCast(a);
     if(this.attack!==a)return neutral;
     if(a.stage!=='recovery')this.magicFrame(a);
     if(a.stage==='warning'){
-      if(a.time<info.warn)return neutral;
+      // Two arcs close at release, before the authored impact pose.
+      const [x,y]=a.origin,p=Math.min(1,a.time/a.warn);
+      this.cue.clear();
+      if(a.tactics.armor||a.tactics.delay){
+        const color=a.tactics.breaker?0xff674f:a.tactics.armor?0x9cf5ff:0xffcd78;
+        this.cue.lineStyle(2.4,color,.95);
+        for(const start of [0,Math.PI]){
+          this.cue.beginPath().arc(x,y,23,start,start+Math.PI*p).strokePath();
+        }
+      }
+      if(a.time<a.warn)return neutral;
+      this.cue.clear();
       a.stage='strike';
       a.time=0;
       if(a.move==='charge'){
@@ -303,9 +401,19 @@ export class WardenEncounter {
       return neutral;
     }
     if(a.stage==='recovery'){
-      if(a.time>=info.recovery){
+      const time=info.recovery*(this.enraged?.76:1);
+      if(a.time>=time){
         this.clearAttack();
         this.attackCooldown=65;
+        if(!a.tactics.chained&&!this.partner?.attacking){
+          const gap=distance(actor.point,this.host.player());
+          const next=this.mind.follow(this.meter,a.move,this.state==='MOUNTED_COMBAT',gap,this.enraged);
+          if(next){
+            this.followUp={move:next,expires:this.meter+870};
+            this.attackCooldown=0;
+            this.trace(this.mind.early(this.meter)?'counter_dodge':'chain_ready');
+          }
+        }
       }
       return neutral;
     }
@@ -343,6 +451,52 @@ export class WardenEncounter {
       this.trace('recovery:'+a.move);
     }
     return neutral;
+  }
+  private placeTrap(spell:boolean):void {
+    if(this.trap||!this.actor)return;
+    const path=this.mind.trap(this.meter,this.enraged,spell);
+    if(!path)return;
+    const player=this.host.player();
+    const center=this.navigation.nearest(scalePoint(player,path,39),'dismounted');
+    if(!center)return;
+    this.trap={center,start:this.meter};
+    this.trace(this.mind.early(this.meter)?'counter_dodge_trap':'trap_warning');
+  }
+  private clearTrap():void{
+    this.trap=undefined;
+    this.trapFx.clear();
+  }
+  private updateTrap():void{
+    if(!this.trap)return;
+    const {center,start}=this.trap,age=this.meter-start;
+    if(age>=3300){this.clearTrap();return;}
+    const armed=age>=950;
+    this.trapFx.begin(this.meter);
+    this.trapFx.seal(center,31,Math.min(1,age/950),armed);
+    if(!armed||this.recentHit>0||distance(center,this.host.player())>31)return;
+    this.clearTrap();
+    // An independent seal cannot send a reflected hit into an unrelated rider action.
+    if(this.host.hitPlayer({hp:9,sanity:3,origin:center,source:this.field})){
+      this.recentHit=cfg.playerIFrameGraceMs;
+      this.trace('player_hit:trap');
+    }
+  }
+  private distract(gap:number):boolean{
+    const horse=this.horse,actor=this.actor;
+    if(!horse||!actor)return false;
+    if(this.meter<this.distractUntil)return true;
+    if(this.covering||this.meter<this.nextDistract||gap>90)return false;
+    const p=this.host.player(),r=actor.point,h=horse.point;
+    const cosine=((r[0]-p[0])*(h[0]-p[0])+(r[1]-p[1])*(h[1]-p[1]))/Math.max(1,gap*distance(p,h));
+    if(cosine>.25)return false;
+    this.nextDistract=this.meter+6500;
+    this.distractUntil=this.meter+235;
+    const move='swordII';
+    this.drawTelegraph({move,stage:'feint',origin:r,direction:actor.facing,time:0,
+      tested:false,warn:0,tactics:{armor:false,breaker:false,chained:false,fake:true,delay:0}});
+    void actor.act(cfg.moves[move].action);
+    this.trace('flank_feint');
+    return true;
   }
   private track(delta:number):void{
     const now=this.host.player(),last=this.previousTarget;
@@ -397,12 +551,20 @@ export class WardenEncounter {
     const actor=this.actor;
     if(!actor)return neutral;
     const mounted=this.state==='MOUNTED_COMBAT';
+    if(this.distractUntil){
+      if(this.meter<this.distractUntil)return neutral;
+      this.distractUntil=0;
+      this.field.clear();
+      actor.interrupt();
+      return neutral;
+    }
     if(this.attack)return this.strikeUpdate(delta);
     if(this.guard>0)return {...neutral,guard:true};
     if(!actor.canAct||this.attackCooldown>0)return neutral;
-    if(!mounted&&!this.ascended&&this.hp<=Math.round(cfg.hp*cfg.ascensionRatio)){
+    if(!mounted&&!this.ascended&&this.enraged){
       this.ascended=true;
       this.attackCooldown=1050;
+      this.nextSpell=Math.min(this.nextSpell,this.meter+1150);
       this.host.notify('Soulfire Ascension · Linh Hỏa thức tỉnh.');
       this.trace('ascension');
       void actor.act('soulAwakening');
@@ -414,9 +576,26 @@ export class WardenEncounter {
     const lateral=Math.abs(dx*v-dy*u);
     const retreating=(this.velocity[0]*dx+this.velocity[1]*dy)/Math.max(1,gap)>46;
     const circling=Math.abs(this.velocity[0]*v-this.velocity[1]*u)>50;
+    const pair=!mounted&&this.partner?.hp?this.partner:undefined;
+    if(pair?.attacking){
+      if(this.distract(gap))return neutral;
+      if(!this.covering)this.trace('rider_intercept');
+      this.covering=true;
+      const exit=pair.intercept(target,this.velocity,from);
+      return distance(from,exit)>14?this.pursue(actor,exit,false):neutral;
+    }
+    this.covering=false;
+    // Punish tunnel vision on the horse with a ranged peel or a close counter.
+    const peel=pair?.needsCover&&gap<=190&&this.lastMove!=='counter';
+    if(peel&&gap>56&&this.meter>=this.nextSpell-850)this.nextSpell=this.meter;
     const spell=this.chooseSpell(mounted,gap,circling,retreating);
+    const breaker=this.mind.wantsBreak(this.meter,gap,lateral,mounted);
+    const chain=this.followUp&&this.meter<this.followUp.expires?this.followUp.move:undefined;
+    const punishRoll=this.mind.habit==='roll'||this.mind.early(this.meter);
     let move:Move;
-    if(mounted){
+    if(breaker)move=mounted?'spearII':'swordIII';
+    else if(chain)move=chain;
+    else if(mounted){
       const lined=gap>=88&&gap<=212&&lateral<=19;
       if(spell)move=spell;
       else if(lined&&this.lastMove!=='charge'&&
@@ -424,18 +603,19 @@ export class WardenEncounter {
         move='charge';
       }else if(gap<=50&&this.lastMove!=='hoof'&&(gap<32||circling||this.lastMove==='spearII')){
         move='hoof';
-      }else move=circling||lateral>11||this.lastMove==='spearI'?'spearII':'spearI';
+      }else move=punishRoll||circling||lateral>11||this.lastMove==='spearI'?'spearII':'spearI';
     }else{
       if(this.pendingPlan&&gap>78)this.pendingPlan=undefined;
       if(this.pendingPlan)move=this.pendingPlan;
+      else if(peel&&gap<=52&&lateral<=25)move='counter';
       else if(spell)move=spell;
-      else if(this.guardCooldown<=0&&gap<62&&this.meter-this.lastPlayerHit<1100&&this.lastMove!=='counter'){
+      else if(!peel&&this.guardCooldown<=0&&gap<62&&this.meter-this.lastPlayerHit<1100&&this.lastMove!=='counter'){
         this.guard=cfg.guardMs;
         this.guardCooldown=cfg.guardCooldownMs;
         this.trace('guard');
         return {...neutral,guard:true};
       }else if(this.lastMove==='swordII'||(gap>53&&gap<=62&&!circling))move='swordIII';
-      else move=circling||lateral>16||this.lastMove==='swordI'?'swordII':'swordI';
+      else move=punishRoll||circling||lateral>16||this.lastMove==='swordI'?'swordII':'swordI';
     }
     const info=cfg.moves[move];
     const radial=move==='hoof'||move==='veil'||move==='resonance'||move==='prison'||move==='cross';
@@ -446,7 +626,7 @@ export class WardenEncounter {
     }
     if(!radial&&actor.facing!==aim)return {heading:aim,pace:'walk',guard:false};
     this.lastMove=move;
-    this.beginStrike(move);
+    this.beginStrike(move,breaker,!breaker&&!!chain);
     return neutral;
   }
 
@@ -472,16 +652,31 @@ export class WardenEncounter {
     const way=this.route(point(cfg.arena.handoff),'mounted');
     return {heading:way??(this.mountedStalls%2?'South':'West'),pace:'walk',guard:false};
   }
+  // Open on the crypt and both grave rows, then ease back into the duel.
+  private introElapsed=0;
+  private frameCemetery(dt:number):void {
+    this.introElapsed+=dt;
+    if(this.introElapsed>1350){
+      this.frameDuel(dt*.25);
+      return;
+    }
+    const camera=this.scene.cameras.main,player=this.host.player();
+    const centerX=battleZone.x+battleZone.width/2;
+    const centerY=battleZone.y+battleZone.height*.47;
+    camera.setFollowOffset(player[0]-centerX,player[1]-centerY).setZoom(.89);
+  }
   // Both fighters stay inside the playable strip between the HUD and the inventory.
   private frameDuel(ms:number,snap=false):void {
     if(!this.actor||!this.framing)return;
     const camera=this.scene.cameras.main,player=this.host.player(),enemy=this.actor.point;
-    const x=Phaser.Math.Clamp((player[0]-enemy[0])*.41,-122,122);
-    const y=Phaser.Math.Clamp((player[1]-enemy[1])*.46+28,-78,112);
+    const flank=this.partner?.hp&&this.horse?this.horse.point:undefined;
+    const mid=(i:0|1)=>flank?(Math.max(player[i],enemy[i],flank[i])+Math.min(player[i],enemy[i],flank[i]))/2:enemy[i];
+    const x=Phaser.Math.Clamp((player[0]-mid(0))*(flank ? .84 : .41),-122,122);
+    const y=Phaser.Math.Clamp((player[1]-mid(1))*(flank ? .98 : .46)+(flank?57:28),-78,flank?149:112);
     const blend=snap?1:1-Math.exp(-ms/120);
     camera.setFollowOffset(Phaser.Math.Linear(camera.followOffset.x,x,blend),
       Phaser.Math.Linear(camera.followOffset.y,y,blend));
-    camera.setZoom(1.8);
+    camera.setZoom(Phaser.Math.Linear(camera.zoom,flank?1.53:1.8,blend));
   }
   private releaseCamera():void{
     if(!this.framing)return;
@@ -493,6 +688,7 @@ export class WardenEncounter {
     if(!actor||this.abort.signal.aborted||this.state==='DORMANT')return;
     const dt=Math.min(55,delta);
     if(this.state==='INTRO'){
+      this.frameCemetery(dt);
       actor.update(dt,neutral);
       return;
     }
@@ -508,6 +704,25 @@ export class WardenEncounter {
     let intent=neutral;
     if(active(this.state)){
       this.track(dt);
+      const previous=this.mind.habit;
+      this.mind.observe(this.meter,this.host.defensePose(),this.host.player(),
+        this.attack?.stage==='warning'||this.attack?.stage==='feint'||!!this.partner?.status.warning);
+      if(previous!==this.mind.habit)this.trace('habit:'+this.mind.habit);
+      this.updateTrap();
+      if(this.abort.signal.aborted)return;
+      if(!this.enraged&&this.state==='DISMOUNTED_COMBAT'&&
+          (this.hp<=Math.round(cfg.hp*cfg.ascensionRatio)||this.partner?.hp===0)){
+        this.enraged=true;
+        this.trace(this.partner?.hp===0?'rage:horse':'rage:hp');
+      }
+      if(this.state==='DISMOUNTED_COMBAT'&&this.partner){
+        this.partner.update(dt,{player:this.host.player(),velocity:this.velocity,rider:actor.point,
+          habit:this.mind.habit,
+          riderBusy:!!this.attack&&this.attack.stage!=='recovery'||!!this.pendingPlan||
+            !!this.followUp&&this.meter<this.followUp.expires,
+          riderExposed:this.attack?.stage==='recovery'||actor.clip?.action==='stagger'||this.guard>0});
+        if(this.abort.signal.aborted)return;
+      }
       intent={...this.combat(dt),combat:true};
     }
     this.frameDuel(dt);
@@ -525,8 +740,7 @@ export class WardenEncounter {
     actor.update(dt,intent);
     actor.display(GraphicsQualitySystem.getInstance().getQuality(),false);
     if(this.horse){
-      const refuge=point(cfg.arena.horseRefuge),drift=distance(this.horse.point,refuge)>21&&this.state==='DISMOUNTED_COMBAT';
-      this.horse.update(dt,{...neutral,heading:drift?this.navigation.heading(this.horse.point,refuge,'warhorse'):null});
+      if(!this.partner)this.horse.update(dt,neutral);
       this.horse.display(GraphicsQualitySystem.getInstance().getQuality(),false);
     }
   }
@@ -535,23 +749,49 @@ export class WardenEncounter {
     this.hp=Math.max(this.state==='MOUNTED_COMBAT'?phaseHp:0,this.hp-value);
     if(this.state==='MOUNTED_COMBAT'&&this.hp<=phaseHp){
       this.select('TRANSITION_PENDING');
+      this.pressure.reset();
+      this.clearTrap();
       this.clearAttack();
       this.actor.interrupt();
     }else if(this.hp<=0){
       this.select('RECOGNITION');
+      this.clearTrap();
       this.clearAttack();
       this.actor.interrupt();
       this.releaseCamera();
-      this.host.victory();
+      const horseFell=this.partner?.hp===0;
+      this.partner?.destroy();
+      this.partner=undefined;
+      if(horseFell){
+        this.horse?.destroy();
+        this.horse=undefined;
+      }else{
+        this.horse?.combatSource.setAlpha(1);
+        this.horse?.interrupt();
+      }
+      this.host.victory(horseFell);
     }
   }
   strike(hit:WardenPlayerStrike,damage:number):boolean {
     if(!active(this.state)||!this.actor||this.host.blocked())return false;
     const p=this.actor.point,dx=p[0]-hit.playerX,dy=p[1]-hit.playerY;
     const mounted=this.state==='MOUNTED_COMBAT',rx=mounted?17:9,ry=mounted?11:8;
-    const nearestX=Phaser.Math.Clamp(hit.x,p[0]-rx,p[0]+rx),nearestY=Phaser.Math.Clamp(hit.y,p[1]-ry,p[1]+ry);
-    if(!hit.isAoE&&dx*(hit.x-hit.playerX)+dy*(hit.y-hit.playerY)<-20)return false;
-    if(Math.hypot(hit.x-nearestX,hit.y-nearestY)>hit.radius)return false;
+    const touches=([x,y]:Point,w:number,h:number)=>{
+      if(!hit.isAoE&&(x-hit.playerX)*(hit.x-hit.playerX)+(y-hit.playerY)*(hit.y-hit.playerY)<-20)return false;
+      return Math.hypot(Math.max(0,Math.abs(hit.x-x)-w),Math.max(0,Math.abs(hit.y-y)-h))<=hit.radius;
+    };
+    this.mind.swing(this.meter,Math.min(Math.hypot(dx,dy),this.partner?.hp&&this.horse?
+      distance(this.horse.point,[hit.playerX,hit.playerY]):Infinity));
+    const riderHit=touches(p,rx,ry);
+    const horse=this.horse?.point;
+    if(!mounted&&horse&&this.partner?.hp&&!this.partner.airborne&&touches(horse,17,10)){
+      const center:Point=[hit.x,hit.y];
+      if(hit.isAoE||!riderHit||distance(center,horse)<distance(center,p)){
+        this.partner.hurt(damage);
+        if(!hit.isAoE||!riderHit)return true;
+      }
+    }
+    if(!riderHit)return false;
     const heavy=!!(hit.isHeavy||hit.isWeaponArt);
     this.lastPlayerHit=this.meter;
     const guarded=this.guard>0&&!heavy;
@@ -564,7 +804,19 @@ export class WardenEncounter {
       this.pendingPlan='counter';
       this.trace('guard_counter_armed');
     }else{
-      this.poise+=hit.poiseDamage??(heavy?28:8);
+      const force=hit.poiseDamage??(heavy?50:15);
+      const cracked=(heavy||!!hit.skill)&&this.pressure.add(this.meter,force);
+      const a=this.attack;
+      if(a?.tactics.armor&&(a.stage==='warning'||a.stage==='strike')){
+        // Health damage still applies. Only heavy blows and arts can crack this cast.
+        if(cracked){
+          this.trace('armor_broken');
+          this.stagger(cfg.staggerMs);
+        }else this.trace('armor_held');
+        return true;
+      }
+      if(this.meter<this.resilientUntil||this.distractUntil||this.actor.clip?.action==='soulAwakening')return true;
+      this.poise+=force;
       this.poiseTime=cfg.poiseResetMs;
       if(this.poise>=cfg.poiseThreshold){
         this.stagger(cfg.staggerMs);
@@ -572,32 +824,48 @@ export class WardenEncounter {
         this.dodgeCooldown=cfg.dodgeCooldownMs;
         void this.actor.act('dodge');
         this.trace('dodge');
-      }else if(!this.attack&&this.actor.canAct&&this.attackCooldown<200){
+      }else if(!this.attack&&this.actor.canAct&&this.attackCooldown<200&&this.meter>=this.hurtUntil){
+        this.hurtUntil=this.meter+1650;
         void this.actor.act('hurt');
       }
     }
     return true;
   }
   parry(source:unknown):boolean {
+    if(source===this.field){this.mind.parried(this.meter);return true;}
+    if(this.horse&&source===this.horse.combatSource){
+      this.mind.parried(this.meter);
+      if(this.state==='DISMOUNTED_COMBAT')this.partner?.hurt(cfg.parryDamage,true);
+      return true;
+    }
     if(!this.actor||source!==this.actor.combatSource)return false;
     if(active(this.state)){
       this.trace('parry');
+      this.mind.parried(this.meter);
       this.damage(cfg.parryDamage);
-      if(active(this.state))this.stagger(cfg.parryStaggerMs);
+      if(active(this.state)){
+        if(this.attack?.tactics.armor||this.meter<this.resilientUntil)this.trace('parry_resisted');
+        else this.stagger(cfg.parryStaggerMs);
+      }
     }
     return true;
   }
   lantern(p:Point):void {
+    if(this.horse&&distance(p,this.horse.point)<=cfg.lightRadius)this.partner?.interrupt();
     if(!this.actor||!active(this.state)||this.attack?.stage!=='warning'||
       !isSpell(this.attack.move)||distance(this.actor.point,p)>cfg.lightRadius)return;
+    if(this.meter<this.lightReady)return;
+    this.lightReady=this.meter+4800;
     this.trace('lantern_interrupt');
     this.stagger(cfg.staggerMs);
   }
   private stagger(duration:number):void {
+    this.pressure.reset();
     this.poise=0;
     this.guard=0;
     this.clearAttack();
     this.attackCooldown=duration;
+    this.resilientUntil=this.meter+duration+1750;
     void this.actor?.act('stagger');
     this.trace('stagger');
   }
@@ -614,17 +882,21 @@ export class WardenEncounter {
     });
   }
   snapshot(){
-    return {state:this.state,hp:this.hp,maxHp:cfg.hp,phaseHp,actor:this.actor?.snapshot(),horse:this.horse?.snapshot(),
+    return {state:this.state,hp:this.hp,maxHp:cfg.hp,phaseHp,actor:this.actor?.snapshot(),horse:this.horse?{...this.horse.snapshot(),...this.partner?.snapshot()}:undefined,
+      habit:this.mind.habit,enraged:this.enraged,trap:this.trap,
       atlas:this.atlas?.stats(),events:[...this.events],attack:this.attack?{...this.attack}:undefined,
       transitionFrames:[...this.transitionFrames],transitionPeak:this.transitionPeak,error:this.error};
   }
   destroy():void {
     this.abort.abort();
+    this.partner?.destroy();
     this.actor?.destroy();
     this.horse?.destroy();
     this.warmed?.release();
     this.atlas?.destroy();
     this.releaseCamera();
+    this.cue.destroy();
+    this.trapFx.destroy();
     this.magic.destroy();
     this.field.destroy();
   }

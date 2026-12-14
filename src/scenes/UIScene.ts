@@ -219,6 +219,9 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
   private bossHealthFill!: Phaser.GameObjects.Rectangle;
   private bossHealthText!: Phaser.GameObjects.Text;
   private bossHealthDisplay = '';
+  private horseBar!: Phaser.GameObjects.Container;
+  private horseFill!: Phaser.GameObjects.Rectangle;
+  private horseText!: Phaser.GameObjects.Text;
   private bossSealContainer!: Phaser.GameObjects.Container;
   private bossSealTitleText!: Phaser.GameObjects.Text;
   private bossSealBg!: Phaser.GameObjects.Graphics;
@@ -3728,8 +3731,10 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
     const boxW = Math.min(viewW - 2 * inset, Math.max(220, Math.ceil(popup.displayWidth) + 36));
     const boxH = Math.max(38, Math.ceil(popup.displayHeight) + 18);
     const isZoneBannerVisible = Boolean(this.zoneBannerContainer && this.zoneBannerContainer.visible && this.zoneBannerContainer.alpha > 0.02);
-    const bossPanelBottom = this.bossSealContainer?.visible ? 185 : this.bossHealthContainer?.visible ? 135 : 0;
-    const preferredY = Math.max(isZoneBannerVisible ? 168 : 114, bossPanelBottom > 0 ? bossPanelBottom + lift + boxH / 2 : 0);
+    const bossPanelBottom = this.bossSealContainer?.visible ? 185 : this.bossHealthContainer?.visible ? (this.horseBar?.visible ? 170 : 135) : 0;
+    const preferredY = this.bossHealthContainer?.visible && this.horseBar?.visible
+      ? viewH - 76 - boxH / 2
+      : Math.max(isZoneBannerVisible ? 168 : 114, bossPanelBottom > 0 ? bossPanelBottom + lift + boxH / 2 : 0);
     const startY = Phaser.Math.Clamp(preferredY, inset + lift + boxH / 2, viewH - inset - boxH / 2);
     bg.clear();
     bg.fillStyle(style.bg, 0.94);
@@ -4289,24 +4294,35 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
   private buildBossHealthBar(): void {
     this.bossHealthContainer = this.add.container(640, 113).setDepth(8600).setVisible(false);
     const panel = this.add.graphics().fillStyle(0x120e0a, 0.94);
-    panel.fillRoundedRect(-208, -15, 416, 37, 6);
-    panel.lineStyle(1, 0xa88b54).strokeRoundedRect(-208, -15, 416, 37, 6);
+    panel.fillRoundedRect(-208, -18, 416, 40, 6);
+    panel.lineStyle(1, 0xa88b54).strokeRoundedRect(-208, -18, 416, 40, 6);
     panel.fillStyle(0x351c25).fillRect(-192, 11, 384, 5);
     this.bossHealthFill = this.add.rectangle(-192, 11, 384, 5, 0xb63d32).setOrigin(0, 0);
     this.bossHealthText = HDTextHelper.createText(this, 0, -3, '', {
       fontSize: '13px', fontStyle: 'bold', color: '#e8dfc8', stroke: '#120e0a', strokeThickness: 2
     }).setOrigin(0.5);
-    this.bossHealthContainer.add([panel, this.bossHealthFill, this.bossHealthText]);
+    this.horseBar = this.add.container(0, 39).setVisible(false);
+    const base = this.add.graphics().fillStyle(0x101b19, .95).fillRoundedRect(-162, -14, 324, 30, 5)
+      .lineStyle(1, 0x70bba4).strokeRoundedRect(-162, -14, 324, 30, 5)
+      .fillStyle(0x253d37).fillRect(-150, 6, 300, 4);
+    this.horseFill = this.add.rectangle(-150, 6, 300, 4, 0x55dfb0).setOrigin(0);
+    this.horseText = HDTextHelper.createText(this, 0, -4, '', {
+      fontSize: '12px', fontStyle: 'bold', color: '#cbffdf', stroke: '#101b19', strokeThickness: 2
+    }).setOrigin(.5);
+    this.horseBar.add([base, this.horseFill, this.horseText]);
+    this.bossHealthContainer.add([panel, this.bossHealthFill, this.bossHealthText, this.horseBar]);
   }
 
-  public updateBossHealth(name?: string, hp = 0, maxHp = 1, phase?: string): void {
+  public updateBossHealth(name?: string, hp = 0, maxHp = 1, phase?: string,
+    horse?: { hp:number; maxHp:number; warning:string }): void {
     if (!this.bossHealthContainer?.scene) return;
     const maximum = Math.max(1, Math.round(maxHp));
     const current = Phaser.Math.Clamp(Math.round(hp), 0, maximum);
     const wasVisible = this.bossHealthContainer.visible;
     this.bossHealthContainer.setVisible(this.hudVisible && !!name);
     if (!name) return;
-    if (phase && !wasVisible && this.activePopup?.visible && this.activePopup.y < 160) {
+    const showingHorse = !!horse && !this.horseBar.visible;
+    if (phase && (!wasVisible || showingHorse) && this.activePopup?.visible && this.activePopup.y < (horse ? 235 : 160)) {
       this.activePopupTween?.stop();
       this.activePopup.setVisible(false);
       this.activePopup = undefined;
@@ -4315,9 +4331,16 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
     this.zoneBannerContainer?.setVisible(false);
     const label = name + '  ' + current + ' / ' + maximum + ' HP' + (phase ? '\n'+phase : '');
     this.bossHealthText.setFontSize(phase ? 11 : 13);
-    this.bossHealthText.setY(phase ? -4 : -3);
-    if (this.bossHealthDisplay === label) return;
-    this.bossHealthDisplay = label;
+    this.bossHealthText.setAlign('center').setY(-3);
+    const horseLabel = horse ? 'Chiến Mã U Linh  ' + horse.hp + ' / ' + horse.maxHp +
+      ' HP' + (horse.warning ? '  ·  ' + horse.warning : '') : '';
+    if (this.bossHealthDisplay === label + horseLabel) return;
+    this.bossHealthDisplay = label + horseLabel;
+    this.horseBar.setVisible(!!horse);
+    if (horse) {
+      this.horseText.setText(horseLabel);
+      this.horseFill.setDisplaySize(300 * horse.hp / horse.maxHp, 4);
+    }
     this.bossHealthText.setText(label);
     this.bossHealthFill.setDisplaySize(384 * current / maximum, 5);
   }

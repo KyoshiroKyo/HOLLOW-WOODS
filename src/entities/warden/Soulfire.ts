@@ -1,4 +1,5 @@
-import type Phaser from 'phaser';
+import * as Phaser from 'phaser';
+import { fanAngle, fanRange } from './WarhorseMoves';
 import type { Point } from './WardenData';
 import { GraphicsQualitySystem } from '../../systems/GraphicsQualitySystem';
 
@@ -83,6 +84,36 @@ export class Soulfire {
     for(let i=0;i<this.count;i++){
       const t=(i/this.count+this.time*.76)%1;
       this.flame(x+t*u*length,y+t*v*length,burst?15+9*Math.sin(7*t+this.time*11)**2:6,i);
+    }
+  }
+  jet(mouth:Point,target:Point,progress:number,t:number,duration:number):void {
+    if(t>duration)return;
+    const [x,y]=mouth;
+    if(t<0){
+      this.flame(x,y,4+progress*12,3);
+      return;
+    }
+    const fade=Math.min(1,(duration-t)/65);
+    for(let i=0;i<this.count;i++){
+      const u=(i/this.count+this.time*3)%1;
+      const bend=Math.sin(Math.PI*u);
+      this.flame(x+(target[0]-x)*u+3*bend*Math.sin(i+this.time*9),
+        y+(target[1]-y)*u-7*bend,fade*(6+9*bend),i);
+    }
+  }
+  fan(origin:Point,axis:Point,progress:number,t:number):void {
+    const [x,y]=origin,angle=Math.atan2(axis[1],axis[0]);
+    const start=angle-fanAngle,end=angle+fanAngle;
+    const power=t<0?progress:Math.min(1,Math.max(0,(365-t)/105));
+    this.floor.fillStyle(dark,.55).lineStyle(1.7,lime,.94)
+      .beginPath().moveTo(x,y).arc(x,y,fanRange,start,end).closePath().fillPath().strokePath();
+    this.floor.fillStyle(jade,(t<0?.21:.58)*power).beginPath().moveTo(x,y)
+      .arc(x,y,fanRange*progress,start,end).closePath().fillPath();
+    for(let i=0;i<=this.count;i++){
+      const a=start+(end-start)*i/this.count;
+      const r=t<0?fanRange-2:fanRange*(.46+.52*((t/170+i*.37)%1));
+      this.flame(x+r*Math.cos(a),y+r*Math.sin(a),power*(t<0?9:24),i);
+      if(t>=0)this.flame(x+r*.48*Math.cos(a),y+r*.48*Math.sin(a),power*18,i+3);
     }
   }
   band(p:Point,inner:number,outer:number,inward:boolean):void{

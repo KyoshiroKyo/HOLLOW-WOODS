@@ -19,6 +19,7 @@ export class WardenAtlases {
     private readonly idleBudget = 5,
   ) {}
   key(index: number): string { return 'char006.wdn.atlas.' + index; }
+  get posePage(): number { return this.data.manifest.pages.length; }
   private upload(task: () => void): Promise<void> {
     this.abort.signal.throwIfAborted();
     return new Promise((resolve,reject) => {
@@ -35,7 +36,7 @@ export class WardenAtlases {
     });
   }
   private async open(index: number): Promise<void> {
-    const name = this.data.manifest.pages[index];
+    const name = index===this.posePage?'stance/poses':this.data.manifest.pages[index];
     const signal = this.abort.signal;
     const read = async (suffix: string): Promise<Response> => {
       const response = await fetch(new URL(name + suffix, this.base), { signal });
@@ -62,7 +63,7 @@ export class WardenAtlases {
   }
   async acquire(...clips: Clip[]): Promise<AtlasLease> {
     this.abort.signal.throwIfAborted();
-    const pages = [...new Set(clips.flatMap(clip => this.data.atlasPages(clip)))];
+    const pages = [...new Set([this.posePage,...clips.flatMap(clip => this.data.atlasPages(clip))])];
     const jobs = pages.map(index => {
       let record = this.records.get(index);
       if (!record) {

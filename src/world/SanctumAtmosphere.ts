@@ -24,7 +24,35 @@ export class SanctumAtmosphere {
       const { x, y, width: w, height: h, name } = source;
       if (x + w < view.left || x - w > view.right || y + h < view.top || y - h > view.bottom) continue;
       const t = this.elapsed / 1000;
-      if (name === 'cascade') {
+      if (name === 'votive') {
+        const bright = w > 100;
+        const pulse = .86 + .09 * Math.sin(t * 9 + x) + .05 * Math.cos(t * 16 + y);
+        const layers = quality === 'LOW' ? 3 : 7;
+        for (let i = 1; i <= layers; i++) {
+          const d = w * i * pulse / layers;
+          this.graphics.fillStyle(0xff8c36, (.46 - .38 * i / layers) * pulse / layers)
+            .fillEllipse(x, y, d, d * .87);
+        }
+        if (bright && quality !== 'LOW') {
+          for (let i = 0; i < 8; i++) {
+            const p = (t * (.45 + i * .032) + i * .39 + x) % 1;
+            const px = Math.round(x + Math.sin(t * 2 + i * 7) * (4 + p * 10) + p * 9);
+            this.graphics.fillStyle(i % 2 ? 0xffce74 : 0xff832e, 1 - p)
+              .fillRect(px, Math.round(y - p * 44), 1 + i % 2, 2);
+          }
+        }
+      } else if (name === 'grave_mist' && quality !== 'LOW') {
+        // Low ribbons kept beneath the actors and spell telegraphs.
+        const strips = quality === 'HIGH' ? 7 : 4;
+        for (let i = 0; i < strips; i++) {
+          const phase = x + i * 2.4 + t * (.16 + .012 * i);
+          const px = x + Math.sin(phase) * w * .27;
+          const py = y + Math.cos(phase * 1.8) * h * .29;
+          const drift = .5 + .5 * Math.cos(phase * 1.4);
+          this.graphics.fillStyle(0xb6cbe0, .013 + .028 * drift)
+            .fillEllipse(px, py, w * (.44 + .23 * drift), h * (.1 + .21 * drift));
+        }
+      } else if (name === 'cascade') {
         for (let column = 0; column < 6; column++) {
           const rate = Math.sin(t * 1.5 + column * 1.4);
           const left = Math.round(x - w / 2 + column * w / 6);

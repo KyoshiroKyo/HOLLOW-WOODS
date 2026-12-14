@@ -2418,11 +2418,17 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     }
   }
 
-  public playHurt(knockbackVx?: number, knockbackVy?: number, source?: Phaser.GameObjects.GameObject): boolean {
+  public playHurt(knockbackVx?: number, knockbackVy?: number, source?: Phaser.GameObjects.GameObject,
+    guardBreak = false): boolean {
     const dev = DeveloperModeManager.getInstance();
     if (dev.isEnabled && dev.isGodMode) return false;
     if (this._isDead) return false;
     if (this._isInvulnerable || this._isRolling) return false; // V152-05: i-frame Roll né 100% sát thương
+    if (this._isParrying && guardBreak) {
+      this.clearDefenseTimer();
+      this._isParrying = false;
+      if (!dev.isEnabled || !dev.isInfiniteStamina) this.stats.stamina = Math.max(0, this.stats.stamina - 18);
+    }
     if (this._isParrying) {
       // V152-05: Đỡ đòn phản công thành công
       this.handleParrySuccess(source);

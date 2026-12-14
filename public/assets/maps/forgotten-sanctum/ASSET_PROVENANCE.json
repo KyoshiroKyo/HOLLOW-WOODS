@@ -24,7 +24,8 @@
     }
   },
   "newAssets": [
-    "Water, bank, and reflection pixels in sanctum-terrain.png; new deterministic composition"
+    "Water, bank, and reflection pixels in sanctum-terrain.png; new deterministic composition",
+    "vigil-necropolis.png • original AI-generated pixel environment created for Hollow Woods via OpenAI ImageGen. 64 by 45 tile overlay with a feathered forest verge and compressed south threshold. Existing V2 terrain sheets retained under the cemetery."
   ],
   "bounds": {
     "x": 6144,

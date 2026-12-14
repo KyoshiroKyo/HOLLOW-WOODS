@@ -67,13 +67,31 @@ export function isGait(action: string): boolean {
   return action === 'walk' || action === 'run' || action === 'trot' || action === 'gallop';
 }
 
+// Additional V3.2 horse layers. Clip timing, contacts, ownership, rider
+// anchors and the ground transform always come from the original package.
+interface HorseMotion {
+  pages: string[];
+  textures: Record<string,number>;
+  frames: Record<string,{
+    layers: Partial<Record<'FarLimbs'|'HorseNearLegs'|'HorseTail'|'HorseBody'|'HorseSoulfire', Piece|null>>;
+    anchors?: Pick<Anchors,'hoof'|'mane'|'tail'>;
+  }>;
+}
+
 export class Animations {
   private readonly clips = new Map<string, Clip>();
   private readonly pages = new Map<string, readonly number[]>();
-  constructor(readonly manifest: Manifest) {
+  constructor(readonly manifest: Manifest, horse?: HorseMotion) {
     if (manifest.revision !== 'WDN-03B-R1' || manifest.authority !== 'V3.2 Original' ||
         manifest.defaultScale !== scale || manifest.clips.length !== 176 || manifest.pages.length !== 85) {
       throw Error('Unexpected CHAR-006 animation package');
+    }
+    if(horse){
+      const base=manifest.pages.length;
+      manifest.pages.push(...horse.pages);
+      for(const [handle,index] of Object.entries(horse.textures)){
+        manifest.textures[handle]={page:base+index};
+      }
     }
     for (const clip of manifest.clips) {
       if (this.clips.has(clip.id) || clip.entries.length !== clip.frames || clip.fps <= 0 ||
@@ -82,6 +100,11 @@ export class Animations {
       for (const [index, frame] of clip.entries.entries()) {
         if (!frame.anchors.ground.every(Number.isFinite) ||
             Math.abs(frame.tMs - index * 1000 / clip.fps) > .05) throw Error('Invalid frame ' + frame.id);
+        const correction=horse?.frames[frame.id];
+        if(correction&&clip.form!=='dismounted'){
+          Object.assign(frame.layers,correction.layers);
+          if(correction.anchors)Object.assign(frame.anchors,correction.anchors);
+        }
         for (const part of Object.values(frame.layers)) {
           if (!part) continue;
           const page = manifest.textures[part.handle]?.page;
@@ -94,9 +117,15 @@ export class Animations {
     }
   }
   static async load(base: URL, signal: AbortSignal): Promise<Animations> {
-    const response = await fetch(new URL('art/RUNTIME_METADATA.json', base), { signal });
-    if (!response.ok) throw Error('CHAR-006 metadata HTTP ' + response.status);
-    return new Animations(await response.json() as Manifest);
+    const read=async <T>(file:string):Promise<T>=>{
+      const response=await fetch(new URL(file,base),{signal});
+      if(!response.ok)throw Error('CHAR-006 '+file+' HTTP '+response.status);
+      return response.json() as Promise<T>;
+    };
+    const [manifest,horse]=await Promise.all([
+      read<Manifest>('art/RUNTIME_METADATA.json'),read<HorseMotion>('stance/horse.json'),
+    ]);
+    return new Animations(manifest,horse);
   }
   clip(form: Form, direction: Direction, action: string): Clip | undefined {
     return this.clips.get(form + '/' + direction + '/' + action);

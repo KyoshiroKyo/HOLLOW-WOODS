@@ -1,5 +1,5 @@
-import type * as Phaser from 'phaser';
-import { adjacent, attach, characterId, isGait, scale, vector } from './WardenData';
+import * as Phaser from 'phaser';
+import { adjacent, attach, characterId, directions, isGait, scale, vector } from './WardenData';
 import type { Animations, Clip, Direction, Form, Frame, Point, Quality } from './WardenData';
 import type { WardenNavigation } from './WardenNavigation';
 import { Timeline } from './Timeline';
@@ -86,11 +86,22 @@ export class HeadlessWarden {
   async enterPrepared(actions: readonly string[]): Promise<void> {
     const clips=actions.map(action=>this.animations.clip(this.form,this.facing,action))
       .filter((clip):clip is Clip=>!!clip);
+    // Preload the other standing poses so a change of heading can settle
+    // without waiting on a decode. Combat clips still stream on demand.
+    for(const side of directions){
+      const idle=this.animations.clip(this.form,side,'idle');
+      if(idle)clips.push(idle);
+    }
     const reservation=await this.atlases.acquire(...clips);
     if(this.dead){reservation.release();return;}
     this.prepared?.release();
     this.prepared=reservation;
     await this.enter();
+  }
+  setLift(height:number):void {
+    if(this.renderer.lift===height||this.dead)return;
+    this.renderer.lift=height;
+    this.draw();
   }
   look(strength: number, opacity=1): void {
     this.renderer.recognition=strength;
@@ -104,9 +115,9 @@ export class HeadlessWarden {
     this.draw();
   }
   private draw(): void {
-    if(this.frame){
+    if(this.frame&&this.clip){
       const y=Math.max(this.point[1],this.separatedHorse?.[1]??this.point[1]);
-      this.renderer.show(this.frame,this.dismountOrigin??this.point,y);
+      this.renderer.show(this.clip,this.frame,this.dismountOrigin??this.point,y);
     }
   }
   private dispatch(events: readonly Marker[],clip: Clip): void {
@@ -144,7 +155,7 @@ export class HeadlessWarden {
     const ticket=++this.revision;
     this.pending=clip.id;
     const reserve=action==='dismount'?
-      [this.animations.clip('dismounted',this.facing,'idle'),this.animations.clip('warhorse',this.facing,'idle')]
+      [...directions.map(side=>this.animations.clip('dismounted',side,'idle')),this.animations.clip('warhorse',this.facing,'idle')]
         .filter((item):item is Clip=>!!item):[];
     try{
       const lease=await this.atlases.acquire(clip,...reserve);
@@ -158,7 +169,17 @@ export class HeadlessWarden {
         this.interrupted=false;
       }
       this.dispatch(this.clock.enter(),clip);
+      if(this.handoff&&action==='idle')this.dismountOrigin=null;
       this.draw();
+      // During the handoff the old lease owns both actors' idle textures.
+      // detached() acquires the horse synchronously before we release it.
+      if(this.handoff&&action==='idle'&&this.separatedHorse){
+        this.hooks.detached(this.separatedHorse,this.facing);
+        this.handoff=false;
+        this.separatedHorse=null;
+        this.prepared?.release();
+        this.prepared=null;
+      }
       previous?.release();
       return true;
     }catch(error){
@@ -188,20 +209,6 @@ export class HeadlessWarden {
     this.separatedHorse=null;
     void this.play('idle');
   }
-  private async finishDismount(): Promise<void> {
-    const horse=this.separatedHorse;
-    const origin=this.dismountOrigin;
-    const old=this.clock;
-    this.dismountOrigin=null;
-    this.separatedHorse=null;
-    const switched=await this.play('idle');
-    if(this.dead)return;
-    if(switched&&horse)this.hooks.detached(horse,this.facing);
-    else if(this.clock===old){
-      this.dismountOrigin=origin;
-      this.separatedHorse=horse;
-    }
-  }
   update(delta: number, input: Intent): void {
     const clock=this.clock;
     if(this.dead||!clock)return;
@@ -210,7 +217,10 @@ export class HeadlessWarden {
     if(this.request&&this.request.expires<this.time)this.request=null;
     if(this.pending)return;
     const {clip}=clock;
-    if(!clip.loop){
+    // A turn lands in the next direction's standing pose. Let combat pick the
+    // next gait or action directly, without loading an intermediate idle.
+    const landed=input.combat&&clip.action==='turn'&&clock.done;
+    if(!clip.loop&&!landed){
       if(clock.done)return;
       const start=clock.progress;
       // Advance authored poses and contact markers on the same clock. Never retime handoff.
@@ -228,9 +238,9 @@ export class HeadlessWarden {
       this.updateRoots(clock.frame);
       this.draw();
       if(clock.done){
-        if(clip.action==='dismount')void this.finishDismount();
+        if(clip.action==='dismount')void this.play('idle');
         else if(clip.action==='defeat'||clip.action===this.holdAction)this.defeat=clip.action==='defeat';
-        else void this.play('idle');
+        else if(!input.combat||clip.action!=='turn')void this.play('idle');
       }
       return;
     }

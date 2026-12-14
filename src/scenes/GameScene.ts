@@ -538,10 +538,13 @@ export class GameScene extends Phaser.Scene {
       this.audioManager.playArmorClank();
       this.audioManager.playRunestoneResonance();
       this.cameraSystem?.shake(110, 0.004);
+      if (this.lastVigil?.parry(data.source)) {
+        this.uiScene?.showPopupMessage('Phản đòn · +15 Thể Lực');
+        return;
+      }
       if (this.uiScene) {
         this.uiScene.showPopupMessage('🛡️ PHẢN ĐÒN HOÀN HẢO! (+15 Thể Lực) Làm choáng kẻ địch cận chiến!');
       }
-      if (this.lastVigil?.parry(data.source)) return;
       if (this.wildlifeSystem) {
         const parryCfg = BALANCE_CONFIG.combat.parry;
         for (const fk of this.wildlifeSystem.getFallenKnights()) {
@@ -636,6 +639,7 @@ export class GameScene extends Phaser.Scene {
       dialogue: key => this.dialogueSystem.startDialogue(key),
       changed: () => this.uiScene?.updateQuestTracker(),
       sanctumPortal: returning => void this.crossForgottenSanctum(returning),
+      defensePose: () => this.player.isRolling() ? 'roll' : this.player.isParrying() ? 'guard' : 'free',
       hitPlayer: hit => this.hitFromHeadlessWarden(hit),
       battleSave: (name, position) => {
         const { x, y } = position ?? this.player;
@@ -7840,8 +7844,13 @@ export class GameScene extends Phaser.Scene {
     if(this.isGameplayInputLocked()||this.dialogueSystem.isActive||this.uiScene?.cinematicPilot?.isActive()||
        this.isTransitioning||this.player.isHurt()||this.player.isDead())return false;
     const theta=Math.atan2(this.player.y-hit.origin[1],this.player.x-hit.origin[0]);
-    if(!this.player.playHurt(Math.cos(theta)*132,Math.sin(theta)*132,hit.source))return false;
-    this.playerState.stats.health=Math.max(0,this.playerState.stats.health-hit.hp);
+    const broken=hit.guardBreak&&this.player.isParrying();
+    if(!this.player.playHurt(Math.cos(theta)*132,Math.sin(theta)*132,hit.source,hit.guardBreak))return false;
+    if(broken){
+      this.audioManager.playArmorClank();
+      this.uiScene?.showPopupMessage('Vỡ thế đỡ · Né khỏi vệt đỏ');
+    }
+    this.playerState.stats.health=Math.max(0,this.playerState.stats.health-(broken?10:hit.hp));
     this.playerState.stats.composure=Math.max(5,this.playerState.stats.composure-hit.sanity);
     this.cameraSystem.shake(190,.009);
     if(this.playerState.stats.health<=0)this.triggerPlayerDeath('Ngã xuống tại phiên gác cổ…');
@@ -7852,7 +7861,7 @@ export class GameScene extends Phaser.Scene {
     if (!this.uiScene) return;
     const vigil=this.lastVigil?.hud();
     if(vigil){
-      this.uiScene.updateBossHealth(vigil.name,vigil.hp,vigil.maxHp,vigil.phase);
+      this.uiScene.updateBossHealth(vigil.name,vigil.hp,vigil.maxHp,vigil.phase,vigil.horse);
       return;
     }
     const warden = this.mireWardenBoss;
