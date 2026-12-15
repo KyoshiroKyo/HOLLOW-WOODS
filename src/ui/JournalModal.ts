@@ -30,6 +30,7 @@ import { WorldGatingSystem } from '../world/WorldGatingSystem';
 import { ZoneConnectionRegistry } from '../world/ZoneConnectionRegistry';
 import { AudioManager } from '../audio/AudioManager';
 import { QuestSystem } from '../systems/QuestSystem';
+import { WorldExplorationSystem } from '../systems/WorldExplorationSystem';
 import { ItemTooltipHelper } from './ItemTooltipHelper';
 import { projectLoreEntryForDisplay } from '../systems/IdentityRevealResolver';
 import {
@@ -1770,6 +1771,36 @@ export class JournalModal {
     this.contentContainer.add([panelBg, panelHeader, zoneTitle, subTitle, tierBadge, statusBadge, descText, landmarkHeader, landmarksText]);
     if (curLocText) this.contentContainer.add(curLocText);
     if (gatingText) this.contentContainer.add(gatingText);
+
+    // HW-DEV05-Q4 (M9): Tổng hợp tiến trình Khám Phá (Giải Đố / Cổ Vật / Bí Mật) — không tiết lộ bí mật chưa tìm thấy
+    const exp = WorldExplorationSystem.getExplorationSummary();
+    const zonePuzzles = !isHiddenFog ? exp.puzzles.filter(p => p.zoneId === selectedNode.id) : [];
+    const zoneSecretsFound = !isHiddenFog ? exp.secrets.filter(s => s.zoneId === selectedNode.id && s.discovered).length : 0;
+    const zoneSecretsTotal = !isHiddenFog ? exp.secrets.filter(s => s.zoneId === selectedNode.id).length : 0;
+    const footerY = iy + ih - 64;
+    panelBg.lineStyle(1, 0x4a3c22, 0.75);
+    panelBg.lineBetween(ix + 12, footerY - 6, ix + iw - 12, footerY - 6);
+    const expSummaryLine = `🧭 KHÁM PHÁ: Đố ${exp.puzzlesSolved}/${exp.puzzlesTotal} · Cổ vật ${exp.collectiblesFound}/${exp.collectiblesTotal} · Bí mật ${exp.secretsFound}/${exp.secretsTotal}`;
+    const expSummaryText = HDTextHelper.createText(this.scene, ix + 14, footerY, expSummaryLine, {
+      fontSize: '9.5px',
+      fontStyle: 'bold',
+      color: '#e5c174',
+      wordWrap: { width: iw - 28 },
+    });
+    this.contentContainer.add(expSummaryText);
+
+    if (!isHiddenFog && (zonePuzzles.length > 0 || zoneSecretsTotal > 0)) {
+      const firstUnsolved = zonePuzzles.find(p => !p.solved);
+      const zoneNote = firstUnsolved
+        ? `🧩 Gợi ý: ${firstUnsolved.hint}`
+        : `✨ Khu vực này: Đố ${zonePuzzles.filter(p => p.solved).length}/${zonePuzzles.length} · Bí mật ${zoneSecretsFound}/${zoneSecretsTotal}`;
+      const zoneExpText = HDTextHelper.createText(this.scene, ix + 14, footerY + 18, zoneNote, {
+        fontSize: '9px',
+        color: firstUnsolved ? '#9be7ff' : '#7dffb3',
+        wordWrap: { width: iw - 28 },
+      });
+      this.contentContainer.add(zoneExpText);
+    }
   }
 
   // ===========================================================================

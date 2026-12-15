@@ -87,7 +87,9 @@ export class SaveStorage {
     'seed_roots', 'seed_mushroom', 'seed_fiber',
     'mat_skull_fang', 'mat_shadow_essence',
     'quest_rune_fragment', 'quest_purification_key',
-    'eqp_skull_fang_charm', 'eqp_abyssal_ward_charm'
+    'eqp_skull_fang_charm', 'eqp_abyssal_ward_charm',
+    'relic_bronze_chime_shard', 'relic_oathkeeper_sigil',
+    'relic_soulfire_ember', 'relic_verdant_amber'
   ]);
 
   public static getRawSaveData({ promoteLegacy = true } = {}): string | null {
@@ -178,7 +180,22 @@ export class SaveStorage {
         const x = Number(rawObj.playerPos.x);
         const y = Number(rawObj.playerPos.y);
         if (!isNaN(x) && !isNaN(y) && isFinite(x) && isFinite(y)) {
-          playerPos = { x, y };
+          // HW-DEV05-Q4 (M12): Giữ nguyên tọa độ thế giới của save cũ DEV04/DEV05 trong vùng mở rộng
+          // và kẹp an toàn bên trong biên giới hợp lệ nếu tọa độ bị rơi ra ngoài rìa bản đồ.
+          const Q4_SAFE_ZONE_BOUNDS: Record<string, { minX: number; maxX: number; minY: number; maxY: number }> = {
+            fog_crossing: { minX: -160, maxX: 460, minY: -80, maxY: 344 },
+            sanctuary_farm: { minX: 292, maxX: 1096, minY: 596, maxY: 1004 },
+            outer_woods: { minX: 1144, maxX: 1884, minY: 604, maxY: 1004 },
+            sub_bell_workshop: { minX: 1156, maxX: 2044, minY: 1084, maxY: 1476 },
+            sub_root_cellar: { minX: 200, maxX: 1084, minY: 1080, maxY: 1416 },
+          };
+          const clampBox = Q4_SAFE_ZONE_BOUNDS[zoneId];
+          playerPos = clampBox
+            ? {
+                x: Math.max(clampBox.minX, Math.min(clampBox.maxX, x)),
+                y: Math.max(clampBox.minY, Math.min(clampBox.maxY, y)),
+              }
+            : { x, y };
         }
       }
 

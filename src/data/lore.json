@@ -209,6 +209,34 @@
       "title": "DƯ ÂM THÁP CHUÔNG CÂM LẶNG",
       "author": "Ghi Chép Lữ Khách",
       "content": "Đứng dưới vòm tháp đá rêu phong, lòng chuông đồng rỗng không một tiếng vọng — như thể cả Bellhollow đang nín thở chờ một âm thanh từng giữ họ lại bên ánh sáng. Sự tĩnh lặng ấy không đáng sợ; nó giống một lời hẹn cổ xưa vẫn kiên nhẫn đợi người trở về."
+    },
+    {
+      "id": "lore_q4_fog_shrine",
+      "act": 1,
+      "title": "BIA ĐÁ MIẾU CỔ BÊN ĐƯỜNG SƯƠNG",
+      "author": "Bia Đá Phủ Rêu",
+      "content": "Trước khi Bellhollow dựng cổng gỗ, những người hành hương dừng chân tại miếu đá ven suối này để đặt một nắm thảo dược bạc xuống bậc thềm, cầu xin màn sương không nuốt mất dấu chân trở về."
+    },
+    {
+      "id": "lore_q4_workshop_tuning",
+      "act": 2,
+      "title": "SỔ CHỈNH ÂM XƯỞNG CHUÔNG PHÍA ĐÔNG",
+      "author": "Thợ Đúc Chuông Đời Trước",
+      "content": "Ba quả chuông đồng trong lò đúc phía Đông phải được gõ theo thứ tự Trầm (I) — Thanh (III) — Vang (II) để thử độ rạn của hợp kim. Kẻ nào gõ đúng nhịp sẽ nghe thấy tiếng ngân vọng từ tận đáy hầm rễ."
+    },
+    {
+      "id": "lore_q4_cellar_oath",
+      "act": 2,
+      "title": "DI VĂN HẦM RỄ PHÍA TÂY",
+      "author": "Kỵ Sĩ Canh Đêm Vô Danh",
+      "content": "Khi rễ cổ thụ xuyên qua tường đá hầm ngầm, chúng ta khóa kín mật thất phía Tây bằng ba chốt đá hướng Bắc — Đông — Bắc. Không phải để giấu vàng bạc, mà để giữ lại ấn ký của những người đã không thể trở về làng."
+    },
+    {
+      "id": "lore_q4_soulfire_garden",
+      "act": 4,
+      "title": "KÝ ỨC VƯỜN LINH HỎA",
+      "author": "Ghi Chép Lữ Khách Cổ",
+      "content": "Trong khoảng trống thì thầm và khu vườn bên ngoài Nghĩa Trang Thánh Địa, Linh Hỏa không sợ bóng tối — nó chỉ ngủ yên cho đến khi có ngọn đèn Hộ Tâm soi qua. Ba đốm lửa thức tỉnh sẽ mở ra rương cổ vật của người gác đền."
     }
   ],
   "questLog": [

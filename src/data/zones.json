@@ -5,10 +5,10 @@
       "name": "Fog Crossing",
       "titleVietnamese": "Lối Mòn Xuyên Sương",
       "bounds": {
-        "x": 0,
+        "x": -192,
         "y": -128,
-        "width": 480,
-        "height": 488
+        "width": 672,
+        "height": 512
       },
       "defaultSpawn": {
         "x": 120,
@@ -1780,9 +1780,9 @@
       "tier": "LAYER_1_CORE",
       "tierName": "Tầng 1 — Core World",
       "bounds": {
-        "x": 480,
+        "x": 256,
         "y": 560,
-        "width": 640,
+        "width": 864,
         "height": 480
       },
       "defaultSpawn": {
@@ -2006,7 +2006,7 @@
       "bounds": {
         "x": 1120,
         "y": 560,
-        "width": 480,
+        "width": 800,
         "height": 480
       },
       "defaultSpawn": {
@@ -2935,7 +2935,7 @@
       "bounds": {
         "x": 1120,
         "y": 1040,
-        "width": 640,
+        "width": 960,
         "height": 480
       },
       "defaultSpawn": {
@@ -3113,10 +3113,10 @@
       "tierName": "Tiểu khu khám phá — Nông Trại Trú Ẩn",
       "status": "active",
       "bounds": {
-        "x": 352,
+        "x": 160,
         "y": 1040,
-        "width": 768,
-        "height": 400
+        "width": 960,
+        "height": 416
       },
       "defaultSpawn": {
         "x": 800,

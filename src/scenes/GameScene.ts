@@ -51,6 +51,7 @@ import { VeilSystem } from '../systems/VeilSystem';
 import { EchoSystem } from '../systems/EchoSystem';
 import { TheListener } from '../entities/TheListener';
 import { PuzzleSystem } from '../systems/PuzzleSystem';
+import { WorldExplorationSystem } from '../systems/WorldExplorationSystem';
 import { EndingSystem } from '../systems/EndingSystem';
 import { SaveManager, SaveData } from '../systems/SaveManager';
 import { SafeSpawnResolver } from '../systems/SafeSpawnResolver';
@@ -154,6 +155,7 @@ export class GameScene extends Phaser.Scene {
   private echoSystem!: EchoSystem;
   private listenerMonster!: TheListener;
   private puzzleSystem!: PuzzleSystem;
+  private worldExplorationSystem?: WorldExplorationSystem;
 
   private npcs: NPCEntity[] = [];
   // C4-13-17: Va chạm vật lý giữa người chơi và danh sách NPC làng Bellhollow
@@ -748,6 +750,15 @@ export class GameScene extends Phaser.Scene {
     this.veilSystem = new VeilSystem(this);
     this.echoSystem = new EchoSystem(this);
     this.puzzleSystem = new PuzzleSystem(this);
+    this.worldExplorationSystem = new WorldExplorationSystem(this);
+    this.events.on('show_toast', (msg: string) => {
+      if (this.uiScene && msg) this.uiScene.showPopupMessage(msg);
+    });
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.events.off('show_toast');
+      this.worldExplorationSystem?.destroy();
+      this.worldExplorationSystem = undefined;
+    });
 
     // Khởi tạo thực thể The Listener (Kẻ Lắng Nghe) tại khu rừng The Crooked Path
     this.spawnTheListener();
@@ -3289,6 +3300,20 @@ export class GameScene extends Phaser.Scene {
       // Teleport Satyr trở lại đầu con đường rừng (X: 1660, Y: 280)
       this.player.setPosition(1660, 280);
     });
+
+    // HW-DEV05-Q4 (M6-M8): Cập nhật hệ thống Giải Đố 5 loại, Cổ Vật & Khu Vực Bí Mật
+    if (this.worldExplorationSystem && this.player) {
+      const isNightNow = this.timeSystem?.getCurrentPhase?.() === 'NIGHT';
+      const isLanternNow = Boolean(this.player.stats.isLanternOn && this.player.stats.stamina >= 5);
+      this.worldExplorationSystem.update(
+        this.currentZoneId,
+        this.player.x,
+        this.player.y,
+        isLanternNow,
+        isNightNow,
+        time
+      );
+    }
 
     // Kiểm tra ném mồi tiếng động [Phím Q]
     this.handleNoiseLureThrow();
@@ -6277,6 +6302,28 @@ export class GameScene extends Phaser.Scene {
         }
       }
     };
+
+    // HW-DEV05-Q4: Đưa điểm tương tác Giải Đố / Cổ Vật / Bia Manh Mối vào cùng hệ thống ưu tiên thống nhất
+    if (this.worldExplorationSystem) {
+      const isLanternNow = Boolean(this.player.stats.isLanternOn && this.player.stats.stamina >= 5);
+      const expPrompt = this.worldExplorationSystem.getNearestPrompt(this.currentZoneId, px, py, isLanternNow);
+      if (expPrompt) {
+        candidates.push({
+          kind: 'station',
+          dist: expPrompt.dist,
+          triggerDist: 62,
+          proximityAlpha: 1,
+          x: expPrompt.x,
+          y: expPrompt.y,
+          promptText: expPrompt.label,
+          promptX: expPrompt.x,
+          promptY: expPrompt.y,
+          action: () => {
+            this.worldExplorationSystem?.tryInteract(this.currentZoneId, px, py, isLanternNow);
+          },
+        });
+      }
+    }
 
     if (candidates.length === 0) {
       if (this.uiScene) {

@@ -79,7 +79,7 @@ export class ZoneConnectionRegistry {
       titleVietnamese: 'Lối Mòn Xuyên Sương',
       tier: 'LAYER_1_CORE',
       tierName: 'Tầng 1 — Core World',
-      bounds: { x: 0, y: 0, width: 480, height: 360 },
+      bounds: { x: -192, y: -128, width: 672, height: 512 },
       defaultSpawn: { x: 80, y: 180 },
       status: 'active',
       neighbors: [
@@ -140,7 +140,7 @@ export class ZoneConnectionRegistry {
       titleVietnamese: 'Nông Trại Trú Ẩn',
       tier: 'LAYER_1_CORE',
       tierName: 'Tầng 1 — Core World',
-      bounds: { x: 480, y: 560, width: 640, height: 480 },
+      bounds: { x: 256, y: 560, width: 864, height: 480 },
       defaultSpawn: { x: 650, y: 620 },
       status: 'active',
       neighbors: [
@@ -167,7 +167,7 @@ export class ZoneConnectionRegistry {
       titleVietnamese: 'Rừng Ngoại Vi',
       tier: 'LAYER_1_CORE',
       tierName: 'Tầng 1 — Core World',
-      bounds: { x: 1120, y: 560, width: 480, height: 480 },
+      bounds: { x: 1120, y: 560, width: 800, height: 480 },
       defaultSpawn: { x: 1210, y: 620 },
       status: 'active',
       neighbors: [
@@ -208,7 +208,7 @@ export class ZoneConnectionRegistry {
       titleVietnamese: 'Xưởng Chuông Bỏ Hoang',
       tier: 'LAYER_1_CORE',
       tierName: 'Tiểu khu — Rừng Ngoại Vi',
-      bounds: { x: 1120, y: 1040, width: 480, height: 400 },
+      bounds: { x: 1120, y: 1040, width: 960, height: 480 },
       defaultSpawn: { x: 1360, y: 1100 },
       status: 'active',
       neighbors: [

@@ -410,6 +410,42 @@
       "stackable": false,
       "maxStack": 1,
       "iconColor": "#8e44ad"
+    },
+    {
+      "id": "relic_bronze_chime_shard",
+      "name": "Mảnh Chuông Đồng Cổ",
+      "category": "quest",
+      "description": "Mảnh đồng cổ từ lò đúc Bellhollow, vẫn còn ngân nhẹ khi đặt gần ngọn lửa.",
+      "stackable": false,
+      "maxStack": 1,
+      "iconColor": "#e6b85c"
+    },
+    {
+      "id": "relic_oathkeeper_sigil",
+      "name": "Ấn Ký Kỵ Sĩ Vô Danh",
+      "category": "quest",
+      "description": "Huy hiệu sắt đen mòn vẹt tìm thấy dưới hầm rễ sâu, khắc lời thề canh giữ biên ải.",
+      "stackable": false,
+      "maxStack": 1,
+      "iconColor": "#9fb4c7"
+    },
+    {
+      "id": "relic_soulfire_ember",
+      "name": "Tàn Tro Linh Hỏa",
+      "category": "quest",
+      "description": "Mảnh than lam lạnh lẽo không bao giờ tắt, soi lộ những dấu ấn bị màn sương che phủ.",
+      "stackable": false,
+      "maxStack": 1,
+      "iconColor": "#66d9ef"
+    },
+    {
+      "id": "relic_verdant_amber",
+      "name": "Hổ Phách Cổ Thụ",
+      "category": "resource",
+      "description": "Khối nhựa cổ thụ hóa thạch kết tinh ánh sáng rừng sâu, quý giá cho cả dược sư lẫn thợ rèn.",
+      "stackable": true,
+      "maxStack": 10,
+      "iconColor": "#f39c12"
     }
   ],
   "recipes": [
@@ -420,8 +456,14 @@
       "name": "Luyện Hương Trầm Tinh Thần",
       "description": "Nghiền nhựa thông cổ cùng gỗ khô tạo thành hương trầm xua tan kinh hoàng và hồi phục Tinh Thần.",
       "ingredients": [
-        { "itemId": "res_tree_resin", "count": 1 },
-        { "itemId": "res_dry_wood", "count": 1 }
+        {
+          "itemId": "res_tree_resin",
+          "count": 1
+        },
+        {
+          "itemId": "res_dry_wood",
+          "count": 1
+        }
       ]
     },
     {
@@ -431,7 +473,10 @@
       "name": "Giã Thuốc Đắp",
       "description": "Nghiền nát 2 nắm Thảo dược bạc tạo cao thuốc sơ cứu vết thương.",
       "ingredients": [
-        { "itemId": "res_herbs", "count": 2 }
+        {
+          "itemId": "res_herbs",
+          "count": 2
+        }
       ]
     },
     {
@@ -441,8 +486,14 @@
       "name": "Bó Mồi Tiếng Động",
       "description": "Bó đá lửa vào cành cây khô để ném tạo tiếng động đánh lạc hướng kẻ săn.",
       "ingredients": [
-        { "itemId": "res_flint", "count": 1 },
-        { "itemId": "res_dry_wood", "count": 1 }
+        {
+          "itemId": "res_flint",
+          "count": 1
+        },
+        {
+          "itemId": "res_dry_wood",
+          "count": 1
+        }
       ]
     },
     {
@@ -452,7 +503,10 @@
       "name": "Bện Dây Thừng Rừng",
       "description": "Bện cỏ sợi hoặc rễ rừng thành dây thừng chắc chắn.",
       "ingredients": [
-        { "itemId": "res_tough_fiber", "count": 2 }
+        {
+          "itemId": "res_tough_fiber",
+          "count": 2
+        }
       ]
     },
     {
@@ -462,7 +516,10 @@
       "name": "Đốt Than Củi",
       "description": "Ủ cành gỗ khô trong tro lửa tạo than củi nguyên chất.",
       "ingredients": [
-        { "itemId": "res_dry_wood", "count": 2 }
+        {
+          "itemId": "res_dry_wood",
+          "count": 2
+        }
       ]
     },
     {
@@ -472,8 +529,14 @@
       "name": "Nướng Nấm Rừng",
       "description": "Nướng nấm rừng trên than hồng tạo món ăn dã ngoại thơm ngon.",
       "ingredients": [
-        { "itemId": "res_forest_mushroom", "count": 2 },
-        { "itemId": "mat_charcoal", "count": 1 }
+        {
+          "itemId": "res_forest_mushroom",
+          "count": 2
+        },
+        {
+          "itemId": "mat_charcoal",
+          "count": 1
+        }
       ]
     },
     {
@@ -483,8 +546,14 @@
       "name": "Nấu Súp Rễ Rừng",
       "description": "Hầm rễ rừng cùng nhựa cây tạo món súp đậm đà hồi phục sức khỏe.",
       "ingredients": [
-        { "itemId": "res_forest_roots", "count": 2 },
-        { "itemId": "res_tree_resin", "count": 1 }
+        {
+          "itemId": "res_forest_roots",
+          "count": 2
+        },
+        {
+          "itemId": "res_tree_resin",
+          "count": 1
+        }
       ]
     },
     {
@@ -494,8 +563,14 @@
       "name": "Sắc Trà An Thần",
       "description": "Sắc thảo dược bạc hòa cùng than củi và nhựa thơm xoa dịu tâm trí.",
       "ingredients": [
-        { "itemId": "res_herbs", "count": 2 },
-        { "itemId": "mat_charcoal", "count": 1 }
+        {
+          "itemId": "res_herbs",
+          "count": 2
+        },
+        {
+          "itemId": "mat_charcoal",
+          "count": 1
+        }
       ]
     },
     {
@@ -505,8 +580,14 @@
       "name": "May Áo Choàng Rêu",
       "description": "Dệt áo choàng từ thảo dược bạc và cỏ sợi bện dai, giảm 40% nhiễm lạnh và ẩm ướt.",
       "ingredients": [
-        { "itemId": "res_herbs", "count": 3 },
-        { "itemId": "res_tough_fiber", "count": 3 }
+        {
+          "itemId": "res_herbs",
+          "count": 3
+        },
+        {
+          "itemId": "res_tough_fiber",
+          "count": 3
+        }
       ]
     },
     {
@@ -516,8 +597,14 @@
       "name": "Đóng Ủng Đi Rừng",
       "description": "Bện ủng dã ngoại từ dây thừng rừng và cỏ sợi, giảm 30% tiếng bước chân và chống lầy bùn.",
       "ingredients": [
-        { "itemId": "mat_forest_rope", "count": 2 },
-        { "itemId": "res_tough_fiber", "count": 2 }
+        {
+          "itemId": "mat_forest_rope",
+          "count": 2
+        },
+        {
+          "itemId": "res_tough_fiber",
+          "count": 2
+        }
       ]
     },
     {
@@ -527,8 +614,14 @@
       "name": "May Túi Hành Trang",
       "description": "Khâu túi đeo lưng mở rộng thêm 4 ô chứa đồ mang theo người.",
       "ingredients": [
-        { "itemId": "mat_forest_rope", "count": 3 },
-        { "itemId": "res_tough_fiber", "count": 4 }
+        {
+          "itemId": "mat_forest_rope",
+          "count": 3
+        },
+        {
+          "itemId": "res_tough_fiber",
+          "count": 4
+        }
       ]
     },
     {
@@ -538,9 +631,18 @@
       "name": "Rèn Giáo Gỗ Bịt Sắt",
       "description": "Bịt sắt cổ ngữ vào cán giáo gỗ và bện dây thừng chắc chắn, tầm đánh xa và đẩy lùi mạnh.",
       "ingredients": [
-        { "itemId": "res_dry_wood", "count": 2 },
-        { "itemId": "mat_forest_rope", "count": 1 },
-        { "itemId": "mat_runed_iron", "count": 1 }
+        {
+          "itemId": "res_dry_wood",
+          "count": 2
+        },
+        {
+          "itemId": "mat_forest_rope",
+          "count": 1
+        },
+        {
+          "itemId": "mat_runed_iron",
+          "count": 1
+        }
       ]
     },
     {
@@ -550,9 +652,18 @@
       "name": "Rèn Rìu Rừng Nhỏ",
       "description": "Ghép lưỡi đá lửa và cán gỗ khô bằng dây thừng rừng, chặt cây nhanh gấp đôi.",
       "ingredients": [
-        { "itemId": "res_dry_wood", "count": 2 },
-        { "itemId": "res_flint", "count": 2 },
-        { "itemId": "mat_forest_rope", "count": 1 }
+        {
+          "itemId": "res_dry_wood",
+          "count": 2
+        },
+        {
+          "itemId": "res_flint",
+          "count": 2
+        },
+        {
+          "itemId": "mat_forest_rope",
+          "count": 1
+        }
       ]
     },
     {
@@ -562,9 +673,18 @@
       "name": "Bó Đuốc Nhựa Thông Khẩn Cấp",
       "description": "Bó gỗ khô nhúng nhựa thông bắt lửa tạo quầng sáng cứu nạn khẩn cấp và đẩy lùi quái vật.",
       "ingredients": [
-        { "itemId": "res_dry_wood", "count": 1 },
-        { "itemId": "res_tree_resin", "count": 2 },
-        { "itemId": "res_flint", "count": 1 }
+        {
+          "itemId": "res_dry_wood",
+          "count": 1
+        },
+        {
+          "itemId": "res_tree_resin",
+          "count": 2
+        },
+        {
+          "itemId": "res_flint",
+          "count": 1
+        }
       ]
     },
     {
@@ -574,9 +694,18 @@
       "name": "Gia Cố Giáo Bịt Sắt",
       "description": "Gắn Nanh Xương Cổ vào mũi giáo gỗ bịt sắt, tăng uy lực đẩy lùi và độ bền khi đối đầu quái vật.",
       "ingredients": [
-        { "itemId": "mat_skull_fang", "count": 1 },
-        { "itemId": "res_dry_wood", "count": 2 },
-        { "itemId": "res_flint", "count": 1 }
+        {
+          "itemId": "mat_skull_fang",
+          "count": 1
+        },
+        {
+          "itemId": "res_dry_wood",
+          "count": 2
+        },
+        {
+          "itemId": "res_flint",
+          "count": 1
+        }
       ]
     },
     {
@@ -586,9 +715,18 @@
       "name": "Chế Tạo Bùa Hộ Mệnh Nanh Xương",
       "description": "Bện Nanh Xương Cổ cùng Dây thừng rừng và Nhựa cây tạo Bùa hộ mệnh xoa dịu Tinh Thần và kháng kinh hoàng.",
       "ingredients": [
-        { "itemId": "mat_skull_fang", "count": 1 },
-        { "itemId": "mat_forest_rope", "count": 1 },
-        { "itemId": "res_tree_resin", "count": 1 }
+        {
+          "itemId": "mat_skull_fang",
+          "count": 1
+        },
+        {
+          "itemId": "mat_forest_rope",
+          "count": 1
+        },
+        {
+          "itemId": "res_tree_resin",
+          "count": 1
+        }
       ]
     },
     {
@@ -598,9 +736,18 @@
       "name": "Thanh Tẩy Bùa Hộ Mệnh Vực Thẳm",
       "description": "Kết hợp Mảnh Tinh Chất Bóng Tối với Phụ Kiện Sắt Rèn Cổ Ngữ và Nhựa Thông Cổ, tạo lớp bảo vệ vững chắc chống hoảng loạn.",
       "ingredients": [
-        { "itemId": "mat_shadow_essence", "count": 1 },
-        { "itemId": "mat_runed_iron", "count": 1 },
-        { "itemId": "res_tree_resin", "count": 2 }
+        {
+          "itemId": "mat_shadow_essence",
+          "count": 1
+        },
+        {
+          "itemId": "mat_runed_iron",
+          "count": 1
+        },
+        {
+          "itemId": "res_tree_resin",
+          "count": 2
+        }
       ]
     },
     {
@@ -610,11 +757,19 @@
       "name": "Thanh Tẩy Huy Hiệu Tha Hóa",
       "description": "Thanh tẩy Huy Hiệu Hiệp Sĩ Tha Hóa cùng Nhựa Thông Cổ và Thảo Dược, tôi rèn lại thành Bùa Chuông Đồng bảo hộ tâm trí.",
       "ingredients": [
-        { "itemId": "quest_corrupted_crest", "count": 1 },
-        { "itemId": "res_tree_resin", "count": 2 },
-        { "itemId": "res_herbs", "count": 2 }
+        {
+          "itemId": "quest_corrupted_crest",
+          "count": 1
+        },
+        {
+          "itemId": "res_tree_resin",
+          "count": 2
+        },
+        {
+          "itemId": "res_herbs",
+          "count": 2
+        }
       ]
     }
   ]
 }
-
