@@ -22,7 +22,7 @@ import { ParchmentWorldMapModal } from '../ui/ParchmentWorldMapModal';
 import { TornPageModal } from '../ui/TornPageModal';
 import { TornPageEntry } from '../data/tornPagesData';
 import { AudioManager } from '../audio/AudioManager';
-import { HUDIconGenerator, HUD_ICON_HEALTH, HUD_ICON_STAMINA, HUD_ICON_COMPOSURE, HUD_ICON_WOOD, SKILL_ICON_ROOT_OATH } from '../utils/HUDIconGenerator';
+import { HUDIconGenerator, HUD_ICON_WOOD, SKILL_ICON_ROOT_OATH } from '../utils/HUDIconGenerator';
 import { TimePhase, TIME_CONFIG } from '../config/TimeConfig';
 import itemsData from '../data/items.json';
 import { EquipmentSystem } from '../systems/EquipmentSystem';
@@ -57,10 +57,15 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
   private playerState!: PlayerState;
   private hudVisible = true;
 
-  // Khung nền chỉ số sinh tồn bán trong suốt (C4-13-07, cache texture Image thay vì Graphics)
+  // Khung chân dung hình thoi Gothic & lớp hào quang nguy hiểm (HW-UI-HUD-01)
   private statCardBg!: Phaser.GameObjects.Image;
   private statCardSprite?: Phaser.GameObjects.Image;
   private statCrestImg?: Phaser.GameObjects.Image;
+  private statDayBadgeText?: Phaser.GameObjects.Text;
+  private statDiamondDangerGfx?: Phaser.GameObjects.Graphics;
+  private lastRenderedDayBadge: number = -1;
+  private trailHealthHoldMs: number = 0;
+  private lastHealthRatioForHold: number = 1;
 
   // Tiêu đề nhân vật góc trên trái
   private playerNameText!: Phaser.GameObjects.Text;
@@ -339,90 +344,60 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
     this.sanctuaryGlowGraphics.setDepth(895);
     this.sanctuaryGlowGraphics.setScrollFactor(0);
 
-    // 1. Khung chỉ số sinh tồn Gothic gọn gàng (304x68 tại x:10, y:10 -> tâm 162, 44)
-    if (this.textures.exists('ui_pack_panel_hud')) {
-      this.statCardSprite = this.add.image(162, 44, 'ui_pack_panel_hud');
-      this.statCardSprite.setDisplaySize(306, 70);
-      this.statCardSprite.setDepth(8049);
-      this.statCardSprite.setTint(0x6e563a);
-      this.statCardSprite.setAlpha(0.38);
-    }
+    // 1. HW-UI-HUD-01: Cụm chỉ số Gothic Diamond Crest + 3 thanh vát chéo bất đối xứng (không khung hộp chữ nhật)
+    const diamondTexKey = this.buildGothicDiamondCrestTexture();
+    this.statCardBg = this.add.image(46, 52, diamondTexKey).setOrigin(0.5, 0.5).setDepth(8052);
+    this.statDiamondDangerGfx = this.add.graphics().setDepth(8053);
 
-    const statCardTexKey = this.ensureBakedUITexture('ui_hw_stat_card_bg_v5_compact', 304, 68, (g, pad) => {
-      g.fillStyle(0x0b0e14, 0.93);
-      g.fillRoundedRect(pad, pad, 304, 68, 6);
-      g.fillStyle(0x16120e, 0.94);
-      g.fillRoundedRect(pad + 44, pad + 2, 258, 17, { tl: 0, tr: 5, bl: 0, br: 0 });
-      g.fillStyle(0x120f0c, 0.95);
-      g.fillRoundedRect(pad + 2, pad + 2, 42, 64, { tl: 5, tr: 0, bl: 5, br: 0 });
-      g.lineStyle(1, 0x8f6f3b, 0.55);
-      g.lineBetween(pad + 44, pad + 5, pad + 44, pad + 63);
-      g.lineStyle(1, 0x9b7840, 0.5);
-      g.lineBetween(pad + 49, pad + 19, pad + 298, pad + 19);
-      g.lineStyle(1.4, 0xcfa04c, 0.9);
-      g.strokeRoundedRect(pad, pad, 304, 68, 6);
-      // Góc L-bracket nhỏ gọn
-      g.lineStyle(1.8, 0xf2ce78, 0.9);
-      g.lineBetween(pad + 2, pad + 9, pad + 2, pad + 2);
-      g.lineBetween(pad + 2, pad + 2, pad + 9, pad + 2);
-      g.lineBetween(pad + 295, pad + 2, pad + 302, pad + 2);
-      g.lineBetween(pad + 302, pad + 2, pad + 302, pad + 9);
-      g.lineBetween(pad + 2, pad + 59, pad + 2, pad + 66);
-      g.lineBetween(pad + 2, pad + 66, pad + 9, pad + 66);
-      g.lineBetween(pad + 295, pad + 66, pad + 302, pad + 66);
-      g.lineBetween(pad + 302, pad + 59, pad + 302, pad + 66);
-      // Huy hiệu tròn Gothic gọn bên trái (cx = pad + 23, cy = pad + 34, r = 16)
-      const cx = pad + 23;
-      const cy = pad + 34;
-      g.fillStyle(0x07090e, 0.98);
-      g.fillCircle(cx, cy, 16);
-      g.lineStyle(1.6, 0xcfa04c, 0.95);
-      g.strokeCircle(cx, cy, 16);
-      g.lineStyle(1, 0x6b522c, 0.75);
-      g.strokeCircle(cx, cy, 13);
-      // 3 hốc icon nhỏ gọn
-      for (const sy of [23, 38, 52]) {
-        g.fillStyle(0x07090d, 0.96);
-        g.fillRoundedRect(pad + 49, pad + sy, 14, 12, 2);
-        g.lineStyle(1, 0x7d6136, 0.8);
-        g.strokeRoundedRect(pad + 49, pad + sy, 14, 12, 2);
-      }
-    });
-    this.statCardBg = this.add.image(162, 44, statCardTexKey).setDepth(8050);
-
-    // Tên nhân vật chính hiển thị góc trên trái
-    const identity = this.playerState.getPlayerDisplayIdentity();
-    this.playerNameText = HDTextHelper.createText(this, 60, 12, identity.hudBadge, {
-      fontSize: '10px',
+    // Huy hiệu số ngày nhỏ gọn ở góc dưới khung hình thoi (cx=46, cy=89)
+    const initDay = this.playerState.dayCount ?? 1;
+    this.lastRenderedDayBadge = initDay;
+    this.statDayBadgeText = HDTextHelper.createText(this, 46, 89, `${initDay}`, {
+      fontFamily: '"Noto Serif", Georgia, serif',
+      fontSize: '9.5px',
       fontStyle: 'bold',
-      color: identity.isRevealed ? '#ffd473' : '#f2d89c',
-      stroke: identity.isRevealed ? '#3d1a04' : '#080604',
+      color: '#f6e4b8',
+      stroke: '#0a0705',
       strokeThickness: 2
+    }).setOrigin(0.5, 0.5).setDepth(8054);
+
+    // Tên nhân vật đặt ngay trên thanh Sinh Lực (font Serif Gothic, giữ nguyên Canon Identity Reveal Gate)
+    const identity = this.playerState.getPlayerDisplayIdentity();
+    this.playerNameText = HDTextHelper.createText(this, 84, 10, identity.hudBadge, {
+      fontFamily: '"Noto Serif", Georgia, serif',
+      fontSize: '12px',
+      fontStyle: 'bold',
+      color: identity.isRevealed ? '#ffd473' : '#f4e3bd',
+      stroke: identity.isRevealed ? '#3d1a04' : '#080604',
+      strokeThickness: 2.5
     }).setDepth(8053);
 
     this.statBarsGraphics = this.add.graphics();
-    this.statBarsGraphics.setDepth(8051);
+    this.statBarsGraphics.setDepth(8050);
 
     this.drawPixelIcons();
 
-    this.healthValText = HDTextHelper.createText(this, 307, 39, '100/100', {
-      fontSize: '9.5px',
+    // Giá trị HP căn giữa trực tiếp trên thanh Sinh Lực dày nhất (y=28..44, tâm y=36)
+    this.healthValText = HDTextHelper.createText(this, 186, 36, '100/100', {
+      fontFamily: '"Noto Serif", Georgia, serif',
+      fontSize: '10.5px',
       fontStyle: 'bold',
-      color: '#ff9c9c',
-      stroke: '#070506',
-      strokeThickness: 2
-    }).setOrigin(1, 0.5).setDepth(8053);
+      color: '#fff2d6',
+      stroke: '#1c0506',
+      strokeThickness: 2.5
+    }).setOrigin(0.5, 0.5).setDepth(8053);
 
-    this.staminaValText = HDTextHelper.createText(this, 307, 54, '100/100', {
-      fontSize: '9.5px',
+    // Giá trị Thể Lực & Tinh Thần gọn gàng bên đầu vát của mỗi thanh
+    this.staminaValText = HDTextHelper.createText(this, 260, 53, '100/100', {
+      fontSize: '8.5px',
       fontStyle: 'bold',
-      color: '#ffe07d',
-      stroke: '#070506',
+      color: '#ffe58f',
+      stroke: '#080604',
       strokeThickness: 2
-    }).setOrigin(1, 0.5).setDepth(8053);
+    }).setOrigin(0, 0.5).setDepth(8053);
 
-    this.runningStateText = HDTextHelper.createText(this, 307, 12, RUNNING_LABELS.normal.text, {
-      fontSize: '9.5px',
+    this.runningStateText = HDTextHelper.createText(this, 298, 12, RUNNING_LABELS.normal.text, {
+      fontSize: '9px',
       fontStyle: 'bold',
       color: RUNNING_LABELS.normal.color,
       stroke: '#080605',
@@ -438,60 +413,60 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
       strokeThickness: 2
     }).setVisible(false).setDepth(8053);
 
-    this.composureValText = HDTextHelper.createText(this, 307, 68, '100/100', {
-      fontSize: '9.5px',
+    this.composureValText = HDTextHelper.createText(this, 226, 66, '100/100', {
+      fontSize: '8.5px',
       fontStyle: 'bold',
-      color: '#cbb5ff',
-      stroke: '#070506',
+      color: '#d7c4ff',
+      stroke: '#080604',
       strokeThickness: 2
-    }).setOrigin(1, 0.5).setDepth(8053);
+    }).setOrigin(0, 0.5).setDepth(8053);
 
-    // 2. Hàng phụ gọn bên dưới khung chính (y: 82, h: 18, tổng rộng 304px)
-    const lanternOffKey = this.ensureBakedUITexture('ui_hw_lantern_off_v4_c', 82, 18, (g, pad) => {
-      g.fillStyle(0x0d1016, 0.9);
-      g.fillRoundedRect(pad, pad, 82, 18, 4);
-      g.lineStyle(1, 0x7d6238, 0.8);
-      g.strokeRoundedRect(pad, pad, 82, 18, 4);
+    // 2. Hàng huy hiệu trạng thái phụ gọn gàng bên dưới 3 thanh vát chéo (x=84, y=77, h=17)
+    const lanternOffKey = this.ensureBakedUITexture('ui_hw_lantern_off_v5_d', 74, 17, (g, pad) => {
+      g.fillStyle(0x0b0e14, 0.9);
+      g.fillRoundedRect(pad, pad, 74, 17, 3);
+      g.lineStyle(1, 0x7a603a, 0.85);
+      g.strokeRoundedRect(pad, pad, 74, 17, 3);
     });
-    this.lanternStatusBg = this.add.image(10 + 41, 82 + 9, lanternOffKey).setDepth(8050);
-    this.lanternStatusText = HDTextHelper.createText(this, 10 + 41, 82 + 9, '🌑 [F] TẮT', {
-      fontSize: '9px',
+    this.lanternStatusBg = this.add.image(84 + 37, 77 + 8.5, lanternOffKey).setDepth(8050);
+    this.lanternStatusText = HDTextHelper.createText(this, 84 + 37, 77 + 8.5, '🌑 [F] TẮT', {
+      fontSize: '8.5px',
       fontStyle: 'bold',
-      color: '#a3998a',
+      color: '#a89f91',
       stroke: '#000000',
       strokeThickness: 1.5
     }).setOrigin(0.5, 0.5).setDepth(8053);
 
-    const lanternHit = this.add.zone(10 + 41, 82 + 9, 82, 18).setInteractive({ useHandCursor: true });
+    const lanternHit = this.add.zone(84 + 37, 77 + 8.5, 74, 17).setInteractive({ useHandCursor: true });
     lanternHit.on('pointerdown', () => {
       this.selectQuickSlot(4);
       this.events.emit('ui_toggle_lantern');
     });
 
-    const initMoistKey = this.ensureBakedUITexture('ui_hw_moist_0f221c_1abc9c_v3_c', 106, 18, (g, pad) => {
+    const initMoistKey = this.ensureBakedUITexture('ui_hw_moist_0f221c_1abc9c_v5_d', 96, 17, (g, pad) => {
       g.fillStyle(0x0d1f1a, 0.9);
-      g.fillRoundedRect(pad, pad, 106, 18, 4);
+      g.fillRoundedRect(pad, pad, 96, 17, 3);
       g.lineStyle(1, 0x1abc9c, 0.8);
-      g.strokeRoundedRect(pad, pad, 106, 18, 4);
+      g.strokeRoundedRect(pad, pad, 96, 17, 3);
     });
-    this.moistureBadgeBg = this.add.image(96 + 53, 82 + 9, initMoistKey).setDepth(8050);
-    this.moistureBadgeText = HDTextHelper.createText(this, 96 + 53, 82 + 9, '💧 Khô (0%)', {
-      fontSize: '9px',
+    this.moistureBadgeBg = this.add.image(162 + 48, 77 + 8.5, initMoistKey).setDepth(8050);
+    this.moistureBadgeText = HDTextHelper.createText(this, 162 + 48, 77 + 8.5, '💧 Khô (0%)', {
+      fontSize: '8.5px',
       fontStyle: 'bold',
       color: '#1abc9c',
       stroke: '#000000',
       strokeThickness: 1.5
     }).setOrigin(0.5, 0.5).setDepth(8053);
 
-    const initTempKey = this.ensureBakedUITexture('ui_hw_temp_2b1c0a_f39c12_v3_c', 108, 18, (g, pad) => {
+    const initTempKey = this.ensureBakedUITexture('ui_hw_temp_2b1c0a_f39c12_v5_d', 96, 17, (g, pad) => {
       g.fillStyle(0x241709, 0.9);
-      g.fillRoundedRect(pad, pad, 108, 18, 4);
+      g.fillRoundedRect(pad, pad, 96, 17, 3);
       g.lineStyle(1, 0xf39c12, 0.8);
-      g.strokeRoundedRect(pad, pad, 108, 18, 4);
+      g.strokeRoundedRect(pad, pad, 96, 17, 3);
     });
-    this.temperatureBadgeBg = this.add.image(206 + 54, 82 + 9, initTempKey).setDepth(8050);
-    this.temperatureBadgeText = HDTextHelper.createText(this, 206 + 54, 82 + 9, '🔥 Ấm (80°)', {
-      fontSize: '9px',
+    this.temperatureBadgeBg = this.add.image(262 + 48, 77 + 8.5, initTempKey).setDepth(8050);
+    this.temperatureBadgeText = HDTextHelper.createText(this, 262 + 48, 77 + 8.5, '🔥 Ấm (80°)', {
+      fontSize: '8.5px',
       fontStyle: 'bold',
       color: '#f39c12',
       stroke: '#000000',
@@ -882,6 +857,8 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
       if (this.taskbarTooltipContainer) { this.taskbarTooltipContainer.destroy(); this.taskbarTooltipContainer = undefined; }
       if (this.bottomTooltipContainer) { this.bottomTooltipContainer.destroy(); this.bottomTooltipContainer = undefined; }
       if (this.statCrestImg) { this.statCrestImg.destroy(); this.statCrestImg = undefined; }
+      if (this.statDayBadgeText) { this.statDayBadgeText.destroy(); this.statDayBadgeText = undefined; }
+      if (this.statDiamondDangerGfx) { this.statDiamondDangerGfx.destroy(); this.statDiamondDangerGfx = undefined; }
       if (this.questDividerImg) { this.questDividerImg.destroy(); this.questDividerImg = undefined; }
       if (this.questDirectionText) { this.questDirectionText.destroy(); this.questDirectionText = undefined; }
       if (this.questToggleBtn) { this.questToggleBtn.destroy(); this.questToggleBtn = undefined as any; }
@@ -1041,32 +1018,174 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
     }
   }
 
+  /**
+   * HW-UI-HUD-01: Tự dựng khung chân dung hình thoi Gothic chạm khắc (Canvas 2D sắc nét)
+   * cắt khung chân dung Kỵ sĩ lữ hành từ asset hợp lệ hiện có (pilot_wayfarer_bust), tuyệt đối không lộ mặt/tên thật.
+   */
+  private buildGothicDiamondCrestTexture(): string {
+    const key = 'ui_hw_gothic_diamond_crest_v1';
+    if (this.textures.exists(key)) return key;
+
+    const size = 104;
+    const cx = 52;
+    const cy = 48;
+    const canvasTex = this.textures.createCanvas(key, size, size);
+    const ctx = canvasTex?.getContext();
+    if (!canvasTex || !ctx) return key;
+
+    ctx.clearRect(0, 0, size, size);
+
+    const diamondPath = (r: number, ox = cx, oy = cy) => {
+      ctx.beginPath();
+      ctx.moveTo(ox, oy - r);
+      ctx.lineTo(ox + r, oy);
+      ctx.lineTo(ox, oy + r);
+      ctx.lineTo(ox - r, oy);
+      ctx.closePath();
+    };
+
+    // 1. Bóng đổ mềm giúp nổi bật trên cả nền sáng Bellhollow lẫn ban đêm
+    ctx.save();
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
+    ctx.shadowBlur = 8;
+    ctx.shadowOffsetY = 2;
+    diamondPath(36);
+    ctx.fillStyle = '#090b10';
+    ctx.fill();
+    ctx.restore();
+
+    // 2. Tai cánh Gothic chạm khắc 2 bên & đỉnh/đáy
+    ctx.save();
+    ctx.fillStyle = '#252932';
+    ctx.strokeStyle = '#bfa065';
+    ctx.lineWidth = 1.2;
+    // Cánh trái
+    ctx.beginPath();
+    ctx.moveTo(cx - 33, cy - 12);
+    ctx.lineTo(cx - 44, cy - 17);
+    ctx.lineTo(cx - 40, cy - 3);
+    ctx.lineTo(cx - 45, cy + 5);
+    ctx.lineTo(cx - 34, cy + 12);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Cánh phải
+    ctx.beginPath();
+    ctx.moveTo(cx + 33, cy - 12);
+    ctx.lineTo(cx + 44, cy - 17);
+    ctx.lineTo(cx + 40, cy - 3);
+    ctx.lineTo(cx + 45, cy + 5);
+    ctx.lineTo(cx + 34, cy + 12);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Mũi nhọn đỉnh trên
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - 44);
+    ctx.lineTo(cx + 7, cy - 34);
+    ctx.lineTo(cx - 7, cy - 34);
+    ctx.closePath();
+    ctx.fillStyle = '#3a3228';
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+
+    // 3. Khung kim loại tối / đồng cổ vát cạnh (Outer Metallic Bevel)
+    const frameGrad = ctx.createLinearGradient(cx - 36, cy - 36, cx + 36, cy + 36);
+    frameGrad.addColorStop(0, '#5a4b35');
+    frameGrad.addColorStop(0.35, '#2b2f38');
+    frameGrad.addColorStop(0.65, '#191c24');
+    frameGrad.addColorStop(1, '#8c6f3e');
+    diamondPath(36);
+    ctx.fillStyle = frameGrad;
+    ctx.fill();
+    ctx.lineWidth = 1.8;
+    ctx.strokeStyle = '#d4b26a';
+    ctx.stroke();
+
+    // Viền rãnh tối bên trong
+    diamondPath(31);
+    ctx.fillStyle = '#07090f';
+    ctx.fill();
+    ctx.lineWidth = 1.2;
+    ctx.strokeStyle = '#4e4230';
+    ctx.stroke();
+
+    // 4. Cắt chân dung Kỵ Sĩ Lữ Hành hình thoi (asset hợp lệ pilot_wayfarer_bust)
+    ctx.save();
+    diamondPath(29);
+    ctx.clip();
+    const bgGrad = ctx.createRadialGradient(cx, cy - 4, 4, cx, cy, 32);
+    bgGrad.addColorStop(0, '#27232c');
+    bgGrad.addColorStop(1, '#08090d');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(cx - 30, cy - 30, 60, 60);
+
+    const srcKey = this.textures.exists('pilot_wayfarer_bust') ? 'pilot_wayfarer_bust' : null;
+    if (srcKey) {
+      const srcImg = this.textures.get(srcKey).getSourceImage() as HTMLImageElement | HTMLCanvasElement | undefined;
+      if (srcImg && (srcImg as any).width > 0) {
+        const sw = (srcImg as any).width;
+        const sh = (srcImg as any).height;
+        // Crop tập trung phần mũ giáp & vai kỵ sĩ (tuyệt đối không lộ mặt)
+        const cropSize = Math.min(sw, sh * 0.72);
+        const sx = (sw - cropSize) * 0.5;
+        const sy = sh * 0.04;
+        ctx.drawImage(srcImg, sx, sy, cropSize, cropSize, cx - 29, cy - 29, 58, 58);
+      }
+    }
+    // Vignette viền trong để chân dung hòa mượt vào khung kim loại
+    const vig = ctx.createRadialGradient(cx, cy, 16, cx, cy, 30);
+    vig.addColorStop(0, 'rgba(0,0,0,0)');
+    vig.addColorStop(1, 'rgba(5,6,10,0.68)');
+    ctx.fillStyle = vig;
+    ctx.fillRect(cx - 30, cy - 30, 60, 60);
+    ctx.restore();
+
+    // Viền sáng mảnh ôm chân dung
+    diamondPath(29);
+    ctx.lineWidth = 1.1;
+    ctx.strokeStyle = 'rgba(235, 200, 125, 0.75)';
+    ctx.stroke();
+
+    // 5. Ô huy hiệu hình thoi nhỏ ở góc dưới (cx=52, cy=85) hiển thị số Ngày
+    diamondPath(12, cx, 85);
+    ctx.fillStyle = '#12151e';
+    ctx.fill();
+    ctx.lineWidth = 1.6;
+    ctx.strokeStyle = '#d9b56a';
+    ctx.stroke();
+    diamondPath(9, cx, 85);
+    ctx.lineWidth = 0.8;
+    ctx.strokeStyle = 'rgba(255, 232, 175, 0.45)';
+    ctx.stroke();
+
+    canvasTex.refresh();
+    return key;
+  }
+
   private drawPixelIcons(): void {
     // C4-13-15: Đảm bảo các texture Pixel Art 16×16 px chuẩn Nearest-Neighbor đã được tạo
     HUDIconGenerator.generateAllHUDIcons(this);
     // V15-FIX-08: Pre-bake toàn bộ texture khung ô UI cho QuickCraft & CraftingModal
     HUDIconGenerator.generateUIFrameTextures(this);
 
-    // Khởi tạo 3 Sprite Image + Huy hiệu Lữ Khách gọn gàng
-    if (this.statIconImages.length === 0) {
-      const heartIcon = this.add.image(66, 39, HUD_ICON_HEALTH).setDisplaySize(11, 11).setOrigin(0.5, 0.5).setDepth(8052);
-      const staminaIcon = this.add.image(66, 54, HUD_ICON_STAMINA).setDisplaySize(11, 11).setOrigin(0.5, 0.5).setDepth(8052);
-      const composureIcon = this.add.image(66, 68, HUD_ICON_COMPOSURE).setDisplaySize(11, 11).setOrigin(0.5, 0.5).setDepth(8052);
-
-      this.statIconImages = [heartIcon, staminaIcon, composureIcon];
-    }
-    if (!this.statCrestImg && this.textures.exists(SKILL_ICON_ROOT_OATH)) {
-      this.statCrestImg = this.add.image(33, 44, SKILL_ICON_ROOT_OATH)
-        .setDisplaySize(20, 20)
+    // HW-UI-HUD-01: Nếu không có portrait pilot_wayfarer_bust thì đặt biểu tượng Lời Thề trong tâm hình thoi
+    if (!this.textures.exists('pilot_wayfarer_bust') && !this.statCrestImg && this.textures.exists(SKILL_ICON_ROOT_OATH)) {
+      this.statCrestImg = this.add.image(46, 48, SKILL_ICON_ROOT_OATH)
+        .setDisplaySize(28, 28)
         .setOrigin(0.5, 0.5)
-        .setDepth(8052);
+        .setDepth(8053);
     }
   }
 
   public redrawStats(time: number = 0, delta: number = 16.67): void {
     const stats = this.playerState.stats;
-    const barX = 78;
-    const barWidth = 178;
+    const reducedMotion = SettingsManager.getInstance().isReducedMotionEnabled();
+    const barX = 74;
+    const hpW = 224;
+    const stW = 180;
+    const coW = 146;
 
     const maxH = Math.max(1, Math.round(stats.maxHealth));
     const curH = Phaser.Math.Clamp(Math.round(stats.health), 0, maxH);
@@ -1074,21 +1193,37 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
     const sRatio = Phaser.Math.Clamp(stats.stamina / Math.max(1, stats.maxStamina), 0, 1);
     const cRatio = Phaser.Math.Clamp(stats.composure / Math.max(1, stats.maxComposure), 0, 1);
 
-    // Smooth ghost trail catch-up for damage/drain feedback
+    // Delayed Damage Trail (giữ 120ms khi vừa trúng đòn rồi tụt đuổi ~0.38s cho cảm giác va chạm rõ nét)
     const dtSec = Math.min(0.1, Math.max(0.001, delta / 1000));
-    const trailRate = 0.65 * dtSec;
-    this.trailHealthRatio = hRatio < this.trailHealthRatio ? Math.max(hRatio, this.trailHealthRatio - trailRate) : hRatio;
-    this.trailStaminaRatio = sRatio < this.trailStaminaRatio ? Math.max(sRatio, this.trailStaminaRatio - trailRate * 1.4) : sRatio;
-    this.trailComposureRatio = cRatio < this.trailComposureRatio ? Math.max(cRatio, this.trailComposureRatio - trailRate) : cRatio;
+    if (hRatio < this.lastHealthRatioForHold - 0.002) {
+      this.trailHealthHoldMs = 120;
+    }
+    this.lastHealthRatioForHold = hRatio;
+    if (this.trailHealthHoldMs > 0) {
+      this.trailHealthHoldMs = Math.max(0, this.trailHealthHoldMs - delta);
+    } else {
+      const hpTrailRate = 0.52 * dtSec;
+      this.trailHealthRatio = hRatio < this.trailHealthRatio ? Math.max(hRatio, this.trailHealthRatio - hpTrailRate) : hRatio;
+    }
+    if (hRatio > this.trailHealthRatio) this.trailHealthRatio = hRatio;
 
-    const healthW = Math.round(barWidth * hRatio);
-    const staminaW = Math.round(barWidth * sRatio);
-    const composureW = Math.round(barWidth * cRatio);
-    const trailHealthW = Math.round(barWidth * this.trailHealthRatio);
-    const trailStaminaW = Math.round(barWidth * this.trailStaminaRatio);
-    const trailComposureW = Math.round(barWidth * this.trailComposureRatio);
-    const isCritical = hRatio <= 0.25 || cRatio <= 0.2;
-    const pulseBucket = isCritical ? Math.floor(time / 90) : 0;
+    const drainTrailRate = 0.85 * dtSec;
+    this.trailStaminaRatio = sRatio < this.trailStaminaRatio ? Math.max(sRatio, this.trailStaminaRatio - drainTrailRate) : sRatio;
+    this.trailComposureRatio = cRatio < this.trailComposureRatio ? Math.max(cRatio, this.trailComposureRatio - drainTrailRate * 0.7) : cRatio;
+
+    const healthW = Math.round(hpW * hRatio);
+    const staminaW = Math.round(stW * sRatio);
+    const composureW = Math.round(coW * cRatio);
+    const trailHealthW = Math.round(hpW * this.trailHealthRatio);
+    const trailStaminaW = Math.round(stW * this.trailStaminaRatio);
+    const trailComposureW = Math.round(coW * this.trailComposureRatio);
+
+    const runningState = (this.scene.get('GameScene') as GameScene | null)?.getRunningState() ?? 'normal';
+    const isHpCritical = hRatio <= 0.25;
+    const isStaminaExhausted = sRatio <= 0.15 || runningState === 'exhausted';
+    const isSanityLow = cRatio <= 0.25;
+    const hasDangerAnim = !reducedMotion && (isHpCritical || isStaminaExhausted || isSanityLow);
+    const pulseBucket = hasDangerAnim ? Math.floor(time / 75) : 0;
 
     const isBarsDirty =
       healthW !== this.lastHealthW ||
@@ -1110,57 +1245,76 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
 
       const g = this.statBarsGraphics;
       g.clear();
-      const pulseAlpha = isCritical ? 0.35 + 0.35 * Math.abs(Math.sin(time * 0.008)) : 0;
 
-      // Vòng hào quang phản ứng trạng thái quanh Huy hiệu Lữ Khách (cx: 33, cy: 44)
-      const crestAuraColor = hRatio <= 0.25 ? 0xff3b30 : cRatio <= 0.25 ? 0xb56dff : 0xf0be5c;
-      const crestAuraAlpha = isCritical ? 0.22 + pulseAlpha * 0.45 : 0.16;
-      g.fillStyle(crestAuraColor, crestAuraAlpha);
-      g.fillCircle(33, 44, 13);
-      if (this.statCrestImg) {
-        this.statCrestImg.setTint(hRatio <= 0.25 ? 0xff9e9e : cRatio <= 0.25 ? 0xe0c4ff : 0xffffff);
-      }
+      const hpPulse = isHpCritical ? (reducedMotion ? 0.55 : 0.35 + 0.55 * Math.abs(Math.sin(time * 0.0085))) : 0;
+      const stBlink = isStaminaExhausted ? (reducedMotion ? 0.45 : 0.25 + 0.55 * Math.abs(Math.sin(time * 0.011))) : 0;
+      const sanPulse = isSanityLow ? (reducedMotion ? 0.5 : 0.3 + 0.55 * Math.abs(Math.sin(time * 0.0065))) : 0;
+      const sanJitterX = isSanityLow && !reducedMotion ? Math.sin(time * 0.025) * 1.1 : 0;
 
-      // 1. Thanh Máu (10px gọn sắc nét)
-      let hDark = 0x701412;
-      let hLight = 0xe84138;
-      if (hRatio <= 0.25) {
-        hDark = 0x570c0c;
-        hLight = 0xff3838;
+      // 1. Thanh Sinh Lực (HP) — dài và dày nhất (224×16, vát chéo 10px), đỏ thẫm + vệt cam tụt máu trễ
+      let hDark = 0x6b0e12;
+      let hLight = 0xd9262e;
+      if (isHpCritical) {
+        hDark = 0x54090d;
+        hLight = 0xff3038;
       } else if (hRatio <= 0.5) {
-        hDark = 0x873d11;
-        hLight = 0xeb7824;
+        hDark = 0x7c2d0e;
+        hLight = 0xe36222;
       }
-      this.drawThickBar(g, barX, 34, barWidth, 10, curH, maxH, hDark, hLight, trailHealthW, 0xffd18a, hRatio <= 0.25 ? pulseAlpha : 0);
+      this.drawSlantedVitalBar(g, barX, 28, hpW, 16, 10, healthW, trailHealthW, hDark, hLight, 0xff9f2e, hpPulse, 0xff3b30);
 
-      // 2. Thanh Thể Lực (8px)
-      let sDark = 0x8f6c09;
-      let sLight = 0xf5c842;
-      if (sRatio <= 0.3) {
-        sDark = 0x6b5108;
-        sLight = 0xd6a420;
-      }
-      this.drawThickBar(g, barX, 50, barWidth, 8, stats.stamina, stats.maxStamina, sDark, sLight, trailStaminaW, 0xfff0b3, 0);
+      // 2. Thanh Thể Lực (Stamina) — ngắn và mảnh hơn (180×10, vát chéo 7px), vàng hổ phách/đồng
+      const sDark = isStaminaExhausted ? 0x5c4209 : 0x875c08;
+      const sLight = isStaminaExhausted ? 0xdba832 : 0xf2bf38;
+      this.drawSlantedVitalBar(g, barX, 48, stW, 10, 7, staminaW, trailStaminaW, sDark, sLight, 0xffe896, stBlink, 0xf7b731);
 
-      // 3. Thanh Tinh Thần (8px)
-      let cDark = 0x3e1e5e;
-      let cLight = 0xac6ee6;
+      // 3. Thanh Tinh Thần (Sanity) — mảnh nhất dưới cùng (146×8, vát chéo 6px), tím trầm u ám
+      let cDark = 0x351854;
+      let cLight = 0x995ce0;
       if (cRatio <= 0.2) {
-        cDark = 0x381034;
-        cLight = 0xe84393;
+        cDark = 0x3c103b;
+        cLight = 0xe04896;
       } else if (cRatio <= 0.5) {
-        cDark = 0x36194f;
-        cLight = 0x8e54c4;
+        cDark = 0x30164a;
+        cLight = 0x8149bd;
       }
-      this.drawThickBar(g, barX, 64, barWidth, 8, stats.composure, stats.maxComposure, cDark, cLight, trailComposureW, 0xf3c6ff, cRatio <= 0.2 ? pulseAlpha : 0);
+      this.drawSlantedVitalBar(g, barX + sanJitterX, 62, coW, 8, 6, composureW, trailComposureW, cDark, cLight, 0xe0b3ff, sanPulse, 0xb56dff);
+
+      // Phản hồi viền khung hình thoi khi HP nguy kịch hoặc Tinh Thần thấp
+      if (this.statDiamondDangerGfx) {
+        const dg = this.statDiamondDangerGfx;
+        dg.clear();
+        if (isHpCritical || isSanityLow) {
+          const glowCol = isHpCritical ? 0xff3b30 : 0xb56dff;
+          const glowAlpha = isHpCritical ? hpPulse * 0.85 : sanPulse * 0.78;
+          const dcx = 46;
+          const dcy = 48;
+          const r = 36;
+          dg.lineStyle(2.4, glowCol, glowAlpha);
+          dg.beginPath();
+          dg.moveTo(dcx, dcy - r);
+          dg.lineTo(dcx + r, dcy);
+          dg.lineTo(dcx, dcy + r);
+          dg.lineTo(dcx - r, dcy);
+          dg.closePath();
+          dg.strokePath();
+        }
+      }
+    }
+
+    // Cập nhật số Ngày trên huy hiệu hình thoi nhỏ góc dưới
+    const curDay = this.playerState.dayCount ?? 1;
+    if (this.statDayBadgeText && this.lastRenderedDayBadge !== curDay) {
+      this.lastRenderedDayBadge = curDay;
+      this.statDayBadgeText.setText(`${curDay}`);
     }
 
     if (this.healthValText && (this.lastCurH !== curH || this.lastMaxH !== maxH)) {
       this.lastCurH = curH;
       this.lastMaxH = maxH;
       this.healthValText.setText(`${curH}/${maxH}`);
-      this.healthValText.setColor(curH <= maxH * 0.3 ? '#ff4757' : '#ff9c9c');
-      this.healthValText.setPosition(307, 39);
+      this.healthValText.setColor(curH <= maxH * 0.25 ? '#ff8a8a' : '#fff2d6');
+      this.healthValText.setPosition(186, 36);
     }
 
     const curS = Math.round(stats.stamina);
@@ -1169,9 +1323,8 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
       this.lastCurS = curS;
       this.lastMaxS = maxS;
       this.staminaValText.setText(`${curS}/${maxS}`);
-      this.staminaValText.setPosition(307, 54);
+      this.staminaValText.setPosition(260, 53);
     }
-    const runningState = (this.scene.get('GameScene') as GameScene | null)?.getRunningState() ?? 'normal';
     const runningLabel = RUNNING_LABELS[runningState];
     if (this.runningStateText && this.runningStateText.text !== runningLabel.text) {
       this.runningStateText.setText(runningLabel.text).setColor(runningLabel.color);
@@ -1185,46 +1338,46 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
       this.lastMaxC = maxC;
       const survCfg = BALANCE_CONFIG.survival;
       const cColor = curC < survCfg.composurePanicThreshold
-        ? '#ff4757'
+        ? '#ff6b81'
         : curC < survCfg.composureFearThreshold
-          ? '#ff7b9c'
+          ? '#ff8fb1'
           : curC <= survCfg.composureUneasyThreshold
             ? '#f3b86d'
-            : '#cbb5ff';
+            : '#d7c4ff';
       this.composureValText.setText(`${curC}/${maxC}`);
       this.composureValText.setColor(cColor);
-      this.composureValText.setPosition(307, 68);
+      this.composureValText.setPosition(226, 66);
     }
 
-    // Cập nhật trạng thái hào quang sáng tại Hàng phụ gọn (x: 10, y: 82, w: 82, h: 18)
+    // Cập nhật trạng thái hào quang sáng tại Hàng micro-badges (x: 84, y: 77, w: 74, h: 17)
     const isLit = Boolean(stats.isLanternOn && stats.stamina >= 5);
     if (this.lastLanternState !== isLit) {
       this.lastLanternState = isLit;
       if (this.lanternStatusBg && this.lanternStatusText) {
-        const badgeX = 10;
-        const badgeY = 82;
-        const badgeW = 82;
-        const badgeH = 18;
+        const badgeX = 84;
+        const badgeY = 77;
+        const badgeW = 74;
+        const badgeH = 17;
         if (isLit) {
-          const litKey = this.ensureBakedUITexture('ui_hw_lantern_lit_v4_c', badgeW, badgeH, (g, pad) => {
-            g.fillStyle(0x281a08, 0.95);
-            g.fillRoundedRect(pad, pad, badgeW, badgeH, 4);
+          const litKey = this.ensureBakedUITexture('ui_hw_lantern_lit_v5_d', badgeW, badgeH, (g, pad) => {
+            g.fillStyle(0x281a08, 0.94);
+            g.fillRoundedRect(pad, pad, badgeW, badgeH, 3);
             g.lineStyle(1.2, 0xf2be54, 0.95);
-            g.strokeRoundedRect(pad, pad, badgeW, badgeH, 4);
+            g.strokeRoundedRect(pad, pad, badgeW, badgeH, 3);
           });
           this.lanternStatusBg.setTexture(litKey);
-          this.lanternStatusText.setText('✨ [F] BẬT');
+          this.lanternStatusText.setText('✨ [F] SÁNG');
           this.lanternStatusText.setColor('#ffe182');
         } else {
-          const offKey = this.ensureBakedUITexture('ui_hw_lantern_off_v4_c', badgeW, badgeH, (g, pad) => {
-            g.fillStyle(0x0d1016, 0.9);
-            g.fillRoundedRect(pad, pad, badgeW, badgeH, 4);
-            g.lineStyle(1, 0x7d6238, 0.8);
-            g.strokeRoundedRect(pad, pad, badgeW, badgeH, 4);
+          const offKey = this.ensureBakedUITexture('ui_hw_lantern_off_v5_d', badgeW, badgeH, (g, pad) => {
+            g.fillStyle(0x0b0e14, 0.9);
+            g.fillRoundedRect(pad, pad, badgeW, badgeH, 3);
+            g.lineStyle(1, 0x7a603a, 0.85);
+            g.strokeRoundedRect(pad, pad, badgeW, badgeH, 3);
           });
           this.lanternStatusBg.setTexture(offKey);
           this.lanternStatusText.setText('🌑 [F] TẮT');
-          this.lanternStatusText.setColor('#a3998a');
+          this.lanternStatusText.setColor('#a89f91');
         }
         this.lanternStatusText.setPosition(badgeX + badgeW / 2, badgeY + badgeH / 2);
         this.lanternStatusText.setOrigin(0.5, 0.5);
@@ -1252,77 +1405,106 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
   private fitPlayerNameText(): void {
     if (!this.playerNameText) return;
     this.playerNameText.setScale(1, 1);
-    const statusWidth = this.runningStateText ? this.runningStateText.width : 60;
-    const maxAllowedW = Math.max(100, 307 - statusWidth - 60 - 8);
+    const statusWidth = this.runningStateText ? this.runningStateText.width : 58;
+    const maxAllowedW = Math.max(100, 298 - statusWidth - 84 - 8);
     if (this.playerNameText.width > maxAllowedW) {
       this.playerNameText.setScale(maxAllowedW / this.playerNameText.width, 1);
     }
   }
 
-  private drawThickBar(
+  /**
+   * HW-UI-HUD-01: Vẽ thanh chỉ số vát chéo Gothic kim loại có chiều sâu, vân nhẹ & vệt tụt máu trễ
+   */
+  private drawSlantedVitalBar(
     g: Phaser.GameObjects.Graphics,
     x: number,
     y: number,
     w: number,
     h: number,
-    val: number,
-    max: number,
+    skew: number,
+    fillW: number,
+    trailW: number,
     darkColor: number,
     lightColor: number,
-    trailW: number = 0,
-    trailColor: number = 0xffe4a3,
-    dangerPulseAlpha: number = 0
+    trailColor: number,
+    dangerPulseAlpha: number = 0,
+    dangerColor: number = 0xff3b30
   ): void {
-    // Rãnh thanh chìm kiểu Gothic có gờ đồng cổ & bóng sâu bên trong
-    g.fillStyle(0x05070b, 0.98);
-    g.fillRoundedRect(x - 2, y - 2, w + 4, h + 4, 3);
-    g.lineStyle(1.2, dangerPulseAlpha > 0 ? 0xff4757 : 0x6f5735, dangerPulseAlpha > 0 ? 0.6 + dangerPulseAlpha : 0.92);
-    g.strokeRoundedRect(x - 2, y - 2, w + 4, h + 4, 3);
-    // Bóng chìm cạnh trên rãnh
+    const fillPoly = (bx: number, by: number, bw: number, bh: number, sk: number) => {
+      if (bw <= 0) return;
+      const topRight = bx + bw;
+      const botRight = Math.max(bx, bx + bw - sk);
+      g.beginPath();
+      g.moveTo(bx, by);
+      g.lineTo(topRight, by);
+      g.lineTo(botRight, by + bh);
+      g.lineTo(bx, by + bh);
+      g.closePath();
+      g.fillPath();
+    };
+    const strokePoly = (bx: number, by: number, bw: number, bh: number, sk: number) => {
+      g.beginPath();
+      g.moveTo(bx, by);
+      g.lineTo(bx + bw, by);
+      g.lineTo(bx + bw - sk, by + bh);
+      g.lineTo(bx, by + bh);
+      g.closePath();
+      g.strokePath();
+    };
+
+    // Bóng đổ tối dưới thanh giúp tách biệt trên nền sáng Bellhollow
     g.fillStyle(0x000000, 0.55);
-    g.fillRect(x, y, w, 2);
+    fillPoly(x, y + 2, w + 2, h + 2, skew);
 
-    const safeMax = Math.max(1, max);
-    const safeVal = Math.max(0, Math.min(safeMax, val));
-    const fillW = Math.round((safeVal / safeMax) * w);
+    // Khung rãnh kim loại tối vát chéo
+    g.fillStyle(0x080a10, 0.96);
+    fillPoly(x - 1, y - 1, w + 3, h + 2, skew);
 
-    // Ghost trail mượt khi bị mất máu / hao thể lực / tụt tinh thần
+    // Lớp vệt tụt máu/thể lực trễ (Delayed Damage Trail — cam/vàng sáng)
     const clampedTrail = Math.min(w, Math.max(fillW, trailW));
     if (clampedTrail > fillW) {
-      g.fillStyle(trailColor, 0.72);
-      g.fillRect(x + fillW, y, clampedTrail - fillW, h);
+      g.fillStyle(trailColor, 0.88);
+      fillPoly(x, y, clampedTrail, h, Math.min(skew, clampedTrail));
     }
 
-    if (fillW > 0) {
-      // Lớp nền đậm dưới cùng (bevel shadow)
+    // Phần chỉ số thực tế (bevel 2 tầng + ánh kính trên + đường bóng đáy)
+    const safeFill = Math.min(w, Math.max(0, fillW));
+    if (safeFill > 0) {
+      const sk = Math.min(skew, safeFill);
       g.fillStyle(darkColor, 1);
-      g.fillRect(x, y, fillW, h);
-      // Lớp thân chính rực rỡ
-      g.fillStyle(lightColor, 0.95);
-      g.fillRect(x, y, fillW, Math.max(4, Math.floor(h * 0.65)));
-      // Dải ánh kính trên đỉnh
-      g.fillStyle(0xffffff, 0.32);
-      g.fillRect(x, y + 1, fillW, 1.5);
-      // Viền tối mảnh sát đáy tạo độ khối 3D
-      g.fillStyle(0x000000, 0.35);
-      g.fillRect(x, y + h - 1.5, fillW, 1.5);
-      // Mũi sáng dẫn đầu thanh (leading-edge glow pip)
-      if (fillW < w && fillW >= 3) {
-        g.fillStyle(0xfff7dc, 0.95);
-        g.fillRect(x + fillW - 2, y, 2, h);
+      fillPoly(x, y, safeFill, h, sk);
+      const topH = Math.max(3, Math.floor(h * 0.62));
+      g.fillStyle(lightColor, 0.96);
+      fillPoly(x, y, safeFill, topH, Math.min(sk * (topH / h), safeFill));
+      // Dải ánh kim sắc nét phía trên
+      g.fillStyle(0xffffff, 0.28);
+      fillPoly(x, y + 1, Math.max(0, safeFill - 2), 2, 1);
+      // Nhịp cảnh báo khi nguy hiểm
+      if (dangerPulseAlpha > 0) {
+        g.fillStyle(dangerColor, dangerPulseAlpha * 0.32);
+        fillPoly(x, y, safeFill, h, sk);
+      }
+      // Mũi sáng dẫn đầu (leading-edge highlight)
+      if (safeFill < w && safeFill >= 4) {
+        g.lineStyle(1.6, 0xfff4d2, 0.9);
+        g.lineBetween(x + safeFill - 1, y + 1, Math.max(x, x + safeFill - sk - 1), y + h - 1);
       }
     }
 
-    // 4 vạch khắc tỉ lệ 20% / 40% / 60% / 80% sắc nét
-    g.fillStyle(0x07090e, 0.45);
-    for (const frac of [0.2, 0.4, 0.6, 0.8]) {
+    // Vạch khắc tinh tế (25% / 50% / 75%)
+    g.fillStyle(0x05070c, 0.36);
+    for (const frac of [0.25, 0.5, 0.75]) {
       const tx = x + Math.round(w * frac);
-      g.fillRect(tx, y, 1, h);
+      g.fillRect(tx, y + 1, 1, h - 2);
     }
-    // 2 đầu bịt đồng nhỏ hai bên rãnh thanh
-    g.fillStyle(0xcfa04c, 0.85);
-    g.fillRect(x - 2, y + Math.floor(h / 2) - 1, 1.5, 3);
-    g.fillRect(x + w + 0.5, y + Math.floor(h / 2) - 1, 1.5, 3);
+
+    // Viền kim loại Gothic đồng cổ / sắt tối + phản ứng nhịp đập khi nguy hiểm
+    const borderCol = dangerPulseAlpha > 0 ? dangerColor : 0x8f7446;
+    const borderAlpha = dangerPulseAlpha > 0 ? Math.min(1, 0.55 + dangerPulseAlpha * 0.45) : 0.92;
+    g.lineStyle(1.6, borderCol, borderAlpha);
+    strokePoly(x - 1, y - 1, w + 2, h + 2, skew);
+    g.lineStyle(0.9, 0x262a34, 0.9);
+    strokePoly(x, y, w, h, skew);
   }
 
   private buildQuickSlots(): void {
@@ -3041,10 +3223,10 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
 
     // 1. Huy hiệu Độ Ẩm (Moisture) tại Hàng phụ dưới khung chính (V15-54: x: 116, y: 98, w: 126, h: 22)
     // 0–29%: DRY (Khô ráo), 30–69%: DAMP (Ẩm ướt), 70–100%: SOAKED (Ướt sũng)
-    const bX = 96;
-    const bY = 82;
-    const bW = 106;
-    const bH = 18;
+    const bX = 162;
+    const bY = 77;
+    const bW = 96;
+    const bH = 17;
 
     let mLabel = `💧 Khô ráo (${m}%)`;
     let mColorHex = '#1abc9c';
@@ -3082,10 +3264,10 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
 
     // 2. Huy hiệu Thân Nhiệt (Temperature) tại Hàng phụ dưới khung chính (V15-54: x: 248, y: 98, w: 142, h: 22)
     // >= 70: WARM (Ấm áp), 35–69: CHILLY (Se lạnh), <= 34: FREEZING (Lạnh cóng)
-    const tX = 206;
-    const tY = 82;
-    const tW = 108;
-    const tH = 18;
+    const tX = 262;
+    const tY = 77;
+    const tW = 96;
+    const tH = 17;
 
     let tLabel = `🔥 Ấm áp (${t}°)`;
     let tColorHex = '#f39c12';
@@ -3361,6 +3543,8 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
     if (this.statCardSprite) this.statCardSprite.setVisible(visible);
     if (this.statCardBg) this.statCardBg.setVisible(visible);
     if (this.statCrestImg) this.statCrestImg.setVisible(visible);
+    if (this.statDayBadgeText) this.statDayBadgeText.setVisible(visible);
+    if (this.statDiamondDangerGfx) this.statDiamondDangerGfx.setVisible(visible);
     if (this.playerNameText) this.playerNameText.setVisible(visible);
     if (this.statBarsGraphics) this.statBarsGraphics.setVisible(visible);
     for (const iconImg of this.statIconImages) {
