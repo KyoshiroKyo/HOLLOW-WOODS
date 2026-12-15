@@ -21,8 +21,10 @@ export class TheListener extends Monster {
     // Sử dụng spritesheet thật của The Listener (64×64 px, 4 frames) từ Pixel_Art (GATE 2B)
     super(scene, x, y, SPRITE_THE_LISTENER);
 
-    // V1.5-09: Căn chuẩn điểm neo chân origin(0.5, 1.0)
+    // V1.5-09: Căn chuẩn điểm neo chân origin(0.5, 1.0) & cân đối chiều cao The Listener (~57px)
+    const listenerScale = 0.92;
     this.setOrigin(0.5, 1.0);
+    this.setScale(listenerScale);
     this.ai = new ListenerAI(this, waypoints);
 
     // GATE 2B: Đăng ký và kích hoạt hoạt ảnh lơ lửng / thở tự nhiên cho The Listener
@@ -59,11 +61,13 @@ export class TheListener extends Monster {
     this.alertIcon.add([this.alertBg, this.alertText]);
     this.alertIcon.setVisible(false);
 
-    // Cấu hình vật lý body chân thực tại chân (22×14 px)
+    // Cấu hình vật lý body chân thực tại chân (22×14 px thế giới)
     const body = this.body as Phaser.Physics.Arcade.Body;
     if (body) {
-      body.setSize(22, 14);
-      body.setOffset(21, 50);
+      const bw = 22 / listenerScale;
+      const bh = 14 / listenerScale;
+      body.setSize(bw, bh);
+      body.setOffset((64 - bw) / 2, 64 - bh);
     }
   }
 

@@ -1,0 +1,233 @@
+{
+  "task": "HW-PROJECT-REVIEW",
+  "build": "ag",
+  "sha": "d494aad",
+  "environment": {
+    "os": "Windows 10 build 19045",
+    "node": "v26.7.0",
+    "browser_mode": "headless Chrome, isolated throwaway profile",
+    "endpoint": "http://127.0.0.1:5247",
+    "bundle": "npm run build, Vite preview",
+    "sdk": "external P2Game SDK blocked for isolated standalone test",
+    "owner_save_used": false,
+    "keyboard": "Chrome DevTools synthetic key events; physical EVKey NOT_RUN",
+    "window": [
+      1280,
+      720
+    ],
+    "device_scale_factor": 1,
+    "graphics_flags": [],
+    "browser": "Chrome/158.0.8127.38",
+    "chrome_gpu": {
+      "devices": [
+        {
+          "vendorId": 4318,
+          "deviceId": 7042,
+          "subSysId": 932451416,
+          "revision": 161,
+          "vendorString": "",
+          "deviceString": "NVIDIA GeForce GTX 1070 Ti",
+          "driverVendor": "NVIDIA",
+          "driverVersion": "32.0.15.8266"
+        },
+        {
+          "vendorId": 5140,
+          "deviceId": 140,
+          "subSysId": 0,
+          "revision": 0,
+          "vendorString": "",
+          "deviceString": "Microsoft Basic Render Driver",
+          "driverVendor": "",
+          "driverVersion": "10.0.19041.7548"
+        }
+      ],
+      "feature_status": {
+        "gpu_compositing": "enabled",
+        "webgl": "enabled"
+      },
+      "gl_renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11-32.0.15.8266)",
+      "gl_vendor": "Google Inc. (NVIDIA)"
+    },
+    "renderer": {
+      "type": 2,
+      "renderer": "WebGL",
+      "webgl_version": "WebGL 1.0 (OpenGL ES 2.0 Chromium)",
+      "webgl_renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "webgl_vendor": "Google Inc. (NVIDIA)",
+      "canvas": [
+        1280,
+        720
+      ],
+      "viewport": [
+        1280,
+        720
+      ],
+      "pixel_ratio": 1,
+      "rect": [
+        0,
+        0,
+        1280,
+        720
+      ],
+      "graphics_quality": null
+    }
+  },
+  "checks": {},
+  "media": [],
+  "diagnostics": {
+    "page_exceptions": [],
+    "local_http_errors": [],
+    "browser_warnings": [
+      "[P2Game SDK] Không tìm thấy window.p2, chạy ở chế độ dự phòng."
+    ],
+    "external_resources_blocked": [
+      "https://games.p2game.io/sdk/p2game-sdk.v1.js"
+    ]
+  },
+  "timing": {
+    "dom": 6533.299999999814,
+    "response": 5873.299999999814,
+    "load": 6543.299999999814,
+    "transfer": 1457,
+    "menuMs": 25227.3687,
+    "gameplayMs": 2008.5361000000012
+  },
+  "starter": {
+    "p50": 16.700000000000728,
+    "p95": 16.799999999999272,
+    "max": 16.900000000001455,
+    "fps": 59.95403523964961,
+    "heap": 269061676,
+    "textures": 526,
+    "children": 1240,
+    "scenes": [
+      "GameScene",
+      "UIScene"
+    ],
+    "seconds": 3.0159134999999986,
+    "cpuSeconds": 2.852458999999999,
+    "corePercent": 94.5802656475393,
+    "logical12Percent": 7.881688803961609,
+    "workingSetMiB": 1355.05078125,
+    "privateBytesMiB": 1418.7265625,
+    "processCount": 11
+  },
+  "town": {
+    "p50": 16.69999999999709,
+    "p95": 16.80000000000291,
+    "max": 16.900000000001455,
+    "fps": 59.952038369304525,
+    "heap": 271991461,
+    "textures": 527,
+    "children": 1243,
+    "scenes": [
+      "GameScene",
+      "UIScene"
+    ],
+    "seconds": 3.0221969000000026,
+    "cpuSeconds": 3.954625000000002,
+    "corePercent": 130.85265887209397,
+    "logical12Percent": 10.904388239341165,
+    "workingSetMiB": 1225.63671875,
+    "privateBytesMiB": 1174.09765625,
+    "processCount": 8
+  },
+  "map": {
+    "p50": 16.69999999999709,
+    "p95": 16.80000000000291,
+    "max": 16.80000000000291,
+    "fps": 59.952038369304525,
+    "heap": 266348912,
+    "textures": 533,
+    "children": 1243,
+    "scenes": [
+      "GameScene",
+      "UIScene"
+    ],
+    "seconds": 3.0139305999999997,
+    "cpuSeconds": 2.9826739999999985,
+    "corePercent": 98.96292900705805,
+    "logical12Percent": 8.246910750588171,
+    "workingSetMiB": 1235.671875,
+    "privateBytesMiB": 1215.48046875,
+    "processCount": 8
+  },
+  "ecology": {
+    "forest": {
+      "dark": 300,
+      "guards": 2,
+      "shadow": null,
+      "mire": null
+    },
+    "swamp": {
+      "dark": null,
+      "guards": 0,
+      "shadow": {
+        "x": 780,
+        "y": 280
+      },
+      "mire": null
+    },
+    "start": {
+      "dark": null,
+      "guards": 0,
+      "shadow": null,
+      "mire": 500
+    },
+    "guarded": false,
+    "afterGuard": 500,
+    "hit": {
+      "hp": 490,
+      "max": 500,
+      "shieldBroken": true,
+      "popup": "⚔️ Chém trúng Kẻ Nuốt Tiếng Chuông! (-10 HP, Boss còn 490/100 HP)"
+    },
+    "sameEncounter": true,
+    "clips": {
+      "idle": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "walk": null,
+      "run": [
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "attack": [
+        16,
+        17,
+        18,
+        19,
+        20,
+        21
+      ],
+      "hurt": [
+        32,
+        33,
+        34
+      ],
+      "death": [
+        40,
+        41,
+        42,
+        43,
+        44
+      ]
+    }
+  },
+  "outsideSpawn": {
+    "fromShrine": {
+      "active": true,
+      "mire": 490
+    },
+    "zone": "outer_woods"
+  }
+}

@@ -123,7 +123,8 @@ export class QuickCraftSidebar {
     HUDIconGenerator.generateUIFrameTextures(this.scene);
 
     // 1. Container chính tại x: 37, y: 502 (liền mạch dưới cụm nút hệ thống kết thúc tại y: 394)
-    this.container = this.scene.add.container(37, 502);
+    this.container = this.scene.add.container(24, 404);
+    this.container.setScale(0.78);
     this.container.setDepth(8000);
 
     const barW = QuickCraftSidebar.BAR_WIDTH;
@@ -289,7 +290,7 @@ export class QuickCraftSidebar {
     this.container.add(this.scrollIndicatorText);
 
     // 5. Container Thẻ Chế Tạo Nhanh Nổi (Apicultural Notes Style Flyout Card)
-    this.flyoutContainer = this.scene.add.container(74, 502);
+    this.flyoutContainer = this.scene.add.container(56, 404);
     this.flyoutContainer.setDepth(9500);
     this.flyoutContainer.setVisible(false);
 
@@ -437,7 +438,7 @@ export class QuickCraftSidebar {
 
     // Giới hạn y không bị tràn ra ngoài màn hình (160 .. 560px)
     const clampedY = Phaser.Math.Clamp(targetY, 190, 560);
-    this.flyoutContainer.setPosition(74, clampedY);
+    this.flyoutContainer.setPosition(56, clampedY);
     this.flyoutContainer.removeAll(true);
     this.flyoutContainer.setVisible(true);
 

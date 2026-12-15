@@ -168,6 +168,10 @@ export class GameScene extends Phaser.Scene {
   private lanternGlowGfx!: Phaser.GameObjects.Graphics;
   private lanternGlowImage!: Phaser.GameObjects.Image;
   private cachedLightMaskImage!: Phaser.GameObjects.Image;
+  private cachedDarkPocketImage?: Phaser.GameObjects.Image;
+  private horrorVignetteImage?: Phaser.GameObjects.Image;
+  private moonlightShaftsImage?: Phaser.GameObjects.Image;
+  private lastHorrorMoodZone: string = '';
   private fireflyGfx!: Phaser.GameObjects.Graphics;
   private fireflies: Firefly[] = [];
   private currentZoneId: ZoneId = 'fog_crossing';
@@ -279,6 +283,15 @@ export class GameScene extends Phaser.Scene {
     { x: 524, y: 155, r: 78 },
     { x: 782, y: 192, r: 78 },
     { x: 1470, y: 710, r: 105 }
+  ];
+  // Các cụm bóng tối cục bộ theo tỉ lệ (u, v) trong mỗi phân khu để tạo vùng tối kinh dị có chiều sâu
+  private static readonly ZONE_DARK_POCKET_LAYOUT: ReadonlyArray<{ u: number; v: number; r: number; a: number }> = [
+    { u: 0.14, v: 0.18, r: 155, a: 0.72 },
+    { u: 0.86, v: 0.16, r: 165, a: 0.74 },
+    { u: 0.16, v: 0.82, r: 165, a: 0.76 },
+    { u: 0.84, v: 0.84, r: 170, a: 0.78 },
+    { u: 0.48, v: 0.12, r: 140, a: 0.62 },
+    { u: 0.52, v: 0.88, r: 145, a: 0.66 }
   ];
 
   // V15-58A: Quản lý thực thể "Ảo Ảnh Hiệp Sĩ Sa Ngã" (Fallen Knight Apparition)
@@ -1131,6 +1144,18 @@ export class GameScene extends Phaser.Scene {
       if (this.cachedLightMaskImage) {
         this.cachedLightMaskImage.destroy();
         this.cachedLightMaskImage = undefined as any;
+      }
+      if (this.cachedDarkPocketImage) {
+        this.cachedDarkPocketImage.destroy();
+        this.cachedDarkPocketImage = undefined;
+      }
+      if (this.horrorVignetteImage) {
+        this.horrorVignetteImage.destroy();
+        this.horrorVignetteImage = undefined;
+      }
+      if (this.moonlightShaftsImage) {
+        this.moonlightShaftsImage.destroy();
+        this.moonlightShaftsImage = undefined;
       }
       if (this.pauseModal) {
         this.pauseModal = undefined as any;
@@ -2411,6 +2436,91 @@ export class GameScene extends Phaser.Scene {
         glowCanvas.refresh();
       }
     }
+
+    // Mặt nạ cụm bóng tối cục bộ tông xanh-đen Gothic (stamped trên fogOfWarLayer trước khi khoét đèn lồng)
+    if (!this.textures.exists('cached_dark_pocket_mask')) {
+      const darkCanvas = this.textures.createCanvas('cached_dark_pocket_mask', 256, 256);
+      if (darkCanvas) {
+        const ctx = darkCanvas.getContext();
+        const grad = ctx.createRadialGradient(128, 128, 12, 128, 128, 128);
+        grad.addColorStop(0, 'rgba(6, 10, 24, 0.78)');
+        grad.addColorStop(0.45, 'rgba(8, 13, 28, 0.54)');
+        grad.addColorStop(0.78, 'rgba(10, 16, 32, 0.22)');
+        grad.addColorStop(1.0, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 256, 256);
+        darkCanvas.refresh();
+      }
+    }
+    this.cachedDarkPocketImage = this.add.image(-9999, -9999, 'cached_dark_pocket_mask').setOrigin(0.5, 0.5).setVisible(false);
+
+    // Lớp viền bóng tối góc màn hình tông xanh chàm kinh dị (Gothic Horror Edge Vignette)
+    if (!this.textures.exists('cached_horror_vignette')) {
+      const vCanvas = this.textures.createCanvas('cached_horror_vignette', 640, 360);
+      if (vCanvas) {
+        const ctx = vCanvas.getContext();
+        // Lớp phủ sắc xanh chàm lạnh nhẹ toàn khung giúp hòa tông kinh dị (giống ảnh tham chiếu)
+        ctx.fillStyle = 'rgba(10, 18, 42, 0.22)';
+        ctx.fillRect(0, 0, 640, 360);
+        // Viền tối sâu từ 4 góc và rìa màn hình
+        const grad = ctx.createRadialGradient(320, 175, 95, 320, 180, 355);
+        grad.addColorStop(0.0, 'rgba(6, 10, 26, 0.0)');
+        grad.addColorStop(0.45, 'rgba(8, 14, 32, 0.18)');
+        grad.addColorStop(0.75, 'rgba(6, 10, 26, 0.62)');
+        grad.addColorStop(1.0, 'rgba(3, 6, 16, 0.94)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 640, 360);
+        // Dải sương bóng tối bò từ mép dưới lên
+        const botGrad = ctx.createLinearGradient(0, 240, 0, 360);
+        botGrad.addColorStop(0, 'rgba(5, 8, 22, 0)');
+        botGrad.addColorStop(1, 'rgba(4, 7, 18, 0.68)');
+        ctx.fillStyle = botGrad;
+        ctx.fillRect(0, 240, 640, 120);
+        vCanvas.refresh();
+      }
+    }
+    this.horrorVignetteImage = this.add.image(640, 360, 'cached_horror_vignette')
+      .setDisplaySize(1280, 720)
+      .setScrollFactor(0)
+      .setDepth(5004)
+      .setAlpha(0.45);
+
+    // Tia ánh trăng chéo dịu từ góc trên trái tạo chiều sâu ma mị
+    if (!this.textures.exists('cached_moonlight_shafts')) {
+      const mCanvas = this.textures.createCanvas('cached_moonlight_shafts', 640, 360);
+      if (mCanvas) {
+        const ctx = mCanvas.getContext();
+        ctx.clearRect(0, 0, 640, 360);
+        const rays = [
+          { x0: -20, y0: 0, w: 92, a: 0.42 },
+          { x0: 68, y0: -10, w: 58, a: 0.30 },
+          { x0: 145, y0: -15, w: 46, a: 0.22 }
+        ];
+        for (const r of rays) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(r.x0, r.y0);
+          ctx.lineTo(r.x0 + r.w, r.y0);
+          ctx.lineTo(r.x0 + r.w + 260, 320);
+          ctx.lineTo(r.x0 + 210, 320);
+          ctx.closePath();
+          const rg = ctx.createLinearGradient(r.x0, r.y0, r.x0 + 220, 290);
+          rg.addColorStop(0, `rgba(176, 208, 255, ${r.a})`);
+          rg.addColorStop(0.55, `rgba(140, 180, 240, ${r.a * 0.42})`);
+          rg.addColorStop(1, 'rgba(120, 160, 225, 0)');
+          ctx.fillStyle = rg;
+          ctx.fill();
+          ctx.restore();
+        }
+        mCanvas.refresh();
+      }
+    }
+    this.moonlightShaftsImage = this.add.image(640, 360, 'cached_moonlight_shafts')
+      .setDisplaySize(1280, 720)
+      .setScrollFactor(0)
+      .setDepth(5003)
+      .setBlendMode(Phaser.BlendModes.ADD)
+      .setAlpha(0.08);
 
     // Image GameObject trung gian để erase sương mù bằng texture lưu đệm mà không tạo mới mỗi khung hình
     this.cachedLightMaskImage = new Phaser.GameObjects.Image(this, 0, 0, 'cached_light_mask_normal');
@@ -7571,22 +7681,56 @@ export class GameScene extends Phaser.Scene {
     }
 
     // Trong cuộc rượt đuổi Act 5, Màn Sương chuyển sang sắc tím đậm hung bạo
+    const isHorrorZone = (
+      this.currentZoneId === 'deep_forest' ||
+      this.currentZoneId === 'silent_mire' ||
+      this.currentZoneId === 'ancient_rune_puzzle' ||
+      this.currentZoneId === 'broken_bell_shrine' ||
+      this.currentZoneId === 'crooked_path' ||
+      this.currentZoneId === 'sub_whispering_clearing' ||
+      this.currentZoneId === 'sub_bell_workshop' ||
+      this.currentZoneId === 'sub_root_cellar'
+    );
+    const isThresholdZone = this.currentZoneId === 'outer_woods' || this.currentZoneId === 'fog_crossing';
+
     if (this.isAct5ChaseActive) {
       fogAlpha = 0.88;
       fogColor = 0x2d122b;
-    } else if (this.currentZoneId === 'deep_forest' || this.currentZoneId === 'silent_mire' || this.currentZoneId === 'broken_bell_shrine' || this.currentZoneId === 'crooked_path') {
-      // V152-07 (#16): Rừng Sâu & Đầm Lầy bóng tối sâu bao trùm xung quanh, sắc đen xanh huyền bí (0x070d14)
-      fogColor = lerpColor(fogColor, 0x070d14, 0.60);
-      fogAlpha = Math.max(fogAlpha, 0.84);
-    } else if (this.currentZoneId === 'fog_crossing' || this.player.x < 560) {
-      // C4-134-01: Hiệu ứng "Con Đường Sương Mù" Doraemon tại Fog Crossing & lối vào làng
-      const fogFactor = Phaser.Math.Clamp((560 - this.player.x) / 400, 0, 1);
-      if (fogFactor > 0) {
-        fogAlpha = Phaser.Math.Linear(activeZone.atmosphere.fogAlpha, 0.48, fogFactor);
-        const cr = Math.round(Phaser.Math.Linear((activeZone.atmosphere.fogColor >> 16) & 0xff, 0x32, fogFactor));
-        const cg = Math.round(Phaser.Math.Linear((activeZone.atmosphere.fogColor >> 8) & 0xff, 0x18, fogFactor));
-        const cb = Math.round(Phaser.Math.Linear(activeZone.atmosphere.fogColor & 0xff, 0x28, fogFactor));
-        fogColor = (cr << 16) | (cg << 8) | cb;
+    } else if (isHorrorZone) {
+      // Vùng kinh dị & tàn tích: sắc xanh chàm đêm ma mị (0x0a1226) kết hợp bóng tối sâu hơn ở vùng xa ánh đèn
+      fogColor = lerpColor(fogColor, 0x0a1226, 0.72);
+      fogAlpha = Math.max(fogAlpha, 0.68);
+    } else if (isThresholdZone) {
+      // Rừng Ngoại Vi & Lối Mòn Xuyên Sương: chuyển sắc xanh chàm lạnh rùng rợn ngay khi rời làng
+      fogColor = lerpColor(fogColor, 0x0d172e, 0.62);
+      fogAlpha = Math.max(fogAlpha, 0.50);
+    } else {
+      // Làng Bellhollow & Nông Trại: vẫn giữ cảm giác ấm áp nhưng mép rừng & bóng tối có sắc chàm trầm Gothic
+      fogColor = lerpColor(fogColor, 0x10192e, 0.42);
+      fogAlpha = Math.max(fogAlpha, 0.34);
+    }
+
+    // Cập nhật cường độ viền tối Gothic & tia trăng chéo theo từng khu vực và tỷ lệ zoom camera
+    const invW = Math.ceil(1280 / Math.max(0.5, this.cameras.main.zoom)) + 6;
+    const invH = Math.ceil(720 / Math.max(0.5, this.cameras.main.zoom)) + 6;
+    if (this.horrorVignetteImage) {
+      if (Math.abs(this.horrorVignetteImage.displayWidth - invW) > 2) {
+        this.horrorVignetteImage.setDisplaySize(invW, invH);
+      }
+    }
+    if (this.moonlightShaftsImage) {
+      if (Math.abs(this.moonlightShaftsImage.displayWidth - invW) > 2) {
+        this.moonlightShaftsImage.setDisplaySize(invW, invH);
+      }
+    }
+    if (this.lastHorrorMoodZone !== this.currentZoneId) {
+      this.lastHorrorMoodZone = this.currentZoneId;
+      if (this.horrorVignetteImage) {
+        this.horrorVignetteImage.setAlpha(isHorrorZone ? 0.88 : isThresholdZone ? 0.68 : 0.44);
+      }
+      if (this.moonlightShaftsImage) {
+        const isIndoor = this.currentZoneId === 'sub_bell_workshop' || this.currentZoneId === 'sub_root_cellar';
+        this.moonlightShaftsImage.setAlpha(isIndoor ? 0.05 : isHorrorZone ? 0.24 : isThresholdZone ? 0.18 : 0.09);
       }
     }
 
@@ -7709,6 +7853,30 @@ export class GameScene extends Phaser.Scene {
 
       this.fogOfWarLayer.clear();
       this.fogOfWarLayer.fill(fogColor, fogAlpha);
+
+      // Vẽ các cụm bóng tối cục bộ (tối sâu ở các góc rừng/tàn tích) trước khi khoét ánh sáng nhân vật & lửa trại
+      if (this.cachedDarkPocketImage && activeZone.bounds) {
+        const zb = activeZone.bounds;
+        const pocketBoost = isHorrorZone ? 1.0 : isThresholdZone ? 0.82 : 0.55;
+        const pMargin = 220;
+        const pLeft = cam.worldView.x - pMargin;
+        const pRight = cam.worldView.right + pMargin;
+        const pTop = cam.worldView.y - pMargin;
+        const pBot = cam.worldView.bottom + pMargin;
+        const pockets = GameScene.ZONE_DARK_POCKET_LAYOUT;
+        for (let i = 0; i < pockets.length; i++) {
+          const pk = pockets[i];
+          const wx = zb.x + zb.width * pk.u;
+          const wy = zb.y + zb.height * pk.v;
+          if (wx < pLeft || wx > pRight || wy < pTop || wy > pBot) continue;
+          const sx = (camCenterX + (wx - camWorldCenterX) * cam.zoom) * lightingScale;
+          const sy = (camCenterY + (wy - camWorldCenterY) * cam.zoom) * lightingScale;
+          const sc = ((pk.r * cam.zoom * 2.2) / 256) * lightingScale;
+          this.cachedDarkPocketImage.setScale(sc);
+          this.cachedDarkPocketImage.setAlpha(pk.a * pocketBoost);
+          this.fogOfWarLayer.draw(this.cachedDarkPocketImage, sx, sy);
+        }
+      }
 
       // C4-12-07 / C4-13-04: Tối ưu hiệu năng bằng mặt nạ ánh sáng lưu đệm (Cached Light Mask - GPU Stamp)
       const maskKey = isLanternLit ? 'cached_light_mask_normal' : 'cached_light_mask_dim';

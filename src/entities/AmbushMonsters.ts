@@ -42,10 +42,10 @@ export class MistBatAmbushEntity extends Phaser.Physics.Arcade.Sprite {
     scene.add.existing(this);
     scene.physics.add.existing(this);
 
-    // V1.5-09: Căn chuẩn điểm neo chân origin(0.5, 1.0)
+    // V1.5-09: Căn chuẩn điểm neo chân origin(0.5, 1.0) & đồng bộ kích thước dơi (~23px)
     this.setOrigin(0.5, 1.0);
     this.setDepth(Math.floor(startY));
-    this.setScale(1.0);
+    this.setScale(0.85);
     this.setTint(0xff5555); // Ánh mắt đỏ le lói trong tán cây lúc báo hiệu
 
     this.initAnims();
@@ -163,10 +163,10 @@ export class WanderingShadeEntity extends Phaser.Physics.Arcade.Sprite {
     scene.add.existing(this);
     scene.physics.add.existing(this);
 
-    // V1.5-09: Căn chuẩn điểm neo chân origin(0.5, 1.0)
+    // V1.5-09: Căn chuẩn điểm neo chân origin(0.5, 1.0) & đồng bộ kích thước hồn ma (~36px)
     this.setOrigin(0.5, 1.0);
     this.setDepth(Math.floor(y));
-    this.setScale(1.0);
+    this.setScale(1.35);
     this.setAlpha(0.85);
     this.setTint(0xcceeff);
 
@@ -269,10 +269,10 @@ export class GoblinScoutEntity extends Phaser.Physics.Arcade.Sprite {
     scene.add.existing(this);
     scene.physics.add.existing(this);
 
-    // V1.5-09: Căn chuẩn điểm neo chân origin(0.5, 1.0)
+    // V1.5-09: Căn chuẩn điểm neo chân origin(0.5, 1.0) & đồng bộ kích thước yêu tinh (~28px)
     this.setOrigin(0.5, 1.0);
     this.setDepth(Math.floor(y));
-    this.setScale(1.0);
+    this.setScale(1.90);
     this.setTint(0x775599);
 
     this.initAnims();

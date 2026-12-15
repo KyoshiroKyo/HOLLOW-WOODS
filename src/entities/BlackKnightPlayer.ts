@@ -436,7 +436,7 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
       case 'KeyN':
       case 'KeyM':
       case 'KeyK':
-      case 'KeyT': case 'KeyG': case 'KeyY':
+      case 'KeyT': case 'KeyG': case 'KeyY': case 'KeyU':
       case 'KeyR':
       case 'KeyV':
       case 'KeyZ':
@@ -527,6 +527,24 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
         return 'KeyJ';
       case 'm':
         return 'KeyM';
+      case 'u':
+      case 'ú':
+      case 'ù':
+      case 'ủ':
+      case 'ũ':
+      case 'ụ':
+        return 'KeyU';
+      case 't':
+        return 'KeyT';
+      case 'g':
+        return 'KeyG';
+      case 'y':
+      case 'ý':
+      case 'ỳ':
+      case 'ỷ':
+      case 'ỹ':
+      case 'ỵ':
+        return 'KeyY';
       case '1':
         return 'Digit1';
       case '2':
@@ -634,7 +652,7 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
       case 'KeyN':
       case 'KeyM':
       case 'KeyK':
-      case 'KeyT': case 'KeyG': case 'KeyY':
+      case 'KeyT': case 'KeyG': case 'KeyY': case 'KeyU':
       case 'KeyR':
       case 'KeyV':
       case 'KeyZ':
@@ -2145,7 +2163,7 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     if (!this.skills.unlocked(art)) { ui.showPopupMessage?.(art.name + ' · ' + art.requires); return; }
     if (this.skills.remaining(art)) return;
     if (!this.hasValidAttackClip('attack_combo', art)) return;
-    if (!this.skills.spend(art)) { ui.showPopupMessage?.('Thiếu thể lực · ' + art.cost); return; }
+    if (!this.skills.spend(art)) { ui.showPopupMessage?.('Thiếu thể lực · ' + this.skills.getEffectiveCost(art)); return; }
     this.playAttackAnimation('attack_combo', EquipmentSystem.getInstance().getActiveWeaponDef(), art);
   }
 
@@ -2208,8 +2226,8 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
         if (art.id === 'oath') this.skills.empower();
         else this.emit('player_attack',{
           skill:art.id, x:this.x+dx*art.reach, y:this.y+dy*art.reach,
-          radius:art.radius, reach:art.reach, facing, weapon, playerX:this.x, playerY:this.y,
-          damageMultiplier:art.damage, poiseDamage:art.poise
+          radius:this.skills.getEffectiveRadius(art), reach:art.reach, facing, weapon, playerX:this.x, playerY:this.y,
+          damageMultiplier:this.skills.getEffectiveDamage(art), poiseDamage:this.skills.getEffectivePoise(art)
         });
       } else if (weaponArt) {
         const artCfg = BALANCE_CONFIG.combat.weaponArt;

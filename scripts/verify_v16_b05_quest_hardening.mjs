@@ -22,7 +22,8 @@ const phaserNodeStubPlugin = {
         }
         export const Events = { EventEmitter };
         export const Scene = class {};
-        export default { Events, Scene };
+        export const GameObjects = { Container: class {} };
+        export default { Events, Scene, GameObjects };
       `,
       loader: 'js'
     }));
@@ -57,6 +58,9 @@ async function loadModules() {
     platform: 'neutral',
     mainFields: ['module', 'main'],
     plugins: [phaserNodeStubPlugin],
+    define: {
+      'import.meta.env': JSON.stringify({ DEV: false })
+    },
     logLevel: 'silent'
   });
 
@@ -100,14 +104,20 @@ pass('Consumed quest_purification_key after mire_root_seal_broken cannot be re-c
 
 // 3. H4-NEW-03 / OPEN-01: Boss defeat grants relic_heart_of_roots once even if consumed later
 ps.reset();
-bes.completeEncounter();
+bes.reset();
+assert.equal(bes.completeEncounter(), false, 'completeEncounter must reject when no encounter/defeated boss is active');
+bes.isEncounterActive = true;
+bes.boss = { currentState: 'DEFEATED', bossHp: 0, sealProgress: 3, maxSealProgress: 3 };
+assert.equal(bes.completeEncounter(), true);
 assert.equal(ps.getItemCount('relic_heart_of_roots'), 1);
 assert.equal(ps.hasFlag('boss_mire_warden_defeated'), true);
 assert.equal(ps.hasFlag('clapper_collected'), false, 'Boss defeat must not set clapper_collected prematurely');
 ps.removeItem('relic_heart_of_roots', 1);
+bes.isEncounterActive = true;
+bes.boss = { currentState: 'DEFEATED', bossHp: 0, sealProgress: 3, maxSealProgress: 3 };
 bes.completeEncounter();
 assert.equal(ps.getItemCount('relic_heart_of_roots'), 0, 'Consumed relic_heart_of_roots must not re-drop');
-pass('BossEncounterSystem single-drop guard holds even when relic_heart_of_roots consumed');
+pass('BossEncounterSystem single-drop & active-defeat guards hold even when relic_heart_of_roots consumed');
 
 // 4. DialogueSystem reward guard — static source check
 // (Phaser timer-based typewriter prevents runtime test in Node; verify source guards directly)
@@ -139,7 +149,7 @@ pass('DialogueSystem trust/reward per-key scope guards verified via static sourc
 
 // 6. Static check of GameScene routing guards (isSealAlreadyBroken / isKeyAlreadyCrafted)
 const gsSrc = fs.readFileSync(path.join(ROOT_DIR, 'src/scenes/GameScene.ts'), 'utf8').replace(/\r\n/g, '\n');
-assert.ok(gsSrc.includes('if (hasPurificationKey && !isSealAlreadyBroken)'), 'Vaelen reminder gated by !isSealAlreadyBroken');
+assert.ok(gsSrc.includes('if (hasPurificationKey && !isSealAlreadyBroken'), 'Vaelen reminder gated by !isSealAlreadyBroken');
 assert.ok(gsSrc.includes('else if (!isKeyAlreadyCrafted && hasMold && hasRune)'), 'Vaelen forge gated by !isKeyAlreadyCrafted');
 assert.ok(gsSrc.includes('if (!hasKey && !isKeyAlreadyCrafted && hasMold && hasRune)'), 'Bram forge gated by !isKeyAlreadyCrafted');
 pass('GameScene Vaelen/Bram consumed-key routing guards verified');

@@ -56,10 +56,10 @@ export class ShadowCrowEntity extends Phaser.Physics.Arcade.Sprite {
     scene.add.existing(this);
     scene.physics.add.existing(this);
 
-    // V1.5-09: Căn chuẩn điểm neo chân origin(0.5, 1.0)
+    // V1.5-09: Căn chuẩn điểm neo chân origin(0.5, 1.0) & đồng bộ kích thước (~35px)
     this.setOrigin(0.5, 1.0);
     this.setDepth(Math.floor(y));
-    this.setScale(1.0);
+    this.setScale(1.30);
 
     // Mắt đỏ phát sáng ban đêm
     this.eyeGfx = scene.add.graphics();
@@ -281,10 +281,10 @@ export class ShadowEyesEntity extends Phaser.Physics.Arcade.Sprite {
     scene.add.existing(this);
     scene.physics.add.existing(this);
 
-    // V1.5-09: Căn chuẩn điểm neo chân origin(0.5, 1.0)
+    // V1.5-09: Căn chuẩn điểm neo chân origin(0.5, 1.0) & đồng bộ kích thước (~26px)
     this.setOrigin(0.5, 1.0);
     this.setDepth(Math.floor(y));
-    this.setScale(1.0);
+    this.setScale(1.55);
     this.initAnims();
     this.play('shadow_eyes_idle', true);
   }
@@ -411,16 +411,19 @@ export class ShadowBehemothBoss extends Phaser.Physics.Arcade.Sprite {
     scene.add.existing(this);
     scene.physics.add.existing(this);
 
-    // V1.5-09: Căn chuẩn điểm neo chân origin(0.5, 1.0)
-    this.setOrigin(0.5, 1.0);
+    // V1.5-09: Căn chuẩn điểm neo chân & nâng tầm vóc Trùm Bóng Tối (~70px so với Meliodas 45px)
+    const behemothScale = 1.85;
     this.setDepth(Math.floor(y));
-    this.setScale(1.0);
+    this.setScale(behemothScale);
     this.setOrigin(0.5, 68 / 80);
     const body = this.body as Phaser.Physics.Arcade.Body;
-    // Compensate the visual anchor change so the existing hitbox stays in world space.
-    body.setOffset(body.offset.x, body.offset.y - 12);
+    // Giữ hộp va chạm thế giới gọn tại thân dưới/chân trùm
+    const bw = 58 / behemothScale;
+    const bh = 48 / behemothScale;
+    body.setSize(bw, bh);
+    body.setOffset((this.width - bw) / 2, 68 - bh);
     this.footShadow = scene.add.graphics().fillStyle(0x000000, 0.42);
-    this.footShadow.fillEllipse(0, 0, 38, 10);
+    this.footShadow.fillEllipse(0, 0, 56, 15);
     this.footShadow.setPosition(x, y).setDepth(this.depth - 1);
     this.initAnims();
     this.play('behemoth_idle', true);

@@ -144,17 +144,27 @@ export class NPCEntity extends Phaser.GameObjects.Container {
 
     this.npcSprite = scene.add.sprite(0, 0, initialSheet, this.baseId === 'mordric' ? MORDRIC_REST_FRAME : undefined);
     this.npcSprite.setOrigin(0.5, 1.0);
-    // BUG-042: Cân chỉnh Visual Scale dựa trên Black Knight reference (scale 1.0):
-    // Finn cậu bé thấp hơn (0.85), Bram thợ rèn lực lưỡng to khỏe (1.08), Garth / Vaelen (1.0), Edda / Neris (0.95)
+    // Chuẩn hóa tỷ lệ cơ thể NPC theo chuẩn chiều cao nhân vật chính Meliodas (~45px hiển thị):
+    // Finn cậu bé (0.72 → ~35px), Neris (0.95 → ~41px), Edda (0.86 → ~43px),
+    // Sir Vaelen hiệp sĩ (0.96 → ~45px), Garth lính gác (0.88 → ~47px),
+    // Bram thợ rèn lực lưỡng (0.78 → ~49px), Mordric chỉ huy cao lớn (0.90 → ~64px kèm kiếm).
     // TUYỆT ĐỐI GIỮ NGUYÊN Arcade physics body collider theo spec footprint [529,191,551,205]
     if (this.baseId === 'finn') {
-      this.npcSprite.setScale(0.85);
+      this.npcSprite.setScale(0.72);
     } else if (this.baseId === 'bram') {
-      this.npcSprite.setScale(1.08);
-    } else if (this.baseId === 'edda' || this.baseId === 'neris') {
+      this.npcSprite.setScale(0.78);
+    } else if (this.baseId === 'edda') {
+      this.npcSprite.setScale(0.86);
+    } else if (this.baseId === 'neris') {
       this.npcSprite.setScale(0.95);
+    } else if (this.baseId === 'garth') {
+      this.npcSprite.setScale(0.88);
+    } else if (this.baseId === 'campfire_knight') {
+      this.npcSprite.setScale(0.96);
+    } else if (this.baseId === 'mordric') {
+      this.npcSprite.setScale(0.90);
     } else {
-      this.npcSprite.setScale(1.0);
+      this.npcSprite.setScale(0.90);
     }
     this.add(this.npcSprite);
 

@@ -6,6 +6,20 @@ export const HUD_ICON_OIL = 'hud_icon_oil';
 export const HUD_ICON_COMPOSURE = 'hud_icon_composure';
 export const HUD_ICON_WOOD = 'hud_icon_wood';
 
+// Skill Tree & Active Art Pixel Icons (16x16 Nearest-Neighbor, rendered at 24x24..36x36)
+export const SKILL_ICON_ROOT_OATH = 'skill_icon_root_oath';
+export const SKILL_ICON_FANG = 'skill_icon_fang';
+export const SKILL_ICON_FANG_SWIFT = 'skill_icon_fang_swift';
+export const SKILL_ICON_FANG_REND = 'skill_icon_fang_rend';
+export const SKILL_ICON_CRESCENT = 'skill_icon_crescent';
+export const SKILL_ICON_CRESCENT_ARC = 'skill_icon_crescent_arc';
+export const SKILL_ICON_CRESCENT_FLOW = 'skill_icon_crescent_flow';
+export const SKILL_ICON_OATH = 'skill_icon_oath';
+export const SKILL_ICON_OATH_RESOLVE = 'skill_icon_oath_resolve';
+export const SKILL_ICON_OATH_VIGIL = 'skill_icon_oath_vigil';
+export const SKILL_ICON_LOCKED = 'skill_icon_locked';
+export const SKILL_ICON_TREE_BTN = 'skill_icon_tree_btn';
+
 // UI Frame Caching Keys (V15-FIX-08)
 export const UI_TEX_QC_SLOT_HOVER = 'ui_tex_qc_slot_hover';
 export const UI_TEX_QC_SLOT_READY = 'ui_tex_qc_slot_ready';
@@ -214,6 +228,252 @@ export class HUDIconGenerator {
     HUDIconGenerator.generateIconTexture(scene, HUD_ICON_OIL, OIL_GRID, OIL_PALETTE);
     HUDIconGenerator.generateIconTexture(scene, HUD_ICON_COMPOSURE, COMPOSURE_GRID, COMPOSURE_PALETTE);
     HUDIconGenerator.generateIconTexture(scene, HUD_ICON_WOOD, WOOD_GRID, WOOD_PALETTE);
+    HUDIconGenerator.generateSkillIcons(scene);
+  }
+
+  public static generateSkillIcons(scene: Phaser.Scene): void {
+    const P_GOLD: Record<string, number | null> = {
+      '.': null, B: 0x1a120a, D: 0x9c651c, G: 0xf5b75c, L: 0xffe3a3, W: 0xffffff, R: 0xd96b27
+    };
+    const P_TEAL: Record<string, number | null> = {
+      '.': null, B: 0x0c1b20, D: 0x2b7a78, C: 0x8ddedb, L: 0xcff8f6, W: 0xffffff, S: 0x5aa9b0
+    };
+    const P_OATH: Record<string, number | null> = {
+      '.': null, B: 0x1a1026, D: 0x6c429c, V: 0xd7b3fa, L: 0xf1e1ff, G: 0xf5c86b, W: 0xffffff
+    };
+    const P_LOCK: Record<string, number | null> = {
+      '.': null, B: 0x15110d, D: 0x5a4c3a, M: 0x8e7b5e, L: 0xbfb092, K: 0x241d16
+    };
+
+    const ROOT_GRID = [
+      '.......BB.......',
+      '......BGGB......',
+      '.....BGLWGB.....',
+      '....BGGWGGGB....',
+      '...BGGWWGGGB....',
+      '..BGGWWWWGGGB...',
+      '.BGGLWWWWLGGB...',
+      '.BGDGWWWWGDGB...',
+      '..BGDGWWGDGB....',
+      '...BGDGGDGB.....',
+      '....BGDGDB......',
+      '....BBGGBB......',
+      '...BGLGGLGB.....',
+      '....BBGGBB......',
+      '......BB........',
+      '................'
+    ];
+    const FANG_GRID = [
+      '...........BBB..',
+      '..........BWWB..',
+      '.........BWLLB..',
+      '........BWLGB...',
+      '.......BWLGB....',
+      '......BWLGB.BB..',
+      '.....BWLGB.BGB..',
+      '....BWLGB.BLGB..',
+      '...BWLGB.BGB....',
+      '..BWRGB.BGB.....',
+      '.BBRDB.BGB......',
+      '.BDRB.BGB.......',
+      '..BB.BGB........',
+      '....BGB.........',
+      '...BBB..........',
+      '................'
+    ];
+    const FANG_SWIFT_GRID = [
+      '................',
+      '........BBBB....',
+      '.......BWLLGB...',
+      '......BWLGGDB...',
+      '..BBB.BWGDB.....',
+      '.BWLLBBGGDB.....',
+      '..BBWLLGGGB.....',
+      '....BWWLGGGB....',
+      '.BBB..BWGGLGB...',
+      'BWLLB..BGGLLGB..',
+      '.BBB....BGGGB...',
+      '.........BGB....',
+      '....BBBBBBDB....',
+      '...BGGGGGGDB....',
+      '....BBBBBBB.....',
+      '................'
+    ];
+    const FANG_REND_GRID = [
+      '..BB....BB....BB',
+      '.BWWB..BWWB..BWB',
+      '..BWGB..BWGB.BGB',
+      '...BWGB..BWGBGB.',
+      '....BWRB..BWRGB.',
+      '.....BWRB..BWRB.',
+      '......BWRB..BWB.',
+      '.....BBRRGB..BB.',
+      '....BWRRGGB.....',
+      '...BWRRGBB......',
+      '..BWRRGB........',
+      '.BWRGBB.........',
+      '.BRGB...........',
+      '..BB............',
+      '................',
+      '................'
+    ];
+    const CRESCENT_GRID = [
+      '.....BBBBBB.....',
+      '...BBCCLLWWB....',
+      '..BCCLLWWWWB....',
+      '.BCCLLWWCCBB....',
+      '.BCCLWWCBB......',
+      'BDCCLWWB........',
+      'BDCCLWCB........',
+      'BDCCLWCB.....BB.',
+      'BDCCLWCB....BWWB',
+      '.BDCLWWCB..BWCB.',
+      '.BDDCLWWCBBWCB..',
+      '..BDDCCLLWWCB...',
+      '...BBBDDCCCB....',
+      '......BBBBB.....',
+      '................',
+      '................'
+    ];
+    const CRESCENT_ARC_GRID = [
+      '....BBBBBBBB....',
+      '..BBCCLLLLWWBB..',
+      '.BCCLLWWWWLLCCB.',
+      '.BCCWCCBBCCWCCB.',
+      'BDCCWB....BWCCB.',
+      'BDCCB..BB..BCCB.',
+      'BDCCB.BWWB.BCCB.',
+      '.BDDB.BWWB.BDDB.',
+      '..BB...BB...BB..',
+      '..BBB......BBB..',
+      '.BCCWBB..BBWCCB.',
+      '..BCCLLWWLLCCB..',
+      '...BBCCLLCCBB...',
+      '.....BBBBBB.....',
+      '................',
+      '................'
+    ];
+    const CRESCENT_FLOW_GRID = [
+      '...BBBBBBBBBB...',
+      '...BCCCCCCCCB...',
+      '....BCLLLLCB....',
+      '.....BCWWCB.....',
+      '......BWWB......',
+      '.......BB.......',
+      '......BWWB......',
+      '.....BCWWCB.....',
+      '....BCCWWCCB....',
+      '...BCCLLLLCCB...',
+      '...BCCCCCCCCB...',
+      '...BBBBBBBBBB...',
+      '..BWWBBBBBBWWB..',
+      '...BB......BB...',
+      '................',
+      '................'
+    ];
+    const OATH_GRID = [
+      '.......BB.......',
+      '......BGG.......',
+      '..BBBBGWWGBBBB..',
+      '.BGVVVGWWGVVVGB.',
+      '.BGVLLGWWGLLVGB.',
+      '.BGVLVGWWGVLVGB.',
+      '.BGVVVGWWGVVVGB.',
+      '..BGVVGWWGVVGB..',
+      '..BGVDGWWGDVGB..',
+      '...BGVGWWGVGB...',
+      '....BGGWWGGB....',
+      '.....BGWWGB.....',
+      '......BGGB......',
+      '.......BB.......',
+      '................',
+      '................'
+    ];
+    const OATH_RESOLVE_GRID = [
+      '.......BB.......',
+      '......BWWB......',
+      '.....BWLLWB.....',
+      '....BWLVVLWB....',
+      '...BWLVDVVLWB...',
+      '..BWLVGWWGVLWB..',
+      '..BVVVGWWGVVVB..',
+      '..BVDDGWWGDDVB..',
+      '...BVDGWWGDVB...',
+      '....BGGWWGGB....',
+      '...BGGGGGGGGB...',
+      '....BBBBBBBB....',
+      '.....BGGGGB.....',
+      '......BBBB......',
+      '................',
+      '................'
+    ];
+    const OATH_VIGIL_GRID = [
+      '......BBBB......',
+      '.....BGGGGB.....',
+      '......BGGB......',
+      '....BBGWWGBB....',
+      '...BGVLWWLVGB...',
+      '...BGVWWWWVGB...',
+      '...BGVLWWLVGB...',
+      '...BGVVWWVVGB...',
+      '...BGVDGGDVGB...',
+      '....BBGGGGBB....',
+      '.....BGDDGB.....',
+      '....BGGGGGG.....',
+      '....BBBBBBBB....',
+      '................',
+      '................',
+      '................'
+    ];
+    const LOCK_GRID = [
+      '.....BBBBBB.....',
+      '....BMMMMMMB....',
+      '...BMMBBBBMMB...',
+      '...BMB....BMB...',
+      '...BMB....BMB...',
+      '..BBBBBBBBBBBB..',
+      '..BLLLLLLLLLLB..',
+      '..BMMMMMMMMMMB..',
+      '..BMMMDKKDMMMB..',
+      '..BMMMDKKDMMMB..',
+      '..BMMMMKKMMMMB..',
+      '..BMMMDKKDMMMB..',
+      '..BDDDDDDDDDDB..',
+      '..BBBBBBBBBBBB..',
+      '................',
+      '................'
+    ];
+    const TREE_BTN_GRID = [
+      '......BBBB......',
+      '.....BGLWGB.....',
+      '......BGGB......',
+      '.......BB.......',
+      '....BBBGBBBB....',
+      '...BGB.BG.BGB...',
+      '..BGGB.BG.BGGB..',
+      '..BWWB.BG.BWWB..',
+      '...BB..BG..BB...',
+      '...BG..BG..BG...',
+      '..BGB..BG..BGB..',
+      '..BGB..BG..BGB..',
+      '...BB..BB..BB...',
+      '................',
+      '................',
+      '................'
+    ];
+
+    HUDIconGenerator.generateIconTexture(scene, SKILL_ICON_ROOT_OATH, ROOT_GRID, P_GOLD);
+    HUDIconGenerator.generateIconTexture(scene, SKILL_ICON_FANG, FANG_GRID, P_GOLD);
+    HUDIconGenerator.generateIconTexture(scene, SKILL_ICON_FANG_SWIFT, FANG_SWIFT_GRID, P_GOLD);
+    HUDIconGenerator.generateIconTexture(scene, SKILL_ICON_FANG_REND, FANG_REND_GRID, P_GOLD);
+    HUDIconGenerator.generateIconTexture(scene, SKILL_ICON_CRESCENT, CRESCENT_GRID, P_TEAL);
+    HUDIconGenerator.generateIconTexture(scene, SKILL_ICON_CRESCENT_ARC, CRESCENT_ARC_GRID, P_TEAL);
+    HUDIconGenerator.generateIconTexture(scene, SKILL_ICON_CRESCENT_FLOW, CRESCENT_FLOW_GRID, P_TEAL);
+    HUDIconGenerator.generateIconTexture(scene, SKILL_ICON_OATH, OATH_GRID, P_OATH);
+    HUDIconGenerator.generateIconTexture(scene, SKILL_ICON_OATH_RESOLVE, OATH_RESOLVE_GRID, P_OATH);
+    HUDIconGenerator.generateIconTexture(scene, SKILL_ICON_OATH_VIGIL, OATH_VIGIL_GRID, P_OATH);
+    HUDIconGenerator.generateIconTexture(scene, SKILL_ICON_LOCKED, LOCK_GRID, P_LOCK);
+    HUDIconGenerator.generateIconTexture(scene, SKILL_ICON_TREE_BTN, TREE_BTN_GRID, P_GOLD);
   }
 
   /**

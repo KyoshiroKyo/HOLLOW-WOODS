@@ -126,14 +126,24 @@ export class FallenKnightEntity extends Phaser.Physics.Arcade.Sprite {
     scene.add.existing(this);
     scene.physics.add.existing(this);
 
-    // V1.5-09: Căn chuẩn điểm neo chân origin(0.5, 1.0)
+    // V1.5-09: Căn chuẩn điểm neo chân origin(0.5, 1.0) & đồng bộ kích thước cơ thể theo Meliodas (~45px)
+    const visualScale = this.mordricRole === 'guard'
+      ? 1.42
+      : this.mordricRole === 'white'
+        ? 1.52
+        : this.mordricRole === 'red'
+          ? 0.96
+          : 1.12;
     this.setOrigin(0.5, 1.0);
+    this.setScale(visualScale);
     this.setDepth(Math.floor(y));
 
     const body = this.body as Phaser.Physics.Arcade.Body;
     if (body) {
-      body.setSize(24, 28);
-      body.setOffset((this.width - 24) / 2, this.height - 28);
+      const bw = 24 / visualScale;
+      const bh = 28 / visualScale;
+      body.setSize(bw, bh);
+      body.setOffset((this.width - bw) / 2, this.height - bh);
       body.setCollideWorldBounds(true);
     }
 
@@ -557,14 +567,18 @@ export class DreadHorsemanEntity extends Phaser.Physics.Arcade.Sprite {
     scene.add.existing(this);
     scene.physics.add.existing(this);
 
-    // V1.5-09: Căn chuẩn điểm neo chân origin(0.5, 1.0)
+    // V1.5-09: Căn chuẩn điểm neo chân origin(0.5, 1.0) & đồng bộ kích thước kỵ binh cưỡi ngựa (~55px)
+    const horseScale = 1.35;
     this.setOrigin(0.5, 1.0);
+    this.setScale(horseScale);
     this.setDepth(Math.floor(postY));
 
     const body = this.body as Phaser.Physics.Arcade.Body;
     if (body) {
-      body.setSize(42, 28);
-      body.setOffset(11, 36);
+      const bw = 42 / horseScale;
+      const bh = 28 / horseScale;
+      body.setSize(bw, bh);
+      body.setOffset((this.width - bw) / 2, this.height - bh);
       body.setCollideWorldBounds(true);
     }
 
@@ -1041,7 +1055,7 @@ class VaelenEncounterAlly extends Phaser.Physics.Arcade.Sprite {
     super(scene, x, y, SPRITE_CAMPFIRE_KNIGHT_IDLE);
     scene.add.existing(this);
     scene.physics.add.existing(this);
-    this.setName('vaelen_encounter_ally').setOrigin(0.5, 1).setDepth(Math.floor(y));
+    this.setName('vaelen_encounter_ally').setOrigin(0.5, 1).setScale(0.96).setDepth(Math.floor(y));
     this.setPose('anim_campfire_knight_idle');
     if (obstacles) {
       const collider = scene.physics.add.collider(this, obstacles);
@@ -1185,14 +1199,18 @@ export class HoodedKnightBoss extends Phaser.Physics.Arcade.Sprite {
     scene.add.existing(this);
     scene.physics.add.existing(this);
 
-    // V1.5-09: Căn chuẩn điểm neo chân origin(0.5, 1.0)
+    // V1.5-09: Căn chuẩn điểm neo chân origin(0.5, 1.0) & đồng bộ với NPC Mordric (0.90)
+    const bossScale = 0.90;
     this.setOrigin(0.5, 1.0);
+    this.setScale(bossScale);
     this.setDepth(Math.floor(y));
 
     const body = this.body as Phaser.Physics.Arcade.Body;
     if (body) {
-      body.setSize(48, 46);
-      body.setOffset(56, 114);
+      const bw = 48 / bossScale;
+      const bh = 46 / bossScale;
+      body.setSize(bw, bh);
+      body.setOffset((this.width - bw) / 2, this.height - bh);
       body.setCollideWorldBounds(true);
     }
 

@@ -22,7 +22,9 @@ const phaserNodeStubPlugin = {
         }
         export const Events = { EventEmitter };
         export const Scene = class {};
-        export default { Events, Scene };
+        export const GameObjects = { Container: class {} };
+        export const Physics = { Arcade: { Sprite: class {} } };
+        export default { Events, Scene, GameObjects, Physics };
       `,
       loader: 'js'
     }));

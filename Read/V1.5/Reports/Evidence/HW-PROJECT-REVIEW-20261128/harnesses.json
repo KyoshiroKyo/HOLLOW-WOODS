@@ -1,0 +1,65 @@
+[
+  {
+    "script": "verify_fix15_safe_spawn.mjs",
+    "exit": 0,
+    "tail": [
+      "WORLD-02 resolver 6/6 PASS",
+      "[SafeSpawnResolver] Không tìm được vị trí an toàn trong phân khu: whispering_grove_sanctum"
+    ]
+  },
+  {
+    "script": "verify_b07_edda_save_migration.mjs",
+    "exit": 0,
+    "tail": [
+      "ℹ fail 0",
+      "ℹ cancelled 0",
+      "ℹ skipped 0",
+      "ℹ todo 0",
+      "ℹ duration_ms 103.3967"
+    ]
+  },
+  {
+    "script": "verify_v16_b05_quest_hardening.mjs",
+    "exit": 0,
+    "tail": [
+      "  [PASS] Consumed quest_purification_key after mire_root_seal_broken cannot be re-crafted",
+      "  [PASS] BossEncounterSystem single-drop guard holds even when relic_heart_of_roots consumed",
+      "  [PASS] DialogueSystem reward idempotency guards verified via static source analysis",
+      "  [PASS] DialogueSystem trust/reward per-key scope guards verified via static source analysis",
+      "  [PASS] GameScene Vaelen/Bram consumed-key routing guards verified"
+    ]
+  },
+  {
+    "script": "verify_v16_a06_r1_identity_evidence.mjs",
+    "exit": 0,
+    "tail": [
+      "[PASS] R1-T10/T13b: Ending display text redacts unrevealed Stage 3 and reveals once evidence exists",
+      "[PASS] R1-T14: Main quest progression reaches Stage 7 shrine unlock & Stage 3 without SQ08",
+      "[PASS] R1-T11: storyFlags untouched by internal identity_revealed_notified flag",
+      "",
+      "=== SUMMARY: 24 PASS, 0 FAIL ==="
+    ]
+  },
+  {
+    "script": "verify_v16_a07_quest_and_endings.mjs",
+    "exit": 0,
+    "tail": [
+      "  [PASS] Extreme boundary (stage=3, comp=100, trust=100) -> true_ending",
+      "  [PASS] Extreme boundary (stage=1, comp=100, trust=100) -> fog_loop_ending",
+      "  [PASS] Extreme boundary (stage=0, comp=0, trust=100) -> fog_loop_ending",
+      "",
+      "=== SUMMARY: 23 PASS, 0 FAIL ==="
+    ]
+  },
+  {
+    "script": "test_v153_dev_score_safety.mjs",
+    "exit": 0,
+    "tail": [
+      "  at: '2026-11-28T10:19:49.415Z'",
+      "}",
+      "[LeaderboardService] Kết quả gửi điểm: { accepted: true }",
+      "[DevMode] Đã chặn gửi điểm BXH vì phiên chơi có dùng công cụ Developer",
+      "PASS clean submit once, duplicate suppression, late Dev activation and blocked retry"
+    ]
+  }
+]

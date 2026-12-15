@@ -40,6 +40,7 @@ export class TheEcho extends Phaser.GameObjects.Container {
     if (scene.textures.exists(SPRITE_THE_ECHO)) {
       this.spriteObj = scene.add.image(0, 0, SPRITE_THE_ECHO);
       this.spriteObj.setOrigin(0.5, 0.95);
+      this.spriteObj.setScale(0.90);
       this.spriteObj.setAlpha(0.75);
       this.add(this.spriteObj);
     } else {
