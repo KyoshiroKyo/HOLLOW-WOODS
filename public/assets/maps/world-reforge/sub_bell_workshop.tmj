@@ -31,7 +31,7 @@
     {
       "name": "renderWidth",
       "type": "int",
-      "value": 640
+      "value": 960
     },
     {
       "name": "renderHeight",

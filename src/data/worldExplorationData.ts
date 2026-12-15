@@ -208,7 +208,7 @@ export const Q4_EXPLORATION_PUZZLES: readonly ExplorationPuzzleSpec[] = [
     zoneId: 'sub_whispering_clearing',
     name: 'Ấn Ký Linh Hỏa Thì Thầm',
     solvedFlag: 'q4_puzzle_clearing_soulfire_solved',
-    cluePos: { x: 1785, y: -232 },
+    cluePos: { x: 1786, y: -138 },
     clueTitle: 'Đá Linh Hỏa Cổ',
     clueText: 'Bật Vòng Sáng Hộ Tâm [F] để soi hiện 3 ấn ký Linh Hỏa ẩn trong sương và thắp sáng cả ba đài lửa.',
     journalHint: 'Whispering Clearing: Bật [F] soi hiện và thắp sáng 3 đài Linh Hỏa ẩn.',

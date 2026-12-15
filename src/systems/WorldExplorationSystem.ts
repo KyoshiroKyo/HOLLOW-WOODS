@@ -364,16 +364,11 @@ export class WorldExplorationSystem {
       }
     }
 
-    // 2. Puzzles & Clue tablets
+    // 2. Puzzles & Clue tablets — pick the TRUE closest target (clue tablet vs puzzle node)
+    // so a nearby clue tablet NEVER hijacks a puzzle node the player is standing right on.
     for (const rt of this.puzzles.values()) {
       if (rt.spec.zoneId !== zoneId) continue;
-      if (Math.hypot(playerX - rt.spec.cluePos.x, playerY - rt.spec.cluePos.y) <= 60) {
-        AudioManager.getInstance().playSampled('interact', 0.65);
-        this.scene.events.emit('show_toast', `📜 ${rt.spec.clueTitle}: ${rt.spec.clueText}`);
-        return true;
-      }
-
-      // Pick the NEAREST puzzle node within 62px so adjacent nodes never steal interaction
+      const clueDist = Math.hypot(playerX - rt.spec.cluePos.x, playerY - rt.spec.cluePos.y);
       let closestNode = null as (typeof rt.spec.nodes)[number] | null;
       let closestDist = 62;
       for (const cand of rt.spec.nodes) {
@@ -382,6 +377,11 @@ export class WorldExplorationSystem {
           closestDist = d;
           closestNode = cand;
         }
+      }
+      if (clueDist <= 60 && (!closestNode || clueDist < closestDist)) {
+        AudioManager.getInstance().playSampled('interact', 0.65);
+        this.scene.events.emit('show_toast', `📜 ${rt.spec.clueTitle}: ${rt.spec.clueText}`);
+        return true;
       }
       if (closestNode) {
         const n = closestNode;

@@ -1,6 +1,7 @@
 /// <reference types="vite/client" />
 
-export const QA_BUILD = import.meta.env.DEV || import.meta.env.VITE_HOLLOW_WOODS_QA === '1';
+const _metaEnv = (import.meta as { env?: Record<string, unknown> } | undefined)?.env;
+export const QA_BUILD = Boolean(_metaEnv?.DEV || _metaEnv?.VITE_HOLLOW_WOODS_QA === '1');
 export const QA_SAVE_KEY = 'hollow_woods_qa_v1_savegame';
 export const QA_SETTINGS_KEY = 'hollow_woods_qa_settings';
 export const PILOT_SAVE_KEY = 'hollow_woods_pilot_preview_savegame';

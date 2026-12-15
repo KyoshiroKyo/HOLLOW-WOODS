@@ -21,7 +21,7 @@
     {
       "name": "worldX",
       "type": "int",
-      "value": 352
+      "value": 160
     },
     {
       "name": "worldY",
@@ -31,12 +31,12 @@
     {
       "name": "renderWidth",
       "type": "int",
-      "value": 768
+      "value": 960
     },
     {
       "name": "renderHeight",
       "type": "int",
-      "value": 400
+      "value": 416
     }
   ],
   "tilesets": [

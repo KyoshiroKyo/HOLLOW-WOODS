@@ -21,7 +21,7 @@
     {
       "name": "worldX",
       "type": "int",
-      "value": 480
+      "value": 256
     },
     {
       "name": "worldY",
@@ -31,7 +31,7 @@
     {
       "name": "renderWidth",
       "type": "int",
-      "value": 640
+      "value": 864
     },
     {
       "name": "renderHeight",
