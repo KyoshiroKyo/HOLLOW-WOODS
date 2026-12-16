@@ -3014,9 +3014,9 @@ export class WorldBuilder {
     const { id, bounds } = zone;
 
     if (id === 'fog_crossing') {
-      // C4-13-16: Dựng cụm cảnh quan chặn đầu đường phía Tây (x: 0..90)
+      // C4-13-16 & Q4: Đặt cụm rào chắn sương mù tại rìa Tây thực tế (bounds.x + 28) thay vì chặn giữa đường mới mở rộng
       const westBarrier = zone.interactables.find(item => item.id === 'fog_west_barrier');
-      if (westBarrier) this.createWestBarrierLandscape(westBarrier.x, westBarrier.y);
+      if (westBarrier) this.createWestBarrierLandscape(bounds.x + 28, westBarrier.y);
 
       // C4-14-B04: Điểm hút 30-60 giây đầu: Mẩu nhật ký rách, gốc mục & đá rêu đơn khối sạch (không dùng lưới đá lặp)
       const journal = zone.interactables.find(item => item.id === 'fog_journal_scrap_1');
@@ -3126,9 +3126,9 @@ export class WorldBuilder {
    * 5. Hộp va chạm vật lý chặn tuyệt đối nhân vật đi ngược vào hư vô.
    */
   private createWestBarrierLandscape(barrierX: number, roadCenterY: number): void {
-    // 1. Hai cây cổ thụ phủ rêu rìa Tây Bắc - Tây Nam kẹp lấy lối mòn (split trunk/canopy)
-    this.placeResurrectedSplitTree(32, 136, 'moss_gnarled', 0.85, 0xaab8aa, false, false);
-    this.placeResurrectedSplitTree(30, 236, 'moss_broad', 0.84, 0xa6b4a6, false, true);
+    // 1. Hai cây cổ thụ phủ rêu rìa Tây Bắc - Tây Nam kẹp lấy lối mòn (đặt tương đối theo barrierX)
+    this.placeResurrectedSplitTree(barrierX + 4, roadCenterY - 49, 'moss_gnarled', 0.85, 0xaab8aa, false, false);
+    this.placeResurrectedSplitTree(barrierX + 2, roadCenterY + 51, 'moss_broad', 0.84, 0xa6b4a6, false, true);
 
     // 2. HW-V16-C02: Thay thế prop_fallen_log_mossy_v14 xoay ngang bằng gốc cây mục & cụm đá rêu thực tế
     this.placeResurrectedProp(barrierX + 2, roadCenterY - 4, 'stump_moss_2', { scale: 1.05, tint: 0xaab8aa, depthOffset: 8 });
@@ -3173,17 +3173,17 @@ export class WorldBuilder {
     fenceGfx.setDepth(roadCenterY + 18);
     this.registerCullable(fenceGfx, barrierX + 8, roadCenterY, 60);
 
-    // 4. Bụi rậm rậm rạp và rêu cỏ ken chặt hai bên chân rào chắn
-    this.createDenseBush(24, 165);
-    this.createDenseBush(56, 148);
-    this.createDenseBush(62, 172);
-    this.createDenseBush(58, 198);
-    this.createDenseBush(42, 224);
-    this.createDenseBush(20, 208);
+    // 4. Bụi rậm rậm rạp và rêu cỏ ken chặt hai bên chân rào chắn (tương đối theo barrierX)
+    this.createDenseBush(barrierX - 4, roadCenterY - 20);
+    this.createDenseBush(barrierX + 24, roadCenterY - 37);
+    this.createDenseBush(barrierX + 28, roadCenterY - 13);
+    this.createDenseBush(barrierX + 24, roadCenterY + 13);
+    this.createDenseBush(barrierX + 10, roadCenterY + 39);
+    this.createDenseBush(barrierX - 8, roadCenterY + 23);
 
     // C4-132-06: Bổ sung các khối đá tảng rêu phong tự nhiên kẹp chặt rào chắn phía Tây
-    this.createRock(20, 155, 34, 20);
-    this.createRock(18, 215, 32, 18);
+    this.createRock(barrierX - 8, roadCenterY - 30, 34, 20);
+    this.createRock(barrierX - 10, roadCenterY + 30, 32, 18);
 
     // 5. Lớp sương mù dày đặc cuộn trào che kín phần mép đen của bản đồ (x: 0..65)
     if (this.scene.textures.exists(SPRITE_FOG_SMOOTH)) {

@@ -1543,7 +1543,7 @@
           "name": "bw_bound_top_right",
           "x": 280,
           "y": 0,
-          "width": 200,
+          "width": 680,
           "height": 32,
           "rotation": 0,
           "visible": true
@@ -1552,8 +1552,8 @@
           "id": 3,
           "name": "bw_bound_bottom",
           "x": 0,
-          "y": 368,
-          "width": 480,
+          "y": 448,
+          "width": 960,
           "height": 32,
           "rotation": 0,
           "visible": true
@@ -1564,17 +1564,7 @@
           "x": 0,
           "y": 0,
           "width": 32,
-          "height": 400,
-          "rotation": 0,
-          "visible": true
-        },
-        {
-          "id": 5,
-          "name": "bw_bound_right",
-          "x": 448,
-          "y": 0,
-          "width": 32,
-          "height": 400,
+          "height": 480,
           "rotation": 0,
           "visible": true
         },

@@ -1343,20 +1343,20 @@
         {
           "id": 1,
           "name": "bound_top",
-          "x": 192,
-          "y": 128,
-          "width": 480,
-          "height": 40,
+          "x": 0,
+          "y": 0,
+          "width": 672,
+          "height": 48,
           "rotation": 0,
           "visible": true
         },
         {
           "id": 2,
           "name": "bound_bottom",
-          "x": 192,
-          "y": 448,
-          "width": 480,
-          "height": 40,
+          "x": 0,
+          "y": 468,
+          "width": 672,
+          "height": 44,
           "rotation": 0,
           "visible": true
         },
@@ -1381,16 +1381,6 @@
           "visible": true
         },
         {
-          "id": 6,
-          "name": "fog_west_barrier",
-          "x": 228,
-          "y": 248,
-          "width": 28,
-          "height": 130,
-          "rotation": 0,
-          "visible": true
-        },
-        {
           "id": 101,
           "name": "fc_exp_west_wall",
           "type": "collider",
@@ -1398,26 +1388,6 @@
           "y": 0,
           "width": 28,
           "height": 512,
-          "visible": true
-        },
-        {
-          "id": 102,
-          "name": "fc_exp_top_west",
-          "type": "collider",
-          "x": 0,
-          "y": 0,
-          "width": 192,
-          "height": 48,
-          "visible": true
-        },
-        {
-          "id": 103,
-          "name": "fc_exp_bot_west",
-          "type": "collider",
-          "x": 0,
-          "y": 472,
-          "width": 192,
-          "height": 40,
           "visible": true
         }
       ]
