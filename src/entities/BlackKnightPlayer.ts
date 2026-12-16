@@ -2224,17 +2224,26 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
         this.lunging = true;
         this.setVelocity(dx * 230, dy * 230);
       } else if (art.id === 'shadow_step') {
-        // HW-DEV05-Q5 (M7): Ảnh Bộ — lướt ảnh bất tử ngắn kèm tàn ảnh
+        // HW-DEV05-Q5 (M7) & Q6 (M3): Ảnh Bộ — lướt ảnh bất tử ngắn kèm chuỗi tàn ảnh sắc nét (tôn trọng Reduced Motion)
         this.lunging = true;
         this._isInvulnerable = true;
         this.setVelocity(dx * 270, dy * 270);
-        const ghost = this.scene.add.sprite(this.x, this.y, this.texture.key, this.frame.name)
-          .setOrigin(this.originX, this.originY)
-          .setScale(this.scaleX, this.scaleY)
-          .setTint(0xffc86b)
-          .setAlpha(0.55)
-          .setDepth(this.depth - 1);
-        this.scene.tweens.add({ targets: ghost, alpha: 0, duration: 260, onComplete: () => ghost.destroy() });
+        const reduced = SettingsManager.getInstance().getSettings().reducedMotionEnabled;
+        const spawnShadowGhost = (alphaStart: number, tintColor: number) => {
+          if (!this.active || !this.scene) return;
+          const ghost = this.scene.add.sprite(Math.round(this.x), Math.round(this.y), this.texture.key, this.frame.name)
+            .setOrigin(this.originX, this.originY)
+            .setScale(this.scaleX, this.scaleY)
+            .setTint(tintColor)
+            .setAlpha(alphaStart)
+            .setDepth(Math.round(this.depth) - 1);
+          this.scene.tweens.add({ targets: ghost, alpha: 0, duration: reduced ? 180 : 280, onComplete: () => ghost.destroy() });
+        };
+        spawnShadowGhost(0.62, 0xffc86b);
+        if (!reduced) {
+          this.scene.time.delayedCall(65, () => spawnShadowGhost(0.48, 0xe8a84a));
+          this.scene.time.delayedCall(130, () => spawnShadowGhost(0.36, 0x9c7440));
+        }
         this.scene.time.delayedCall(240, () => {
           if (this.active && !this._isRolling) this._isInvulnerable = false;
         });
@@ -2310,6 +2319,10 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
       this._isAttacking = false;
       this._isHeavyAttacking = false;
       this._isWeaponArting = false;
+      if (this.active && !this._isHurt && !this._isDead) {
+        this.clearTint();
+        this.syncBodyFootAnchor();
+      }
     };
     const resolve = (completed: boolean) => {
       clear();
@@ -2462,6 +2475,33 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     this.counterWindowUntil = Date.now() + 1400; // HW-DEV05-Q5 (M5): Cửa sổ Phản Kích 1.4s sau Parry thành công
     this._actionLockTimestamp = 0;
     this.clearTint();
+    // HW-DEV05-Q6 (M3): Phản hồi Parry sắc nét (tia lửa kim loại vàng đồng + âm thanh va chạm có lực)
+    try {
+      AudioManager.getInstance().playArmorClank();
+    } catch { /* ignored */ }
+    const reduced = SettingsManager.getInstance().getSettings().reducedMotionEnabled;
+    if (this.scene && this.active) {
+      const spark = this.scene.add.graphics({ x: Math.round(this.x), y: Math.round(this.y - 12) }).setDepth(Math.round(this.depth) + 4);
+      spark.lineStyle(2.4, 0xffdf7a, 0.96);
+      spark.strokeCircle(0, 0, 14);
+      spark.lineStyle(1.4, 0xffffff, 0.95);
+      for (let i = 0; i < 6; i++) {
+        const a = (Math.PI * 2 * i) / 6 + 0.25;
+        spark.lineBetween(Math.cos(a) * 6, Math.sin(a) * 6, Math.cos(a) * 20, Math.sin(a) * 20);
+      }
+      this.scene.tweens.add({
+        targets: spark,
+        alpha: 0,
+        scaleX: reduced ? 1.05 : 1.45,
+        scaleY: reduced ? 1.05 : 1.45,
+        duration: reduced ? 140 : 210,
+        ease: 'Quad.easeOut',
+        onComplete: () => spark.destroy()
+      });
+      if (!reduced && SettingsManager.getInstance().isScreenShakeEnabled()) {
+        this.scene.cameras.main?.shake(75, 0.0028);
+      }
+    }
     // Thưởng Thể Lực & khung bất tử ngắn sau phản đòn chuẩn xác
     this.stats.stamina = Math.min(this.stats.maxStamina, this.stats.stamina + BALANCE_CONFIG.combat.parry.rewardStamina);
     this.scene.time.delayedCall(BALANCE_CONFIG.combat.parry.iFrameAfterSuccessMs, () => {

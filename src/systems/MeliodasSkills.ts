@@ -552,32 +552,64 @@ export class MeliodasSkills {
   }
 
   cue(scene: Phaser.Scene, x: number, y: number, art: Art, angle: number, impact = false) {
-    const fx = scene.add.graphics({ x, y: y - 8 }).setDepth(y + 1);
-    fx.lineStyle(impact ? 3 : 1.4, art.color, impact ? 0.95 : 0.68);
+    const rx = Math.round(x);
+    const ry = Math.round(y - 8);
+    const fx = scene.add.graphics({ x: rx, y: ry }).setDepth(Math.round(y) + 2);
+    // Lớp hào quang màu sắc đặc trưng của kỹ năng
+    fx.lineStyle(impact ? 3.4 : 1.6, art.color, impact ? 0.96 : 0.72);
     if (art.id === 'oath') {
-      fx.strokeEllipse(0, 0, 54, 20);
-      for (let i = -2; i <= 2; i++) fx.lineBetween(i * 10, 0, i * 10, -10 - (2 - Math.abs(i)) * 7);
+      fx.strokeEllipse(0, 0, 56, 20);
+      for (let i = -2; i <= 2; i++) fx.lineBetween(i * 10, 0, i * 10, -12 - (2 - Math.abs(i)) * 7);
+      if (impact) {
+        fx.lineStyle(1.4, 0xfff4d4, 0.9);
+        fx.strokeEllipse(0, 0, 42, 14);
+      }
     } else if (art.id === 'fang') {
       fx.setRotation(angle);
       for (const off of [-4, 4]) fx.lineBetween(8, off, art.reach + art.radius, 0);
+      if (impact) {
+        fx.lineStyle(1.5, 0xfff8e2, 0.95);
+        fx.lineBetween(10, 0, art.reach + art.radius + 6, 0);
+      }
     } else if (art.id === 'shadow_step') {
       fx.setRotation(angle);
-      fx.lineStyle(impact ? 3 : 2, art.color, 0.9);
-      fx.lineBetween(-16, -6, art.reach + 18, 0);
-      fx.lineBetween(-16, 6, art.reach + 18, 0);
+      fx.lineStyle(impact ? 3.2 : 2.0, art.color, 0.94);
+      fx.lineBetween(-16, -6, art.reach + 20, 0);
+      fx.lineBetween(-16, 6, art.reach + 20, 0);
       fx.strokeCircle(0, 0, impact ? 28 : 16);
+      if (impact) {
+        fx.lineStyle(1.4, 0xfff6dc, 0.95);
+        fx.lineBetween(-10, 0, art.reach + 24, 0);
+      }
     } else if (art.id === 'flurry') {
-      fx.beginPath().arc(0, 0, impact ? 70 : 54, angle - 1.4, angle + 1.4, false).strokePath();
+      fx.beginPath().arc(0, 0, impact ? 72 : 54, angle - 1.4, angle + 1.4, false).strokePath();
       fx.beginPath().arc(0, 0, impact ? 52 : 38, angle - 1.1, angle + 1.1, false).strokePath();
+      if (impact) {
+        fx.lineStyle(1.5, 0xe8ffff, 0.92);
+        fx.beginPath().arc(0, 0, 62, angle - 1.25, angle + 1.25, false).strokePath();
+      }
     } else if (art.id === 'armor_pierce') {
-      fx.strokeCircle(Math.cos(angle) * art.reach, Math.sin(angle) * art.reach, impact ? 46 : 26);
-      fx.strokeCircle(Math.cos(angle) * art.reach, Math.sin(angle) * art.reach, impact ? 28 : 14);
+      const ix = Math.cos(angle) * art.reach;
+      const iy = Math.sin(angle) * art.reach;
+      fx.strokeCircle(ix, iy, impact ? 48 : 26);
+      fx.strokeCircle(ix, iy, impact ? 30 : 14);
+      if (impact) {
+        fx.lineStyle(1.6, 0xf6ebff, 0.95);
+        for (let i = 0; i < 6; i++) {
+          const a = (Math.PI * 2 * i) / 6;
+          fx.lineBetween(ix + Math.cos(a) * 10, iy + Math.sin(a) * 10, ix + Math.cos(a) * 44, iy + Math.sin(a) * 44);
+        }
+      }
     } else {
       fx.beginPath().arc(0, 0, impact ? 78 : 62, angle - 1.26, angle + 1.26, false).strokePath();
+      if (impact) {
+        fx.lineStyle(1.6, 0xeaffff, 0.95);
+        fx.beginPath().arc(0, 0, 72, angle - 1.15, angle + 1.15, false).strokePath();
+      }
     }
     scene.tweens.add({
       targets: fx, alpha: 0, y: fx.y - (art.id === 'oath' ? 28 : 0),
-      duration: impact ? 225 : art.frameMs * art.impactFrame,
+      duration: impact ? 235 : art.frameMs * art.impactFrame,
       onComplete: () => fx.destroy()
     });
   }
