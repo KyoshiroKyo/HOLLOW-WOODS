@@ -849,10 +849,12 @@ export class NPCEntity extends Phaser.GameObjects.Container {
       this.whisperBg = this.scene.add.graphics();
       this.whisperText = HDTextHelper.createText(this.scene, 0, 0, '', {
         fontFamily: "'Palatino Linotype', 'Book Antiqua', Georgia, 'Hollow Woods UI', serif",
-        fontSize: '11px',
+        fontSize: '10.5px',
         fontStyle: 'italic',
-        color: '#ece4cf',
-        stroke: '#050605',
+        color: '#f0e6d2',
+        align: 'center',
+        wordWrap: { width: 210, useAdvancedWrap: true },
+        stroke: '#080605',
         strokeThickness: 2,
       }).setOrigin(0.5, 0.5);
       this.whisperContainer.add([this.whisperBg, this.whisperText]);
@@ -861,14 +863,14 @@ export class NPCEntity extends Phaser.GameObjects.Container {
     if (!this.whisperText || !this.whisperBg || !this.whisperContainer) return;
     this.whisperText.setText(text);
     const padW = Math.max(96, Math.ceil(this.whisperText.width) + 20);
-    const padH = 22;
+    const padH = Math.max(22, Math.ceil(this.whisperText.height) + 10);
     this.whisperBg.clear();
-    this.whisperBg.fillStyle(0x0b0e0c, 0.84);
+    this.whisperBg.fillStyle(0x130f0c, 0.88);
     this.whisperBg.fillRoundedRect(-padW / 2, -padH / 2, padW, padH, 5);
-    this.whisperBg.lineStyle(1, 0x8f8062, 0.72);
+    this.whisperBg.lineStyle(1.1, 0xa6834b, 0.82);
     this.whisperBg.strokeRoundedRect(-padW / 2, -padH / 2, padW, padH, 5);
 
-    this.whisperContainer.setPosition(this.x, this.y - this.headOffsetY - yClearance);
+    this.whisperContainer.setPosition(Math.round(this.x), Math.round(this.y - this.headOffsetY - yClearance));
     this.whisperContainer.setAlpha(0);
     this.whisperContainer.setVisible(true);
     this.whisperTween = this.scene.tweens.add({

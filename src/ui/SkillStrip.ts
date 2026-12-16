@@ -2,6 +2,7 @@ import * as Phaser from 'phaser';
 import { arts } from '../systems/MeliodasSkills';
 import { HDTextHelper } from '../utils/HDTextHelper';
 import { HUDIconGenerator, SKILL_ICON_LOCKED, SKILL_ICON_TREE_BTN } from '../utils/HUDIconGenerator';
+import { GOTHIC_COLORS } from './GothicTheme';
 import type { BlackKnightPlayer } from '../entities/BlackKnightPlayer';
 
 // Owned by the quick-slot container. Its visibility follows dialogue and modal policy.
@@ -16,9 +17,9 @@ export function mountSkillStrip(
   parent.add(panel);
 
   // Header bar: [Y] Đổi kỹ năng + clickable [U] Cây Kỹ Năng button + Oath buff badge
-  const guideBg = scene.add.rectangle(0, -45, 140, 18, 0x101319, 0.92)
+  const guideBg = scene.add.rectangle(0, -45, 140, 18, GOTHIC_COLORS.bgPanel, 0.94)
     .setOrigin(0, 0)
-    .setStrokeStyle(1, 0x7e6234, 0.8);
+    .setStrokeStyle(1, GOTHIC_COLORS.bronzeMuted, 0.9);
   const guide = HDTextHelper.createText(scene, 7, -43, '[Y] Đổi kỹ năng', {
     fontSize: '10.5px',
     fontStyle: 'bold',
@@ -66,17 +67,17 @@ export function mountSkillStrip(
   let hover = -1;
   const slots = [0, 1].map((i) => {
     const x = i * 148;
-    const box = scene.add.rectangle(x, -25, 144, 50, 0x0f1218, 0.95)
+    const box = scene.add.rectangle(x, -25, 144, 50, GOTHIC_COLORS.bgPanel, 0.95)
       .setOrigin(0)
-      .setStrokeStyle(1.4, 0x9c7a40, 0.9)
+      .setStrokeStyle(1.4, GOTHIC_COLORS.bronze, 0.94)
       .setInteractive({ useHandCursor: true });
     box.on('pointerover', () => { hover = i; });
     box.on('pointerout', () => { if (hover === i) hover = -1; });
     box.on('pointerdown', () => onOpenSkillTree?.());
 
     // Icon socket
-    const socket = scene.add.rectangle(x + 24, 0, 36, 36, 0x07090e, 0.98)
-      .setStrokeStyle(1.2, 0x705832, 0.9);
+    const socket = scene.add.rectangle(x + 24, 0, 36, 36, GOTHIC_COLORS.bgInset, 0.98)
+      .setStrokeStyle(1.2, GOTHIC_COLORS.bronzeMuted, 0.92);
     const iconImg = scene.add.image(x + 24, 0, arts[i].iconKey).setDisplaySize(26, 26);
     const lockImg = scene.add.image(x + 35, 11, SKILL_ICON_LOCKED).setDisplaySize(13, 13).setVisible(false);
     const cdMask = scene.add.rectangle(x + 24, 18, 34, 34, 0x05070c, 0.65).setOrigin(0.5, 1).setVisible(false);

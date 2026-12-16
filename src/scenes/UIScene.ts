@@ -33,6 +33,13 @@ import { QuickCraftSidebar } from '../ui/QuickCraftSidebar';
 import { CampSanctuarySystem } from '../systems/CampSanctuarySystem';
 import { QuestSystem } from '../systems/QuestSystem';
 import { SettingsManager } from '../systems/SettingsManager';
+import {
+  GOTHIC_COLORS,
+  GOTHIC_TEXT,
+  drawGothicPanel,
+  drawSlantedGothicBar,
+  isReducedMotionEnabled
+} from '../ui/GothicTheme';
 import { CinematicDialoguePlayer, type CinematicDialogueConfig } from '../ui/CinematicDialoguePlayer';
 import { lerpColor } from '../systems/TimeSystem';
 import type { GameScene } from './GameScene';
@@ -226,14 +233,24 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
   public skillTreeModal?: SkillTreeModal;
   public lastModalCloseTime: number = 0;
 
-  // V1.4 - P6: Thanh Độ Ổn Định Phong Ấn (Boss Seal Bar)
+  // V1.4 - P6 & HW-DEV05-UIUX-01 (M2): Thanh Máu Boss Gothic + Delayed Damage Trail + Boss Seal Bar
   private bossHealthContainer!: Phaser.GameObjects.Container;
-  private bossHealthFill!: Phaser.GameObjects.Rectangle;
+  private bossHealthPanelGfx!: Phaser.GameObjects.Graphics;
+  private bossHealthBarGfx!: Phaser.GameObjects.Graphics;
   private bossHealthText!: Phaser.GameObjects.Text;
+  private bossPhaseText!: Phaser.GameObjects.Text;
   private bossHealthDisplay = '';
+  private bossCurrentRatio = 1;
+  private bossTrailRatio = 1;
+  private bossTrailHoldMs = 0;
+  private bossLastName = '';
   private horseBar!: Phaser.GameObjects.Container;
-  private horseFill!: Phaser.GameObjects.Rectangle;
+  private horsePanelGfx!: Phaser.GameObjects.Graphics;
+  private horseBarGfx!: Phaser.GameObjects.Graphics;
   private horseText!: Phaser.GameObjects.Text;
+  private horseCurrentRatio = 1;
+  private horseTrailRatio = 1;
+  private horseTrailHoldMs = 0;
   private bossSealContainer!: Phaser.GameObjects.Container;
   private bossSealTitleText!: Phaser.GameObjects.Text;
   private bossSealBg!: Phaser.GameObjects.Graphics;
@@ -383,9 +400,9 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
       fontFamily: '"Noto Serif", Georgia, serif',
       fontSize: '10.5px',
       fontStyle: 'bold',
-      color: '#fff2d6',
-      stroke: '#1c0506',
-      strokeThickness: 2.5
+      color: '#fff9e8',
+      stroke: '#090605',
+      strokeThickness: 3
     }).setOrigin(0.5, 0.5).setDepth(8053);
 
     // Giá trị Thể Lực & Tinh Thần gọn gàng bên đầu vát của mỗi thanh
@@ -423,10 +440,10 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
     }).setOrigin(0, 0.5).setDepth(8053);
 
     // 2. Hàng huy hiệu trạng thái phụ gọn gàng bên dưới 3 thanh vát chéo (x=84, y=77, h=17)
-    const lanternOffKey = this.ensureBakedUITexture('ui_hw_lantern_off_v5_d', 74, 17, (g, pad) => {
-      g.fillStyle(0x0b0e14, 0.9);
+    const lanternOffKey = this.ensureBakedUITexture('ui_hw_lantern_off_v6_gothic', 74, 17, (g, pad) => {
+      g.fillStyle(GOTHIC_COLORS.bgPanel, 0.94);
       g.fillRoundedRect(pad, pad, 74, 17, 3);
-      g.lineStyle(1, 0x7a603a, 0.85);
+      g.lineStyle(1.1, GOTHIC_COLORS.bronzeMuted, 0.9);
       g.strokeRoundedRect(pad, pad, 74, 17, 3);
     });
     this.lanternStatusBg = this.add.image(84 + 37, 77 + 8.5, lanternOffKey).setDepth(8050);
@@ -492,17 +509,21 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
     const questBoxX = 1270 - questBoxW; // 982
     const questBoxY = 10;
 
-    const initQuestKey = this.ensureBakedUITexture(`ui_hw_quest_bg_${questBoxW}x82_v4_c`, questBoxW, 82, (g, pad) => {
-      g.fillStyle(0x0b0e14, 0.92);
-      g.fillRoundedRect(pad, pad, questBoxW, 82, 6);
-      g.fillStyle(0x1a140e, 0.95);
-      g.fillRoundedRect(pad + 2, pad + 2, questBoxW - 4, 21, { tl: 5, tr: 5, bl: 0, br: 0 });
-      g.lineStyle(1, 0xa17d42, 0.55);
-      g.lineBetween(pad + 8, pad + 23, pad + questBoxW - 8, pad + 23);
-      g.lineStyle(1.4, 0xcfa04c, 0.9);
-      g.strokeRoundedRect(pad, pad, questBoxW, 82, 6);
-      g.fillStyle(0xd9a13f, 0.9);
-      g.fillRect(pad + 1, pad + 5, 3, 72);
+    const initQuestKey = this.ensureBakedUITexture(`ui_hw_quest_bg_${questBoxW}x82_v5_gothic`, questBoxW, 82, (g, pad) => {
+      drawGothicPanel(g, pad, pad, questBoxW, 82, {
+        fillColor: GOTHIC_COLORS.bgPanel,
+        fillAlpha: 0.93,
+        borderColor: GOTHIC_COLORS.bronze,
+        radius: 6,
+        rivets: true,
+        topAccent: false
+      });
+      g.fillStyle(GOTHIC_COLORS.bgPanelElevated, 0.95);
+      g.fillRoundedRect(pad + 3, pad + 3, questBoxW - 6, 19, { tl: 4, tr: 4, bl: 0, br: 0 });
+      g.lineStyle(1, GOTHIC_COLORS.bronze, 0.58);
+      g.lineBetween(pad + 10, pad + 23, pad + questBoxW - 10, pad + 23);
+      g.fillStyle(GOTHIC_COLORS.bronzeBright, 0.9);
+      g.fillRect(pad + 2, pad + 6, 2.5, 70);
     });
     this.questBg = this.add.image(questBoxX - 2, questBoxY - 2, initQuestKey).setOrigin(0, 0).setDepth(8000);
 
@@ -570,14 +591,18 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
     this.zoneBadgeContainer = this.add.container(questBoxX, questBoxY + 86);
     this.zoneBadgeContainer.setDepth(8000);
 
-    const zoneBadgeTexKey = this.ensureBakedUITexture(`ui_hw_zone_badge_${questBoxW}x22_v4_c`, questBoxW, 22, (g, pad) => {
-      g.fillStyle(0x0b0e14, 0.92);
-      g.fillRoundedRect(pad, pad, questBoxW, 22, 4);
-      g.lineStyle(1.1, 0xa17d42, 0.86);
-      g.strokeRoundedRect(pad, pad, questBoxW, 22, 4);
-      g.fillStyle(0x261c10, 0.95);
+    const zoneBadgeTexKey = this.ensureBakedUITexture(`ui_hw_zone_badge_${questBoxW}x22_v5_gothic`, questBoxW, 22, (g, pad) => {
+      drawGothicPanel(g, pad, pad, questBoxW, 22, {
+        fillColor: GOTHIC_COLORS.bgPanel,
+        fillAlpha: 0.94,
+        borderColor: GOTHIC_COLORS.bronze,
+        radius: 4,
+        rivets: false,
+        topAccent: false
+      });
+      g.fillStyle(GOTHIC_COLORS.bgSlotActive, 0.96);
       g.fillRoundedRect(pad + questBoxW - 80, pad + 2, 77, 18, 3);
-      g.lineStyle(1, 0xd9aa50, 0.85);
+      g.lineStyle(1, GOTHIC_COLORS.bronzeBright, 0.9);
       g.strokeRoundedRect(pad + questBoxW - 80, pad + 2, 77, 18, 3);
     });
     this.zoneBadgeBg = this.add.image(-2, -2, zoneBadgeTexKey).setOrigin(0, 0);
@@ -613,13 +638,17 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
     const timeBoxX = 788;
     const timeBoxY = 10;
 
-    const timeBgTexKey = this.ensureBakedUITexture('ui_hw_time_bg_186x60_v3_c', 186, 60, (g, pad) => {
-      g.fillStyle(0x0c1017, 0.91);
-      g.fillRoundedRect(pad, pad, 186, 60, 6);
-      g.fillStyle(0x18130e, 0.92);
-      g.fillRoundedRect(pad + 2, pad + 2, 182, 17, { tl: 5, tr: 5, bl: 0, br: 0 });
-      g.lineStyle(1.3, 0xc99a45, 0.86);
-      g.strokeRoundedRect(pad, pad, 186, 60, 6);
+    const timeBgTexKey = this.ensureBakedUITexture('ui_hw_time_bg_186x60_v4_gothic', 186, 60, (g, pad) => {
+      drawGothicPanel(g, pad, pad, 186, 60, {
+        fillColor: GOTHIC_COLORS.bgPanel,
+        fillAlpha: 0.93,
+        borderColor: GOTHIC_COLORS.bronze,
+        radius: 6,
+        rivets: true,
+        topAccent: false
+      });
+      g.fillStyle(GOTHIC_COLORS.bgPanelElevated, 0.94);
+      g.fillRoundedRect(pad + 3, pad + 3, 180, 16, { tl: 4, tr: 4, bl: 0, br: 0 });
     });
     this.timeWidgetBg = this.add.image(timeBoxX + 93, timeBoxY + 30, timeBgTexKey).setDepth(8000);
 
@@ -1551,35 +1580,30 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
       this.quickSlotContainer.add(hotbarBgImg);
     }
 
-    // 1. Nền khung gỗ tối viền đồng cổ + Vách ngăn chạm khắc (cache 1 Image duy nhất thay vì 2 Graphics)
-    const hotbarFrameKey = this.ensureBakedUITexture('ui_hw_hotbar_frame_v1', totalW, totalH, (g, pad) => {
+    // 1. Nền khung sắt rèn Gothic viền đồng cổ + Vách ngăn chạm khắc (cache 1 Image duy nhất)
+    const hotbarFrameKey = this.ensureBakedUITexture('ui_hw_hotbar_frame_v2_gothic', totalW, totalH, (g, pad) => {
       const cx = totalW / 2 + pad;
       const cy = totalH / 2 + pad;
-      g.fillStyle(0x140e09, 0.94);
-      g.fillRoundedRect(pad, pad, totalW, totalH, 6);
-      g.lineStyle(1.5, 0x5c4224, 0.9);
-      g.strokeRoundedRect(pad, pad, totalW, totalH, 6);
-      g.lineStyle(1, 0x8c6d3b, 0.35);
-      g.strokeRoundedRect(pad + 1.5, pad + 1.5, totalW - 3, totalH - 3, 5);
+      drawGothicPanel(g, pad, pad, totalW, totalH, {
+        fillColor: GOTHIC_COLORS.bgPanel,
+        fillAlpha: 0.95,
+        borderColor: GOTHIC_COLORS.bronze,
+        radius: 6,
+        rivets: true,
+        topAccent: true
+      });
 
-      // 4 đinh tán đồng ở 4 góc khung chính
-      g.fillStyle(0xb89058, 0.9);
-      g.fillRect(pad + 3, pad + 3, 2, 2);
-      g.fillRect(pad + totalW - 5, pad + 3, 2, 2);
-      g.fillRect(pad + 3, pad + totalH - 5, 2, 2);
-      g.fillRect(pad + totalW - 5, pad + totalH - 5, 2, 2);
-
-      // Vách gỗ chạm khắc phân cách cụm Túi Đồ & Trang Bị (relative x = 88..96)
-      g.fillStyle(0x2d1e12, 0.95);
+      // Vách sắt rèn chạm khắc phân cách cụm Túi Đồ & Trang Bị (relative x = 88..96)
+      g.fillStyle(GOTHIC_COLORS.bgPanelElevated, 0.98);
       g.fillRoundedRect(cx + 88, cy - 20, 8, 40, 2);
-      g.lineStyle(1.2, 0x5c4224, 0.9);
+      g.lineStyle(1.2, GOTHIC_COLORS.bronzeMuted, 0.9);
       g.strokeRoundedRect(cx + 88, cy - 20, 8, 40, 2);
-      g.lineStyle(1.5, 0x8a6d3b, 0.85);
+      g.lineStyle(1.4, GOTHIC_COLORS.bronze, 0.85);
       g.lineBetween(cx + 92, cy - 18, cx + 92, cy + 18);
       g.lineBetween(cx + 102, cy - 14, cx + 102, cy + 14);
-      g.fillStyle(0xd4af37, 0.95);
+      g.fillStyle(GOTHIC_COLORS.bronzeGold, 0.95);
       g.fillCircle(cx + 92, cy, 2.5);
-      g.fillStyle(0xb89058, 0.9);
+      g.fillStyle(GOTHIC_COLORS.bronzeBright, 0.9);
       g.fillRect(cx + 90, cy - 18, 4, 2);
       g.fillRect(cx + 90, cy + 16, 4, 2);
     });
@@ -1877,18 +1901,20 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
     const gap = 4;
     const startY = -barH / 2 + 5 + btnSize / 2;
 
-    // Nền cột gỗ tối nối liền 7 ô + các khớp nối kim loại (cache 1 Image duy nhất)
-    const vbarTexKey = this.ensureBakedUITexture('ui_hw_vbar_frame_v3', barW, barH, (g, pad) => {
+    // Nền cột sắt rèn Gothic nối liền 7 ô + các khớp nối đồng cổ (cache 1 Image duy nhất)
+    const vbarTexKey = this.ensureBakedUITexture('ui_hw_vbar_frame_v4_gothic', barW, barH, (g, pad) => {
       const cx = barW / 2 + pad;
       const cy = barH / 2 + pad;
-      g.fillStyle(0x140e09, 0.94);
-      g.fillRoundedRect(pad, pad, barW, barH, 6);
-      g.lineStyle(1.5, 0x5c4224, 0.9);
-      g.strokeRoundedRect(pad, pad, barW, barH, 6);
-      g.lineStyle(1, 0x8c6d3b, 0.35);
-      g.strokeRoundedRect(pad + 1.5, pad + 1.5, barW - 3, barH - 3, 5);
+      drawGothicPanel(g, pad, pad, barW, barH, {
+        fillColor: GOTHIC_COLORS.bgPanel,
+        fillAlpha: 0.95,
+        borderColor: GOTHIC_COLORS.bronze,
+        radius: 6,
+        rivets: false,
+        topAccent: false
+      });
 
-      g.fillStyle(0xb89058, 0.9);
+      g.fillStyle(GOTHIC_COLORS.bronzeBright, 0.9);
       g.fillRect(pad + 3, pad + 3, 2, 2);
       g.fillRect(pad + barW - 5, pad + 3, 2, 2);
       g.fillRect(pad + 3, pad + barH - 5, 2, 2);
@@ -1897,10 +1923,10 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
       for (let i = 0; i < 6; i++) {
         const btnY = startY + i * (btnSize + gap);
         const linkY = cy + btnY + btnSize / 2 + gap / 2;
-        g.fillStyle(0x4a351f, 0.9);
+        g.fillStyle(GOTHIC_COLORS.ironMid, 0.9);
         g.fillRect(cx - 3, linkY - 1.5, 6, 3);
-        g.fillStyle(0xb89058, 0.9);
-        g.fillCircle(cx, linkY, 1.2);
+        g.fillStyle(GOTHIC_COLORS.bronzeBright, 0.9);
+        g.fillCircle(cx, linkY, 1.3);
       }
     });
     this.verticalTaskbarBg = this.add.image(0, 0, vbarTexKey);
@@ -2330,6 +2356,7 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
     }
     this.updatePanicVignette(time);
     this.redrawStats(time, _delta); // Cập nhật mượt các thanh chỉ số & ghost trail theo thời gian thực
+    this.updateBossBarTrails(_delta);
   }
 
   private updatePanicVignette(time: number = 0): void {
@@ -2597,10 +2624,10 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
       const cam = gameScene.cameras.main;
       const sx = (this.promptWorldTarget.x - cam.worldView.x) * cam.zoom;
       const sy = (this.promptWorldTarget.y - cam.worldView.y) * cam.zoom - 36;
-      // C4-12-30: Khoảng cách an toàn tránh mép màn hình, thanh chỉ số HUD trên cùng và Quickslots đáy
+      // C4-12-30 & HW-DEV05-UIUX-01 (M2): Khoảng cách an toàn + làm tròn nguyên pixel chống rung giật
       this.promptContainer.setPosition(
-        Phaser.Math.Clamp(sx, 180, 1100),
-        Phaser.Math.Clamp(sy, 60, 620)
+        Math.round(Phaser.Math.Clamp(sx, 180, 1100)),
+        Math.round(Phaser.Math.Clamp(sy, 64, 620))
       );
       if (this.promptText) {
         this.promptText.setPosition(0, 0);
@@ -3041,20 +3068,26 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
       this.questBgSprite.setVisible(this.hudVisible);
     }
 
-    const questTexKey = this.ensureBakedUITexture(`ui_hw_quest_bg_${questBoxW}x${questBoxH}_v4_c`, questBoxW, questBoxH, (g, pad) => {
-      g.fillStyle(0x0b0e14, 0.92);
-      g.fillRoundedRect(pad, pad, questBoxW, questBoxH, 6);
-      const headerH = Math.min(21, questBoxH - 4);
-      g.fillStyle(0x1a140e, 0.95);
-      g.fillRoundedRect(pad + 2, pad + 2, questBoxW - 4, headerH, { tl: 5, tr: 5, bl: 0, br: 0 });
-      if (questBoxH > 30) {
-        g.lineStyle(1, 0xa17d42, 0.55);
-        g.lineBetween(pad + 8, pad + 23, pad + questBoxW - 8, pad + 23);
+    const questTexKey = this.ensureBakedUITexture(`ui_hw_quest_bg_${questBoxW}x${questBoxH}_v5_gothic`, questBoxW, questBoxH, (g, pad) => {
+      drawGothicPanel(g, pad, pad, questBoxW, questBoxH, {
+        fillColor: GOTHIC_COLORS.bgPanel,
+        fillAlpha: 0.93,
+        borderColor: GOTHIC_COLORS.bronze,
+        radius: 6,
+        rivets: questBoxH >= 40,
+        topAccent: false
+      });
+      const headerH = Math.min(19, questBoxH - 6);
+      if (headerH > 4) {
+        g.fillStyle(GOTHIC_COLORS.bgPanelElevated, 0.95);
+        g.fillRoundedRect(pad + 3, pad + 3, questBoxW - 6, headerH, { tl: 4, tr: 4, bl: 0, br: 0 });
       }
-      g.lineStyle(1.4, 0xcfa04c, 0.9);
-      g.strokeRoundedRect(pad, pad, questBoxW, questBoxH, 6);
-      g.fillStyle(0xd9a13f, 0.9);
-      g.fillRect(pad + 1, pad + 5, 3, questBoxH - 10);
+      if (questBoxH > 30) {
+        g.lineStyle(1, GOTHIC_COLORS.bronze, 0.58);
+        g.lineBetween(pad + 10, pad + 23, pad + questBoxW - 10, pad + 23);
+      }
+      g.fillStyle(GOTHIC_COLORS.bronzeBright, 0.9);
+      g.fillRect(pad + 2, pad + 6, 2.5, Math.max(8, questBoxH - 12));
     });
     if (this.questBg.texture?.key !== questTexKey) {
       this.questBg.setTexture(questTexKey);
@@ -3430,21 +3463,36 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
       if (this.lastPromptText !== prompt) {
         this.lastPromptText = prompt;
         this.promptText.setText(prompt);
-        const textW = this.promptText.width;
-        const textH = this.promptText.height;
-        const padX = 14;
-        const padY = 6;
-        const pillW = textW + padX * 2;
-        const pillH = textH + padY * 2;
+        const textW = Math.ceil(this.promptText.width);
+        const textH = Math.ceil(this.promptText.height);
+        const padX = 18;
+        const padY = 7;
+        const pillW = Math.max(96, textW + padX * 2);
+        const pillH = Math.max(28, textH + padY * 2);
 
         this.promptBg.clear();
-        // V14-P8-12: Gỗ tối viền đồng xỉn với đường chỉ ấm bên trong
-        this.promptBg.fillStyle(0x15110d, 0.88);
-        this.promptBg.fillRoundedRect(-pillW / 2, -pillH / 2, pillW, pillH, 6);
-        this.promptBg.lineStyle(1.5, 0x7a5e30, 0.9);
-        this.promptBg.strokeRoundedRect(-pillW / 2, -pillH / 2, pillW, pillH, 6);
-        this.promptBg.lineStyle(1, 0x9c774b, 0.35);
-        this.promptBg.strokeRoundedRect(-pillW / 2 + 1, -pillH / 2 + 1, pillW - 2, pillH - 2, 5);
+        // HW-DEV05-UIUX-01 (M2): Khung nhãn tương tác sắt rèn Gothic chạm khắc + chấm kim cương đồng 2 đầu
+        drawGothicPanel(this.promptBg, -pillW / 2, -pillH / 2, pillW, pillH, {
+          fillColor: GOTHIC_COLORS.bgPanel,
+          fillAlpha: 0.94,
+          borderColor: GOTHIC_COLORS.bronzeBright,
+          radius: 5,
+          rivets: false,
+          topAccent: true
+        });
+        // Hai hạt đồng nhỏ cân đối ở mép trái/phải
+        const drawPip = (px: number) => {
+          this.promptBg.fillStyle(GOTHIC_COLORS.bronzeGold, 0.92);
+          this.promptBg.beginPath();
+          this.promptBg.moveTo(px, -3);
+          this.promptBg.lineTo(px + 3, 0);
+          this.promptBg.lineTo(px, 3);
+          this.promptBg.lineTo(px - 3, 0);
+          this.promptBg.closePath();
+          this.promptBg.fillPath();
+        };
+        drawPip(-pillW / 2 + 8);
+        drawPip(pillW / 2 - 8);
       }
 
       // Chỉ cập nhật alpha khi có chênh lệch đáng kể tránh ghi đè liên tục
@@ -4155,17 +4203,18 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
 
     const severity = this.resolvePopupSeverity(msg, explicitSeverity);
     const palette: Record<'success' | 'info' | 'warning' | 'danger', { text: string; border: number; bg: number }> = {
-      success: { text: '#66d99a', border: 0x38b87c, bg: 0x101c15 },
-      info: { text: '#E8DFC8', border: 0x8d7b56, bg: 0x151813 },
-      warning: { text: '#f3b64e', border: 0xC8963E, bg: 0x20180d },
-      danger: { text: '#ff7675', border: 0xc0392b, bg: 0x241010 }
+      success: { text: GOTHIC_TEXT.success, border: GOTHIC_COLORS.success, bg: GOTHIC_COLORS.successDark },
+      info: { text: GOTHIC_TEXT.ivory, border: GOTHIC_COLORS.bronze, bg: GOTHIC_COLORS.bgPanel },
+      warning: { text: GOTHIC_TEXT.warning, border: GOTHIC_COLORS.warning, bg: GOTHIC_COLORS.warningDark },
+      danger: { text: GOTHIC_TEXT.danger, border: GOTHIC_COLORS.danger, bg: GOTHIC_COLORS.dangerDark }
     };
     const style = palette[severity];
-    const inset = 14;
-    const lift = 20;
+    const inset = 24;
+    const lift = 18;
     const viewW = this.scale.gameSize.width;
     const viewH = this.scale.gameSize.height;
-    const maxTextW = Math.min(preferredWidth, Math.max(1, viewW - 2 * inset - 36));
+    // HW-DEV05-UIUX-01 (M2): Khống chế maxTextW an toàn (<= 560px) chống tràn viền/cắt chữ trên mọi độ phân giải
+    const maxTextW = Math.min(preferredWidth, 560, Math.max(220, viewW - 2 * inset - 52));
 
     // Không để popup toast đè lên các modal toàn màn hình (SkillTree, Journal, Crafting, Map, Pause)
     if (
@@ -4207,25 +4256,30 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
       Math.max(1, viewH - 2 * inset - lift - 18) / Math.max(1, popup.height));
     popup.setScale(textScale);
 
-    const boxW = Math.min(viewW - 2 * inset, Math.max(220, Math.ceil(popup.displayWidth) + 36));
-    const boxH = Math.max(38, Math.ceil(popup.displayHeight) + 18);
+    const boxW = Math.min(viewW - 2 * inset, Math.max(240, Math.ceil(popup.displayWidth) + 46));
+    const boxH = Math.max(40, Math.ceil(popup.displayHeight) + 22);
     const isZoneBannerVisible = Boolean(
       this.zoneBannerContainer &&
       this.zoneBannerContainer.visible &&
       (this.zoneBannerContainer.alpha > 0.02 || this.zoneBannerTween?.isPlaying?.())
     );
-    const bossPanelBottom = this.bossSealContainer?.visible ? 185 : this.bossHealthContainer?.visible ? (this.horseBar?.visible ? 170 : 135) : 0;
+    const bossPanelBottom = this.bossSealContainer?.visible ? 205 : this.bossHealthContainer?.visible ? (this.horseBar?.visible ? 208 : 162) : 0;
     const preferredY = this.bossHealthContainer?.visible && this.horseBar?.visible
-      ? viewH - 76 - boxH / 2
-      : Math.max(isZoneBannerVisible ? 172 : 114, bossPanelBottom > 0 ? bossPanelBottom + lift + boxH / 2 : 0);
-    const startY = Phaser.Math.Clamp(preferredY, inset + lift + boxH / 2, viewH - inset - boxH / 2);
+      ? viewH - 86 - boxH / 2
+      : Math.max(isZoneBannerVisible ? 176 : 118, bossPanelBottom > 0 ? bossPanelBottom + lift + boxH / 2 : 0);
+    const startY = Math.round(Phaser.Math.Clamp(preferredY, inset + lift + boxH / 2, viewH - inset - boxH / 2));
     bg.clear();
-    bg.fillStyle(style.bg, 0.94);
-    bg.fillRoundedRect(-boxW / 2, -boxH / 2, boxW, boxH, 6);
-    bg.lineStyle(1.5, style.border, 0.9);
-    bg.strokeRoundedRect(-boxW / 2, -boxH / 2, boxW, boxH, 6);
+    drawGothicPanel(bg, -boxW / 2, -boxH / 2, boxW, boxH, {
+      fillColor: style.bg,
+      fillAlpha: 0.96,
+      borderColor: style.border,
+      borderAlpha: 0.95,
+      radius: 6,
+      rivets: true,
+      topAccent: true
+    });
 
-    container.setPosition(viewW / 2, startY);
+    container.setPosition(Math.round(viewW / 2), startY);
     container.setAlpha(1);
     container.setVisible(true);
 
@@ -4772,28 +4826,137 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
   }
 
   // ===========================================================================
-  // V1.4 - P6: THANH ĐỘ ỔN ĐỊNH PHONG ẤN (BOSS SEAL PROGRESS BAR)
+  // V1.4 - P6 & HW-DEV05-UIUX-01 (M2): THANH MÁU BOSS GOTHIC CÓ DELAYED DAMAGE TRAIL
   // ===========================================================================
   private buildBossHealthBar(): void {
-    this.bossHealthContainer = this.add.container(640, 113).setDepth(8600).setVisible(false);
-    const panel = this.add.graphics().fillStyle(0x120e0a, 0.94);
-    panel.fillRoundedRect(-208, -18, 416, 40, 6);
-    panel.lineStyle(1, 0xa88b54).strokeRoundedRect(-208, -18, 416, 40, 6);
-    panel.fillStyle(0x351c25).fillRect(-192, 11, 384, 5);
-    this.bossHealthFill = this.add.rectangle(-192, 11, 384, 5, 0xb63d32).setOrigin(0, 0);
-    this.bossHealthText = HDTextHelper.createText(this, 0, -3, '', {
-      fontSize: '13px', fontStyle: 'bold', color: '#e8dfc8', stroke: '#120e0a', strokeThickness: 2
-    }).setOrigin(0.5);
-    this.horseBar = this.add.container(0, 39).setVisible(false);
-    const base = this.add.graphics().fillStyle(0x101b19, .95).fillRoundedRect(-162, -14, 324, 30, 5)
-      .lineStyle(1, 0x70bba4).strokeRoundedRect(-162, -14, 324, 30, 5)
-      .fillStyle(0x253d37).fillRect(-150, 6, 300, 4);
-    this.horseFill = this.add.rectangle(-150, 6, 300, 4, 0x55dfb0).setOrigin(0);
-    this.horseText = HDTextHelper.createText(this, 0, -4, '', {
-      fontSize: '12px', fontStyle: 'bold', color: '#cbffdf', stroke: '#101b19', strokeThickness: 2
-    }).setOrigin(.5);
-    this.horseBar.add([base, this.horseFill, this.horseText]);
-    this.bossHealthContainer.add([panel, this.bossHealthFill, this.bossHealthText, this.horseBar]);
+    this.bossHealthContainer = this.add.container(640, 108).setDepth(8600).setVisible(false);
+    this.bossHealthPanelGfx = this.add.graphics();
+    this.bossHealthBarGfx = this.add.graphics();
+
+    this.bossHealthText = HDTextHelper.createText(this, 0, -14, '', {
+      fontFamily: GOTHIC_TEXT.fontSerif,
+      fontSize: '14px',
+      fontStyle: 'bold',
+      color: GOTHIC_TEXT.ivory,
+      stroke: GOTHIC_TEXT.strokeDark,
+      strokeThickness: 3
+    }).setOrigin(0.5, 0.5);
+
+    this.bossPhaseText = HDTextHelper.createText(this, 0, 21, '', {
+      fontSize: '10.5px',
+      fontStyle: 'bold',
+      color: GOTHIC_TEXT.gold,
+      stroke: GOTHIC_TEXT.strokeDark,
+      strokeThickness: 2
+    }).setOrigin(0.5, 0.5);
+
+    this.horseBar = this.add.container(0, 56).setVisible(false);
+    this.horsePanelGfx = this.add.graphics();
+    this.horseBarGfx = this.add.graphics();
+    this.horseText = HDTextHelper.createText(this, 0, -11, '', {
+      fontSize: '11.5px',
+      fontStyle: 'bold',
+      color: GOTHIC_TEXT.spectral,
+      stroke: '#081412',
+      strokeThickness: 2.5
+    }).setOrigin(0.5, 0.5);
+    this.horseBar.add([this.horsePanelGfx, this.horseBarGfx, this.horseText]);
+
+    this.bossHealthContainer.add([
+      this.bossHealthPanelGfx,
+      this.bossHealthBarGfx,
+      this.bossHealthText,
+      this.bossPhaseText,
+      this.horseBar
+    ]);
+  }
+
+  private redrawBossBarGraphics(): void {
+    if (!this.bossHealthPanelGfx || !this.bossHealthBarGfx) return;
+    const hasPhase = !!this.bossPhaseText?.text;
+    const panelW = 500;
+    const panelH = hasPhase ? 60 : 48;
+    const panelY = -28;
+
+    this.bossHealthPanelGfx.clear();
+    drawGothicPanel(this.bossHealthPanelGfx, -panelW / 2, panelY, panelW, panelH, {
+      fillColor: GOTHIC_COLORS.bgPanel,
+      fillAlpha: 0.94,
+      borderColor: GOTHIC_COLORS.bronze,
+      radius: 6,
+      rivets: true,
+      topAccent: true
+    });
+
+    this.bossHealthBarGfx.clear();
+    drawSlantedGothicBar(this.bossHealthBarGfx, -226, -1, 452, 12, this.bossCurrentRatio, {
+      slant: 8,
+      trackColor: GOTHIC_COLORS.hpTrack,
+      fillColor: GOTHIC_COLORS.hpFill,
+      highlightColor: GOTHIC_COLORS.hpHighlight,
+      trailRatio: this.bossTrailRatio,
+      trailColor: GOTHIC_COLORS.damageTrail,
+      borderColor: GOTHIC_COLORS.bronzeBright,
+      endCaps: true
+    });
+
+    if (this.horseBar?.visible && this.horsePanelGfx && this.horseBarGfx) {
+      this.horsePanelGfx.clear();
+      drawGothicPanel(this.horsePanelGfx, -192, -23, 384, 38, {
+        fillColor: 0x0d1917,
+        fillAlpha: 0.94,
+        borderColor: GOTHIC_COLORS.spectralFill,
+        radius: 5,
+        rivets: false,
+        topAccent: true
+      });
+      this.horseBarGfx.clear();
+      drawSlantedGothicBar(this.horseBarGfx, -172, 1, 344, 8, this.horseCurrentRatio, {
+        slant: 6,
+        trackColor: GOTHIC_COLORS.spectralTrack,
+        fillColor: GOTHIC_COLORS.spectralFill,
+        highlightColor: GOTHIC_COLORS.spectralHighlight,
+        trailRatio: this.horseTrailRatio,
+        trailColor: GOTHIC_COLORS.damageTrail,
+        borderColor: GOTHIC_COLORS.spectralHighlight,
+        endCaps: false
+      });
+    }
+  }
+
+  private updateBossBarTrails(deltaMs: number): void {
+    if (!this.bossHealthContainer?.visible) return;
+    const dt = Math.min(deltaMs || 16.67, 64);
+    const reduced = isReducedMotionEnabled();
+    let dirty = false;
+
+    if (this.bossTrailRatio > this.bossCurrentRatio + 0.002) {
+      if (reduced) {
+        this.bossTrailRatio = this.bossCurrentRatio;
+        dirty = true;
+      } else if (this.bossTrailHoldMs > 0) {
+        this.bossTrailHoldMs = Math.max(0, this.bossTrailHoldMs - dt);
+      } else {
+        this.bossTrailRatio = Math.max(this.bossCurrentRatio, this.bossTrailRatio - dt * 0.00075);
+        dirty = true;
+      }
+    }
+
+    if (this.horseBar?.visible && this.horseTrailRatio > this.horseCurrentRatio + 0.002) {
+      if (reduced) {
+        this.horseTrailRatio = this.horseCurrentRatio;
+        dirty = true;
+      } else if (this.horseTrailHoldMs > 0) {
+        this.horseTrailHoldMs = Math.max(0, this.horseTrailHoldMs - dt);
+      } else {
+        this.horseTrailRatio = Math.max(this.horseCurrentRatio, this.horseTrailRatio - dt * 0.0008);
+        dirty = true;
+      }
+    }
+
+    if (dirty) {
+      this.redrawBossBarGraphics();
+    }
   }
 
   public updateBossHealth(name?: string, hp = 0, maxHp = 1, phase?: string,
@@ -4803,29 +4966,58 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
     const current = Phaser.Math.Clamp(Math.round(hp), 0, maximum);
     const wasVisible = this.bossHealthContainer.visible;
     this.bossHealthContainer.setVisible(this.hudVisible && !!name);
-    if (!name) return;
+    if (!name) {
+      this.bossHealthDisplay = '';
+      this.bossLastName = '';
+      return;
+    }
     const showingHorse = !!horse && !this.horseBar.visible;
-    if (phase && (!wasVisible || showingHorse) && this.activePopup?.visible && this.activePopup.y < (horse ? 235 : 160)) {
+    if (phase && (!wasVisible || showingHorse) && this.activePopup?.visible && this.activePopup.y < (horse ? 235 : 165)) {
       this.activePopupTween?.stop();
       this.activePopup.setVisible(false);
       this.activePopup = undefined;
       this.activePopupTween = undefined;
     }
     this.zoneBannerContainer?.setVisible(false);
-    const label = name + '  ' + current + ' / ' + maximum + ' HP' + (phase ? '\n'+phase : '');
-    this.bossHealthText.setFontSize(phase ? 11 : 13);
-    this.bossHealthText.setAlign('center').setY(-3);
-    const horseLabel = horse ? 'Chiến Mã U Linh  ' + horse.hp + ' / ' + horse.maxHp +
-      ' HP' + (horse.warning ? '  ·  ' + horse.warning : '') : '';
-    if (this.bossHealthDisplay === label + horseLabel) return;
-    this.bossHealthDisplay = label + horseLabel;
-    this.horseBar.setVisible(!!horse);
-    if (horse) {
-      this.horseText.setText(horseLabel);
-      this.horseFill.setDisplaySize(300 * horse.hp / horse.maxHp, 4);
+
+    const newRatio = Phaser.Math.Clamp(current / maximum, 0, 1);
+    const isNewBoss = !wasVisible || this.bossLastName !== name;
+    this.bossLastName = name;
+    if (isNewBoss || newRatio > this.bossTrailRatio) {
+      this.bossTrailRatio = newRatio;
+      this.bossTrailHoldMs = 0;
+    } else if (newRatio < this.bossCurrentRatio) {
+      this.bossTrailHoldMs = 360;
     }
-    this.bossHealthText.setText(label);
-    this.bossHealthFill.setDisplaySize(384 * current / maximum, 5);
+    this.bossCurrentRatio = newRatio;
+
+    const headerLabel = `${name.toUpperCase()}   ${current} / ${maximum} HP`;
+    const phaseLabel = phase ? `✦ ${phase} ✦` : '';
+    const horseLabel = horse
+      ? `CHIẾN MÃ U LINH   ${Math.round(horse.hp)} / ${Math.round(horse.maxHp)} HP${horse.warning ? '  ·  ' + horse.warning : ''}`
+      : '';
+    const cacheKey = `${headerLabel}|${phaseLabel}|${horseLabel}`;
+    if (this.bossHealthDisplay === cacheKey) return;
+    this.bossHealthDisplay = cacheKey;
+
+    this.bossHealthText.setText(headerLabel);
+    this.bossPhaseText.setText(phaseLabel).setVisible(!!phaseLabel);
+    this.horseBar.setVisible(!!horse);
+    this.horseBar.setY(phaseLabel ? 58 : 46);
+    if (horse) {
+      const hMax = Math.max(1, horse.maxHp);
+      const hRatio = Phaser.Math.Clamp(horse.hp / hMax, 0, 1);
+      if (showingHorse || hRatio > this.horseTrailRatio) {
+        this.horseTrailRatio = hRatio;
+        this.horseTrailHoldMs = 0;
+      } else if (hRatio < this.horseCurrentRatio) {
+        this.horseTrailHoldMs = 340;
+      }
+      this.horseCurrentRatio = hRatio;
+      this.horseText.setText(horseLabel);
+    }
+
+    this.redrawBossBarGraphics();
   }
 
   private buildBossSealBar(): void {
