@@ -8588,6 +8588,16 @@ export class WorldBuilder {
       const obj = occluders[i];
       if (!obj.active || !obj.visible) continue;
 
+      // HW-DEV05-Q6 (M5): Fast distance early-reject giữ thời gian duyệt < 0.04ms ngay cả trong rừng dày
+      const dx = Math.abs(obj.x - playerX);
+      const dy = Math.abs(obj.y - playerY);
+      if (dx > 210 || dy > 260) {
+        if (obj.alpha !== 1.0) {
+          obj.alpha = 1.0;
+        }
+        continue;
+      }
+
       const halfW = (obj.displayWidth || 80) * 0.46;
       const height = obj.displayHeight || 110;
       const baseY = (obj.getData('occluderBaseY') as number | undefined) ?? obj.y;
@@ -8604,7 +8614,7 @@ export class WorldBuilder {
 
       const targetAlpha = isOccludedBehind ? minAlpha : 1.0;
       if (Math.abs(obj.alpha - targetAlpha) > 0.04) {
-        obj.alpha = Phaser.Math.Linear(obj.alpha, targetAlpha, 0.22);
+        obj.alpha = Phaser.Math.Linear(obj.alpha, targetAlpha, 0.24);
         allSettled = false;
       } else if (obj.alpha !== targetAlpha) {
         obj.alpha = targetAlpha;
