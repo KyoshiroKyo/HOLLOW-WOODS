@@ -23,8 +23,6 @@ import {
   TILE_RESURRECTED_GRASS,
   TILE_RESURRECTED_DIRT_PATH,
   SPRITE_TREE_OAK_1,
-  SPRITE_TREE_OAK_2,
-  SPRITE_TREE_OAK_3,
   SPRITE_BUSH_DENSE_1,
   SPRITE_BUSH_DENSE_2,
   SPRITE_HOLLOW_TREE,
@@ -40,9 +38,7 @@ import {
   SPRITE_GATEHOUSE_GARTH_V15,
   SPRITE_BELL_TOWER_GRAND_V15,
   SPRITE_VILLAGE_WELL_DETAILED_V15,
-  SPRITE_TREE_MIST_PINE_V15,
   SPRITE_TREE_MOSSY_OAK_GRAND_V15,
-  SPRITE_TREE_WEEPING_WILLOW_V15,
   SPRITE_TREE_WITHERED_GNARLED_V15,
   SPRITE_DECAL_WILD_GRASS_V15,
   SPRITE_DECAL_FERN_CLUSTER_V15,
@@ -119,6 +115,8 @@ export class WorldBuilder {
   private tiledMaps = new Map<ZoneId, TiledWorldMap>();
   private nestedGroundParents = new Map<ZoneId, ZoneId>();
   private cullableObjects: CullableObject[] = [];
+  private placedTreeCoords: Array<{ x: number; y: number }> = [];
+  private currentRenderZoneId: ZoneId = 'bellhollow';
   private activeZoneId: ZoneId = 'fog_crossing';
   private campfireUpdateHandler?: (data: { level: number; fuel: number }) => void;
 
@@ -510,9 +508,15 @@ export class WorldBuilder {
     const bounds = this.getTerrainBounds(zone);
     const map = this.tiledMaps.get(id);
 
+    this.currentRenderZoneId = id;
     if (map) {
       if (!this.nestedGroundParents.has(id)) map.renderGround(this.scene);
-      map.renderScenery(this.scene, (image, radius) => this.registerCullable(image, image.x, image.y, radius));
+      map.renderScenery(this.scene, (image, radius, propHeight) => {
+        this.registerCullable(image, image.x, image.y, radius);
+        if (propHeight >= 64) {
+          this.registerOccluder(image, 0.40, image.y);
+        }
+      });
       if (id === 'forgotten_sanctum') this.sanctumAtmosphere = new SanctumAtmosphere(this.scene, map.effects);
     } else if (id === 'fog_crossing') {
       this.renderFogCrossingTerrain(bounds);
@@ -3410,6 +3414,43 @@ export class WorldBuilder {
    * HW-V16-C02: Phân tách tầng Trunk / Canopy theo kiến trúc LAB-01_RESURRECTED_FOREST
    * Shadow (DEPTH_GROUND_TURF + 10) -> Trunk (depth y) -> Canopy (depth y + 0.5, trong treeCanopyGroup) -> Collider chỉ ở chân gốc.
    */
+  private getBiomeTreeTint(zoneId: ZoneId = this.currentRenderZoneId): number {
+    switch (zoneId) {
+      case 'bellhollow':
+      case 'sanctuary_farm':
+        return 0xdce6d2;
+      case 'fog_crossing':
+      case 'outer_woods':
+      case 'crooked_path':
+        return 0xbdccb8;
+      case 'deep_forest':
+      case 'sub_whispering_clearing':
+        return 0x8ea8a2;
+      case 'silent_mire':
+      case 'ancient_rune_puzzle':
+      case 'broken_bell_shrine':
+        return 0x879da4;
+      default:
+        return 0xc6d0c8;
+    }
+  }
+
+  private registerOccluder(obj: Phaser.GameObjects.Image, minAlpha: number = 0.40, baseY?: number): void {
+    obj.setData('occluderMinAlpha', minAlpha);
+    obj.setData('occluderBaseY', Math.round(baseY ?? obj.y));
+    this.treeCanopyGroup.add(obj);
+  }
+
+  private hasNearbyTree(x: number, y: number, minDist: number = 26): boolean {
+    const minDistSq = minDist * minDist;
+    for (let i = 0; i < this.placedTreeCoords.length; i++) {
+      const dx = this.placedTreeCoords[i].x - x;
+      const dy = this.placedTreeCoords[i].y - y;
+      if (dx * dx + dy * dy < minDistSq) return true;
+    }
+    return false;
+  }
+
   private placeResurrectedSplitTree(
     x: number,
     y: number,
@@ -3423,77 +3464,83 @@ export class WorldBuilder {
       this.createTree(x, y, 'Cây Cổ Thụ', withCollider);
       return;
     }
+    if (this.hasNearbyTree(x, y, 26)) {
+      return;
+    }
+    this.placedTreeCoords.push({ x, y });
 
+    const finalTint = tint === 0xffffff ? this.getBiomeTreeTint() : tint;
     const trunkFrame = `tree_${variant}_trunk`;
     const canopyFrame = `tree_${variant}_canopy`;
     const shadowFrame = (variant.includes('broad') || variant.includes('gnarled') || variant.includes('tall'))
       ? 'shadow_tree_large'
       : 'shadow_tree_med';
 
-    const shadow = this.scene.add.image(x, y - 2, ATLAS_RESURRECTED_PROPS, shadowFrame);
+    const rx = Math.round(x);
+    const ry = Math.round(y);
+    const shadow = this.scene.add.image(rx, ry - 2, ATLAS_RESURRECTED_PROPS, shadowFrame);
     shadow.setOrigin(0.5, 0.5).setScale(scale).setAlpha(0.52).setDepth(DEPTH_GROUND_TURF + 10);
-    this.registerCullable(shadow, x, y, 80);
+    this.registerCullable(shadow, rx, ry, 80);
 
-    const trunk = this.scene.add.image(x, y, ATLAS_RESURRECTED_PROPS, trunkFrame);
-    trunk.setOrigin(0.5, 1.0).setScale(scale).setDepth(Math.round(y));
-    if (tint !== 0xffffff) trunk.setTint(tint);
-    this.registerCullable(trunk, x, y, 70);
+    const trunk = this.scene.add.image(rx, ry, ATLAS_RESURRECTED_PROPS, trunkFrame);
+    trunk.setOrigin(0.5, 1.0).setScale(scale).setDepth(ry);
+    if (finalTint !== 0xffffff) trunk.setTint(finalTint);
+    this.registerCullable(trunk, rx, ry, 70);
 
     const trunkH = trunk.displayHeight || 40;
-    const canopy = this.scene.add.image(x, y - trunkH, ATLAS_RESURRECTED_PROPS, canopyFrame);
-    const canopyDepth = isSouthBorder ? Math.max(Math.round(y) + 0.5, 700) : Math.round(y) + 0.5;
+    const canopy = this.scene.add.image(rx, ry - trunkH, ATLAS_RESURRECTED_PROPS, canopyFrame);
+    const canopyDepth = isSouthBorder ? Math.max(ry + 0.5, 700) : ry + 0.5;
     canopy.setOrigin(0.5, 1.0).setScale(scale).setDepth(canopyDepth);
-    if (tint !== 0xffffff) canopy.setTint(tint);
-    this.registerCullable(canopy, x, y - trunkH, 120);
-    this.treeCanopyGroup.add(canopy);
+    if (finalTint !== 0xffffff) canopy.setTint(finalTint);
+    this.registerCullable(canopy, rx, ry - trunkH, 120);
+    this.registerOccluder(canopy, 0.38, ry);
 
     if (withCollider) {
-      this.createStaticBoxColliderCentered(x, y - 4, 18, 10, 'Gốc Cây Cổ Thụ');
+      this.createStaticBoxColliderCentered(rx, ry - 4, 18, 10, 'Gốc Cây Cổ Thụ');
     }
   }
 
   /**
-   * V15-61: Cây Cổ Thụ Pixel Art Thật 100% (TopDown Fantasy Pine & Updated-Trees Oak/Birch/Dead)
-   * Đồng bộ tỉ lệ pixel grid, neo chân gốc chuẩn (0.5, 1.0) và tính depth = groundBaseY chính xác.
+   * V15-61 & HW-DEV05-Q6 (M2): Đồng bộ 100% cây rừng sang bộ Split Tree Gothic sắc nét (xóa mixel cây tròn phẳng),
+   * giữ nguyên các cây khô/cây rỗng đặc thù với tint u trầm đồng bộ biome.
    */
   private createTree(x: number, y: number, label?: string, withCollider: boolean = true): void {
-    let treeKey = SPRITE_TREE_MOSSY_OAK_GRAND_V15;
-    let fallbackKey = SPRITE_TREE_OAK_1;
-
-    if (label?.includes('Thông') || label?.includes('Pine')) {
-      treeKey = SPRITE_TREE_MIST_PINE_V15;
-      fallbackKey = SPRITE_TREE_OAK_1;
-    } else if (label?.includes('Liễu') || label?.includes('Willow') || label?.includes('Đầm Lầy') || label?.includes('Mire')) {
-      treeKey = SPRITE_TREE_WEEPING_WILLOW_V15;
-      fallbackKey = SPRITE_TREE_OAK_2;
-    } else if (label?.includes('Khô') || label?.includes('Dead') || label?.includes('Withered')) {
-      treeKey = SPRITE_TREE_WITHERED_GNARLED_V15;
-      fallbackKey = SPRITE_TREE_DEAD;
-    } else {
-      // Đa dạng hóa cảnh quan tự nhiên theo tọa độ giả ngẫu nhiên
-      const hash = Math.abs(Math.floor(x * 11 + y * 17)) % 4;
-      if (hash === 2) {
-        treeKey = SPRITE_TREE_MIST_PINE_V15;
-        fallbackKey = SPRITE_TREE_OAK_2;
-      } else if (hash === 3) {
-        treeKey = SPRITE_TREE_WEEPING_WILLOW_V15;
-        fallbackKey = SPRITE_TREE_OAK_3;
-      } else {
-        treeKey = SPRITE_TREE_MOSSY_OAK_GRAND_V15;
-        fallbackKey = SPRITE_TREE_OAK_1;
-      }
+    const isDead = Boolean(label?.includes('Khô') || label?.includes('Dead') || label?.includes('Withered'));
+    if (!isDead && this.scene.textures?.exists(ATLAS_RESURRECTED_PROPS)) {
+      const variants: Array<'moss_tall' | 'forest_tall' | 'moss_broad' | 'forest_broad' | 'moss_gnarled' | 'forest_gnarled' | 'moss_slender' | 'moss_medium'> =
+        label?.includes('Thông') || label?.includes('Pine')
+          ? ['moss_slender', 'moss_tall', 'forest_tall']
+          : label?.includes('Liễu') || label?.includes('Willow') || label?.includes('Đầm Lầy') || label?.includes('Mire')
+            ? ['moss_gnarled', 'forest_gnarled', 'moss_broad']
+            : ['moss_tall', 'forest_broad', 'moss_medium', 'forest_gnarled', 'moss_broad', 'moss_slender'];
+      const hash = Math.abs(Math.floor(x * 13 + y * 29));
+      const variant = variants[hash % variants.length];
+      const scale = 0.80 + (hash % 5) * 0.032;
+      this.placeResurrectedSplitTree(x, y, variant, scale, this.getBiomeTreeTint(), withCollider, false);
+      return;
     }
 
-    const tree = this.safeAddImage(x, y, treeKey, fallbackKey);
-    // V15-61: Neo gốc chuẩn (0.5, 1.0) tại chân gốc chạm đất
-    tree.setOrigin(0.5, 1.0);
-    tree.setDepth(y);
-    this.registerCullable(tree, x, y, 110);
-    this.treeCanopyGroup.add(tree);
+    if (this.hasNearbyTree(x, y, 24)) return;
+    this.placedTreeCoords.push({ x, y });
 
-    // V15-61: Hitbox gọn gàng 18x10 px ôm sát gốc chạm đất
+    let treeKey = SPRITE_TREE_WITHERED_GNARLED_V15;
+    let fallbackKey = SPRITE_TREE_DEAD;
+    if (!isDead) {
+      treeKey = SPRITE_TREE_MOSSY_OAK_GRAND_V15;
+      fallbackKey = SPRITE_TREE_OAK_1;
+    }
+
+    const rx = Math.round(x);
+    const ry = Math.round(y);
+    const tree = this.safeAddImage(rx, ry, treeKey, fallbackKey);
+    tree.setOrigin(0.5, 1.0);
+    tree.setDepth(ry);
+    tree.setTint(isDead ? 0x9aa6a0 : this.getBiomeTreeTint());
+    this.registerCullable(tree, rx, ry, 110);
+    this.registerOccluder(tree, 0.38, ry);
+
     if (withCollider) {
-      this.createStaticBoxColliderCentered(x, y - 4, 18, 10, 'Gốc Cây Pixel Art');
+      this.createStaticBoxColliderCentered(rx, ry - 4, 18, 10, 'Gốc Cây Pixel Art');
     }
   }
 
@@ -3685,11 +3732,12 @@ export class WorldBuilder {
     footingGfx.setDepth(DEPTH_GROUND_FOOTING);
     this.registerCullable(footingGfx, x, y, Math.max(w, h));
 
-    // V15-10: Sprite nhà pixel art chuẩn hóa tỷ lệ trung cổ (origin 0.5, 1.0 đặt tại chân móng x, y)
-    const house = this.safeAddImage(x, y, houseKey, fallbackKey);
+    // V15-10 & Q6 (M2): Sprite nhà pixel art chuẩn hóa tỷ lệ trung cổ + hỗ trợ làm mờ mái nhà khi đi phía sau
+    const house = this.safeAddImage(Math.round(x), Math.round(y), houseKey, fallbackKey);
     house.setOrigin(0.5, 1.0);
-    house.setDepth(y);
+    house.setDepth(Math.round(y));
     this.registerCullable(house, x, y - h / 2, Math.max(w, h));
+    this.registerOccluder(house, 0.44, y);
 
     // V15-15: Ánh sáng vàng hổ phách ấm áp le lói qua khung cửa sổ nhà dân (Window Ambient Warm Glow)
     const windowGlow = this.scene.add.graphics();
@@ -3722,11 +3770,12 @@ export class WorldBuilder {
     towerFooting.setDepth(DEPTH_GROUND_FOOTING);
     this.registerCullable(towerFooting, x, y, Math.max(w, h));
 
-    // V15-10: Tháp chuông cổ đại sừng sững (SPRITE_BELL_TOWER_GRAND_V15 160×240 px)
-    const tower = this.safeAddImage(x, y, SPRITE_BELL_TOWER_GRAND_V15, SPRITE_BELL_TOWER);
+    // V15-10 & Q6 (M2): Tháp chuông cổ đại + alpha occlusion khi Meliodas đi sau chân tháp
+    const tower = this.safeAddImage(Math.round(x), Math.round(y), SPRITE_BELL_TOWER_GRAND_V15, SPRITE_BELL_TOWER);
     tower.setOrigin(0.5, 1.0);
-    tower.setDepth(y);
+    tower.setDepth(Math.round(y));
     this.registerCullable(tower, x, y - h / 2, Math.max(w, h));
+    this.registerOccluder(tower, 0.44, y);
 
     // V15-10: Hitbox chân đế bệ đá tháp chuông (~15% phần đáy: 110x34 px tại đáy y)
     const colW = 110;
@@ -3781,11 +3830,12 @@ export class WorldBuilder {
     footing.setDepth(DEPTH_GROUND_FOOTING);
     this.registerCullable(footing, x, y, Math.max(w, h));
 
-    // Sprite xưởng rèn Bram
-    const smithy = this.safeAddImage(x, y, SPRITE_SMITHY_WORKSHOP_BRAM_V15);
+    // Sprite xưởng rèn Bram + alpha occlusion khi đi phía sau mái xưởng
+    const smithy = this.safeAddImage(Math.round(x), Math.round(y), SPRITE_SMITHY_WORKSHOP_BRAM_V15);
     smithy.setOrigin(0.5, 1.0);
-    smithy.setDepth(y);
+    smithy.setDepth(Math.round(y));
     this.registerCullable(smithy, x, y - h / 2, Math.max(w, h));
+    this.registerOccluder(smithy, 0.44, y);
 
     // V15-15: Quầng sáng than hồng rực ấm áp từ lò nung của Bram (Bram's Forge Hearth Glow)
     const forgeGlow = this.scene.add.graphics();
@@ -3840,11 +3890,12 @@ export class WorldBuilder {
     footing.setDepth(DEPTH_GROUND_FOOTING);
     this.registerCullable(footing, x, y, Math.max(w, h));
 
-    // Sprite trạm gác cổng Tây
-    const gatehouse = this.safeAddImage(x, y, SPRITE_GATEHOUSE_GARTH_V15);
+    // Sprite trạm gác cổng Tây + alpha occlusion
+    const gatehouse = this.safeAddImage(Math.round(x), Math.round(y), SPRITE_GATEHOUSE_GARTH_V15);
     gatehouse.setOrigin(0.5, 1.0);
-    gatehouse.setDepth(y);
+    gatehouse.setDepth(Math.round(y));
     this.registerCullable(gatehouse, x, y - h / 2, Math.max(w, h));
+    this.registerOccluder(gatehouse, 0.44, y);
 
     // V15-15: Ánh đèn lồng trạm gác cổng Tây của Garth
     const watchGlow = this.scene.add.graphics();
@@ -4476,37 +4527,36 @@ export class WorldBuilder {
       tint: number = 0xffffff,
       withCollider: boolean = true
     ) => {
-      let key = SPRITE_TREE_MOSSY_OAK_GRAND_V15;
-      let fallbackKey = SPRITE_TREE_OAK_1;
-
-      if (variant === 'oak2' || variant === 'pine') {
-        key = SPRITE_TREE_MIST_PINE_V15;
-        fallbackKey = SPRITE_TREE_OAK_2;
-      } else if (variant === 'oak3' || variant === 'willow') {
-        key = SPRITE_TREE_WEEPING_WILLOW_V15;
-        fallbackKey = SPRITE_TREE_OAK_3;
-      } else if (variant === 'dead') {
-        key = SPRITE_TREE_WITHERED_GNARLED_V15;
-        fallbackKey = SPRITE_TREE_DEAD;
-      } else if (variant === 'hollow') {
-        key = SPRITE_HOLLOW_TREE;
-        fallbackKey = SPRITE_HOLLOW_TREE;
+      // HW-DEV05-Q6 (M2): Đồng bộ 100% cây xanh Bellhollow sang Split Tree Gothic sắc nét (xóa mixel cây tròn phẳng)
+      if (variant !== 'dead' && variant !== 'hollow' && this.scene.textures?.exists(ATLAS_RESURRECTED_PROPS)) {
+        const splitVariant: 'moss_tall' | 'forest_tall' | 'moss_broad' | 'forest_broad' | 'moss_gnarled' | 'forest_gnarled' | 'moss_slender' | 'moss_medium' =
+          variant === 'oak2' || variant === 'pine'
+            ? 'moss_slender'
+            : variant === 'oak3' || variant === 'willow'
+              ? 'moss_gnarled'
+              : (Math.abs(Math.floor(x + y)) % 2 === 0 ? 'moss_tall' : 'forest_broad');
+        const normalizedScale = Phaser.Math.Clamp(scale * 0.78, 0.76, 0.94);
+        this.placeResurrectedSplitTree(x, y, splitVariant, normalizedScale, tint === 0xffffff ? this.getBiomeTreeTint('bellhollow') : tint, withCollider, y >= 530);
+        return;
       }
 
-      const tree = this.safeAddImage(x, y, key, fallbackKey);
-      const finalScale = variant === 'dead' ? scale * 1.02 : scale;
-      tree.setScale(finalScale);
-      // V15-61: Neo chuẩn (0.5, 1.0) tại chân gốc chạm đất
+      if (this.hasNearbyTree(x, y, 24)) return;
+      this.placedTreeCoords.push({ x, y });
+
+      const key = variant === 'hollow' ? SPRITE_HOLLOW_TREE : SPRITE_TREE_WITHERED_GNARLED_V15;
+      const fallbackKey = variant === 'hollow' ? SPRITE_HOLLOW_TREE : SPRITE_TREE_DEAD;
+      const rx = Math.round(x);
+      const ry = Math.round(y);
+      const tree = this.safeAddImage(rx, ry, key, fallbackKey);
+      tree.setScale(variant === 'dead' ? scale * 0.95 : scale * 0.92);
       tree.setOrigin(0.5, 1.0);
-      if (tint !== 0xffffff) {
-        tree.setTint(tint);
-      }
-      tree.setDepth(y);
-      this.registerCullable(tree, x, y, 105);
-      this.treeCanopyGroup.add(tree);
+      tree.setTint(tint !== 0xffffff ? tint : 0xa0aca2);
+      tree.setDepth(ry);
+      this.registerCullable(tree, rx, ry, 105);
+      this.registerOccluder(tree, 0.38, ry);
 
       if (withCollider) {
-        this.createStaticBoxColliderCentered(x, y - 4, 18, 10, 'Gốc Cây Rừng V1.5');
+        this.createStaticBoxColliderCentered(rx, ry - 4, 18, 10, 'Gốc Cây Rừng V1.5');
       }
     };
 
@@ -8533,29 +8583,31 @@ export class WorldBuilder {
     this.lastCanopyPX = playerX;
     this.lastCanopyPY = playerY;
     let allSettled = true;
-    const trees = this.treeCanopyGroup.getChildren() as Phaser.GameObjects.Image[];
-    for (let i = 0; i < trees.length; i++) {
-      const tree = trees[i];
-      if (!tree.active) continue;
+    const occluders = this.treeCanopyGroup.getChildren() as Phaser.GameObjects.Image[];
+    for (let i = 0; i < occluders.length; i++) {
+      const obj = occluders[i];
+      if (!obj.active || !obj.visible) continue;
 
-      const halfW = (tree.displayWidth || 80) * 0.5;
-      const height = tree.displayHeight || 120;
-      const topY = tree.y - height * (tree.originY || 0.88);
-      const bottomY = tree.y + 8;
+      const halfW = (obj.displayWidth || 80) * 0.46;
+      const height = obj.displayHeight || 110;
+      const baseY = (obj.getData('occluderBaseY') as number | undefined) ?? obj.y;
+      const topY = obj.y - height * (obj.originY || 0.9);
+      const minAlpha = (obj.getData('occluderMinAlpha') as number | undefined) ?? 0.38;
 
-      const isUnderCanopy = (
-        playerX >= tree.x - halfW &&
-        playerX <= tree.x + halfW &&
-        playerY >= topY &&
-        playerY <= bottomY
+      // HW-DEV05-Q6 (M2): Chỉ làm mờ mượt khi Meliodas thực sự đi KHUẤT PHÍA SAU mái nhà / tán cây (playerY < baseY - 2)
+      const isOccludedBehind = (
+        playerX >= obj.x - halfW &&
+        playerX <= obj.x + halfW &&
+        playerY >= topY - 4 &&
+        playerY < baseY - 2
       );
 
-      const targetAlpha = isUnderCanopy ? 0.35 : 1.0;
-      if (Math.abs(tree.alpha - targetAlpha) > 0.05) {
-        tree.alpha = Phaser.Math.Linear(tree.alpha, targetAlpha, 0.2);
+      const targetAlpha = isOccludedBehind ? minAlpha : 1.0;
+      if (Math.abs(obj.alpha - targetAlpha) > 0.04) {
+        obj.alpha = Phaser.Math.Linear(obj.alpha, targetAlpha, 0.22);
         allSettled = false;
-      } else if (tree.alpha !== targetAlpha) {
-        tree.alpha = targetAlpha;
+      } else if (obj.alpha !== targetAlpha) {
+        obj.alpha = targetAlpha;
       }
     }
     this.canopyAlphaSettled = allSettled;
@@ -8616,10 +8668,11 @@ export class WorldBuilder {
     const cx = x + 28;
     const cy = y + 42;
 
-    const cabin = this.safeAddImage(cx, cy, SPRITE_BUILDING_RANGER_OUTPOST_V15);
+    const cabin = this.safeAddImage(Math.round(cx), Math.round(cy), SPRITE_BUILDING_RANGER_OUTPOST_V15);
     cabin.setOrigin(0.5, 0.90);
-    cabin.setDepth(cy);
+    cabin.setDepth(Math.round(cy));
     this.registerCullable(cabin, cx, cy - 20, 100);
+    this.registerOccluder(cabin, 0.44, cy);
 
     // Rương tiếp tế kiểm lâm đặt cạnh bậc thềm (1445, 645)
     this.createChestProp(1445, 645);
@@ -8746,5 +8799,6 @@ export class WorldBuilder {
     }
     CullingOptimizationModule.getInstance().clear();
     this.cullableObjects = [];
+    this.placedTreeCoords = [];
   }
 }
