@@ -7,6 +7,7 @@
 import * as Phaser from 'phaser';
 import { HDTextHelper } from '../utils/HDTextHelper';
 import { AudioManager } from '../audio/AudioManager';
+import { GOTHIC_COLORS, GOTHIC_TEXT } from './GothicTheme';
 
 export interface VolumeSliderOptions {
   trackWidth?: number;
@@ -45,67 +46,67 @@ export class SettingsUIHelper {
 
     let currentValue = Math.max(0, Math.min(1, initialValue));
 
-    // 1. Nhãn tên thanh trượt
+    // 1. Nhãn tên thanh trượt (Gothic Parchment)
     const labelTxt = HDTextHelper.createText(scene, -trackW / 2 - labelW / 2 - 25, 0, label, {
       fontSize: '12px',
       fontStyle: 'bold',
-      color: '#cbd5e1'
+      color: GOTHIC_TEXT.parchment
     }).setOrigin(0.5, 0.5);
 
-    // 2. Nút giảm [-]
+    // 2. Nút giảm [-] (Gothic Wrought-Iron)
     const decBtn = scene.add.container(-trackW / 2 - 14, 0);
     const decBg = scene.add.graphics();
-    decBg.fillStyle(0x1a212d, 0.95);
+    decBg.fillStyle(GOTHIC_COLORS.bgSlot, 0.96);
     decBg.fillRoundedRect(-10, -10, 20, 20, 4);
-    decBg.lineStyle(1, 0x4a5a6e, 0.9);
+    decBg.lineStyle(1.1, GOTHIC_COLORS.bronzeMuted, 0.9);
     decBg.strokeRoundedRect(-10, -10, 20, 20, 4);
 
     const decTxt = HDTextHelper.createText(scene, 0, 0, '-', {
       fontSize: '14px',
       fontStyle: 'bold',
-      color: '#cbd5e1'
+      color: GOTHIC_TEXT.ivory
     }).setOrigin(0.5, 0.5);
     decBtn.add([decBg, decTxt]);
     decBtn.setSize(20, 20);
     decBtn.setInteractive(new Phaser.Geom.Rectangle(-10, -10, 20, 20), Phaser.Geom.Rectangle.Contains);
     if (decBtn.input) decBtn.input.cursor = 'pointer';
 
-    // 3. Rãnh trượt (Track Background)
+    // 3. Rãnh trượt (Track Background — Gothic Obsidian)
     const trackBg = scene.add.graphics();
-    trackBg.fillStyle(0x0e141e, 0.95);
+    trackBg.fillStyle(GOTHIC_COLORS.bgVoid, 0.96);
     trackBg.fillRoundedRect(-trackW / 2, -trackH / 2, trackW, trackH, 4);
-    trackBg.lineStyle(1, 0x3d4b5c, 0.85);
+    trackBg.lineStyle(1, GOTHIC_COLORS.bronzeMuted, 0.85);
     trackBg.strokeRoundedRect(-trackW / 2, -trackH / 2, trackW, trackH, 4);
 
     // 4. Thanh tiến trình đã lấp đầy (Fill Bar)
     const fillGfx = scene.add.graphics();
 
-    // 5. Nút nắm kéo trượt (Thumb / Knob)
+    // 5. Nút nắm kéo trượt (Thumb / Knob — Antique Bronze Seal)
     const thumbContainer = scene.add.container(0, 0);
     const thumbGfx = scene.add.graphics();
-    thumbGfx.fillStyle(0x0a0e14, 0.6);
+    thumbGfx.fillStyle(GOTHIC_COLORS.bgVoid, 0.7);
     thumbGfx.fillCircle(1, 1, 9);
     thumbGfx.fillStyle(thumbColor, 1);
-    thumbGfx.fillCircle(0, 0, 8);
-    thumbGfx.lineStyle(1.5, 0xfff0b3, 0.95);
-    thumbGfx.strokeCircle(0, 0, 8);
+    thumbGfx.fillCircle(0, 0, 7.5);
+    thumbGfx.lineStyle(1.5, GOTHIC_COLORS.bronzeGold, 0.98);
+    thumbGfx.strokeCircle(0, 0, 7.5);
     thumbContainer.add(thumbGfx);
     thumbContainer.setSize(18, 18);
     thumbContainer.setInteractive(new Phaser.Geom.Circle(0, 0, 9), Phaser.Geom.Circle.Contains);
     if (thumbContainer.input) thumbContainer.input.cursor = 'ew-resize';
 
-    // 6. Nút tăng [+]
+    // 6. Nút tăng [+] (Gothic Wrought-Iron)
     const incBtn = scene.add.container(trackW / 2 + 14, 0);
     const incBg = scene.add.graphics();
-    incBg.fillStyle(0x1a212d, 0.95);
+    incBg.fillStyle(GOTHIC_COLORS.bgSlot, 0.96);
     incBg.fillRoundedRect(-10, -10, 20, 20, 4);
-    incBg.lineStyle(1, 0x4a5a6e, 0.9);
+    incBg.lineStyle(1.1, GOTHIC_COLORS.bronzeMuted, 0.9);
     incBg.strokeRoundedRect(-10, -10, 20, 20, 4);
 
     const incTxt = HDTextHelper.createText(scene, 0, 0, '+', {
       fontSize: '14px',
       fontStyle: 'bold',
-      color: '#cbd5e1'
+      color: GOTHIC_TEXT.ivory
     }).setOrigin(0.5, 0.5);
     incBtn.add([incBg, incTxt]);
     incBtn.setSize(20, 20);

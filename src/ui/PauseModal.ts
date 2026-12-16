@@ -18,6 +18,7 @@ import { GraphicsQualitySystem } from '../systems/GraphicsQualitySystem';
 import { SettingsManager } from '../systems/SettingsManager';
 import { SettingsUIHelper } from './SettingsUIHelper';
 import { KeycapBadgeHelper } from './KeycapBadgeHelper';
+import { GOTHIC_COLORS, GOTHIC_TEXT, drawGothicPanel, drawGothicButton } from './GothicTheme';
 
 export interface PauseModalCallbacks {
   onResume: () => void;
@@ -123,29 +124,39 @@ export class PauseModal {
     }
 
     const box = this.scene.add.graphics();
-    box.fillStyle(0x0d1118, 0.98);
-    box.fillRoundedRect(modalX, modalY, modalW, modalH, 10);
-    box.lineStyle(2, 0xd4af37, 0.95);
-    box.strokeRoundedRect(modalX, modalY, modalW, modalH, 10);
-    box.lineStyle(1, 0x4a3b22, 0.7);
-    box.strokeRoundedRect(modalX + 4, modalY + 4, modalW - 8, modalH - 8, 8);
+    drawGothicPanel(box, modalX, modalY, modalW, modalH, {
+      fillColor: GOTHIC_COLORS.bgPanel,
+      fillAlpha: 0.98,
+      borderColor: GOTHIC_COLORS.bronze,
+      radius: 10,
+      rivets: true,
+      topAccent: false
+    });
+    box.fillStyle(GOTHIC_COLORS.bgPanelElevated, 0.96);
+    box.fillRoundedRect(modalX + 4, modalY + 4, modalW - 8, 48, { tl: 7, tr: 7, bl: 0, br: 0 });
+    box.lineStyle(1, GOTHIC_COLORS.bronze, 0.6);
+    box.lineBetween(modalX + 18, modalY + 52, modalX + modalW - 18, modalY + 52);
 
-    // Tiêu đề
-    const title = HDTextHelper.createText(this.scene, 640, modalY + 22, 'TẠM DỪNG HÀNH TRÌNH [ESC]', {
-      fontSize: '20px',
+    // Tiêu đề Serif Gothic vàng đồng cổ (HW-DEV05-UIUX-01 M4)
+    const title = HDTextHelper.createText(this.scene, 640, modalY + 23, '✦ TẠM DỪNG HÀNH TRÌNH [ESC] ✦', {
+      fontFamily: GOTHIC_TEXT.fontSerif,
+      fontSize: '18.5px',
       fontStyle: 'bold',
-      color: '#e74c3c',
-      stroke: '#000000',
+      color: GOTHIC_TEXT.gold,
+      stroke: GOTHIC_TEXT.strokeDark,
       strokeThickness: 3
     }).setOrigin(0.5, 0.5);
 
     // Nút đóng nhanh [✕]
-    const closeBtn = HDTextHelper.createText(this.scene, modalX + modalW - 25, modalY + 22, '✕', {
-      fontSize: '18px',
+    const closeBtn = HDTextHelper.createText(this.scene, modalX + modalW - 25, modalY + 23, '✕', {
+      fontSize: '17px',
       fontStyle: 'bold',
-      color: '#e74c3c'
+      color: GOTHIC_TEXT.bronze
     }).setOrigin(0.5, 0.5).setInteractive({ useHandCursor: true });
+    closeBtn.on('pointerover', () => closeBtn.setColor(GOTHIC_TEXT.danger));
+    closeBtn.on('pointerout', () => closeBtn.setColor(GOTHIC_TEXT.bronze));
     closeBtn.on('pointerdown', () => {
+      AudioManager.getInstance().playUICancel();
       this.close();
       this.callbacks.onResume();
     });
@@ -207,13 +218,13 @@ export class PauseModal {
       this.scene.scene.start(SCENE_MAIN_MENU);
     }, 380, 26);
 
-    // 4. Bảng điều chỉnh cấu hình hệ thống & âm lượng đa kênh
+    // 4. Bảng điều chỉnh cấu hình hệ thống & âm lượng đa kênh (Gothic Wrought-Iron Inset)
     const settingsBox = this.scene.add.graphics();
     const sBoxY = modalY + 252;
     const sBoxH = modalH - 266;
-    settingsBox.fillStyle(0x0a0e14, 0.92);
+    settingsBox.fillStyle(GOTHIC_COLORS.bgInset, 0.95);
     settingsBox.fillRoundedRect(modalX + 14, sBoxY, modalW - 28, sBoxH, 6);
-    settingsBox.lineStyle(1, 0x3d4852, 0.7);
+    settingsBox.lineStyle(1.1, GOTHIC_COLORS.bronzeMuted, 0.8);
     settingsBox.strokeRoundedRect(modalX + 14, sBoxY, modalW - 28, sBoxH, 6);
 
     const settings = SettingsManager.getInstance();
@@ -248,19 +259,13 @@ export class PauseModal {
     const renderTabs = () => {
       tabAudioBg.clear();
       const isAudio = activeSettingsTab === 'AUDIO';
-      tabAudioBg.fillStyle(isAudio ? 0x2b2210 : 0x141a24, 0.95);
-      tabAudioBg.fillRoundedRect(-110, -11, 220, 22, 4);
-      tabAudioBg.lineStyle(1.5, isAudio ? 0xf1c40f : 0x4a5568, 0.9);
-      tabAudioBg.strokeRoundedRect(-110, -11, 220, 22, 4);
-      tabAudioTxt.setColor(isAudio ? '#f1c40f' : '#94a3b8');
+      drawGothicButton(tabAudioBg, -110, -11, 220, 22, isAudio ? 'active' : 'normal', 4);
+      tabAudioTxt.setColor(isAudio ? GOTHIC_TEXT.gold : GOTHIC_TEXT.muted);
 
       tabVisualsBg.clear();
       const isVisuals = activeSettingsTab === 'VISUALS';
-      tabVisualsBg.fillStyle(isVisuals ? 0x2b2210 : 0x141a24, 0.95);
-      tabVisualsBg.fillRoundedRect(-110, -11, 220, 22, 4);
-      tabVisualsBg.lineStyle(1.5, isVisuals ? 0xf1c40f : 0x4a5568, 0.9);
-      tabVisualsBg.strokeRoundedRect(-110, -11, 220, 22, 4);
-      tabVisualsTxt.setColor(isVisuals ? '#f1c40f' : '#94a3b8');
+      drawGothicButton(tabVisualsBg, -110, -11, 220, 22, isVisuals ? 'active' : 'normal', 4);
+      tabVisualsTxt.setColor(isVisuals ? GOTHIC_TEXT.gold : GOTHIC_TEXT.muted);
 
       audioTabGroup.setVisible(isAudio);
       visualsTabGroup.setVisible(isVisuals);
@@ -281,7 +286,7 @@ export class PauseModal {
     // --- TAB 1: ÂM LƯỢNG & TIẾN TRÌNH ---
     const audioTabGroup = this.scene.add.container(0, 0);
 
-    // Thanh trượt Nhạc Nền (BGM Slider)
+    // Thanh trượt Nhạc Nền (BGM Slider — Gothic Dusk Violet)
     this.bgmSliderControl = SettingsUIHelper.createVolumeSlider(
       this.scene,
       modalX + 310,
@@ -289,10 +294,10 @@ export class PauseModal {
       '🎵 Nhạc Nền (BGM):',
       settings.getMusicVolume(),
       (val) => settings.setMusicVolume(val),
-      { trackWidth: 160, fillColor: 0x3498db, labelWidth: 130 }
+      { trackWidth: 160, fillColor: GOTHIC_COLORS.sanityFill, labelWidth: 130 }
     );
 
-    // Thanh trượt Hiệu Ứng (SFX Slider)
+    // Thanh trượt Hiệu Ứng (SFX Slider — Gothic Antique Amber)
     this.sfxSliderControl = SettingsUIHelper.createVolumeSlider(
       this.scene,
       modalX + 310,
@@ -300,10 +305,10 @@ export class PauseModal {
       '🔊 Hiệu Ứng (SFX):',
       settings.getSfxVolume(),
       (val) => settings.setSfxVolume(val),
-      { trackWidth: 160, fillColor: 0xe67e22, labelWidth: 130 }
+      { trackWidth: 160, fillColor: GOTHIC_COLORS.staminaFill, labelWidth: 130 }
     );
 
-    // Âm Lượng Tổng & Nút Bật/Tắt Âm Thanh
+    // Âm Lượng Tổng & Nút Bật/Tắt Âm Thanh (Gothic Emerald)
     this.masterSliderControl = SettingsUIHelper.createVolumeSlider(
       this.scene,
       modalX + 250,
@@ -311,7 +316,7 @@ export class PauseModal {
       '🎚️ Âm Lượng Tổng:',
       settings.getMasterVolume(),
       (val) => settings.setMasterVolume(val),
-      { trackWidth: 110, fillColor: 0x2ecc71, labelWidth: 120 }
+      { trackWidth: 110, fillColor: GOTHIC_COLORS.success, labelWidth: 120 }
     );
 
     // Nút Mute
@@ -352,7 +357,7 @@ export class PauseModal {
     });
 
     const dividerAudio = this.scene.add.graphics();
-    dividerAudio.lineStyle(1, 0x243142, 0.8);
+    dividerAudio.lineStyle(1, GOTHIC_COLORS.bronzeMuted, 0.55);
     dividerAudio.lineBetween(modalX + 24, sBoxY + 154, modalX + modalW - 24, sBoxY + 154);
 
     // Nút Xóa Bản Lưu An Toàn
@@ -675,16 +680,13 @@ export class PauseModal {
     }
 
     const bg = this.scene.add.graphics();
-    bg.fillStyle(0x141a24, 0.95);
-    bg.fillRoundedRect(-btnW / 2, -btnH / 2, btnW, btnH, 6);
-    bg.lineStyle(1.5, 0x4a5568, 0.85);
-    bg.strokeRoundedRect(-btnW / 2, -btnH / 2, btnW, btnH, 6);
+    drawGothicButton(bg, -btnW / 2, -btnH / 2, btnW, btnH, 'normal', 5);
 
     const txt = HDTextHelper.createText(this.scene, 0, 0, text, {
       fontSize: btnH >= 40 ? '15px' : '12.5px',
       fontStyle: 'bold',
       color: color,
-      stroke: '#000000',
+      stroke: GOTHIC_TEXT.strokeDark,
       strokeThickness: 2
     }).setOrigin(0.5, 0.5);
 
@@ -695,17 +697,18 @@ export class PauseModal {
       btnContainer.input.cursor = 'pointer';
     }
 
-    btnContainer.on('pointerdown', onClick);
+    btnContainer.on('pointerdown', () => {
+      AudioManager.getInstance().playUIConfirm();
+      onClick();
+    });
     btnContainer.on('pointerover', () => {
+      AudioManager.getInstance().playWoodTap(0.28);
       if (btnSprite && this.scene.textures.exists('ui_pack_btn_wood_hover')) {
         btnSprite.setTexture('ui_pack_btn_wood_hover');
       }
       bg.clear();
-      bg.fillStyle(0x222c3d, 1);
-      bg.fillRoundedRect(-btnW / 2, -btnH / 2, btnW, btnH, 6);
-      bg.lineStyle(2, 0xd4af37, 1);
-      bg.strokeRoundedRect(-btnW / 2, -btnH / 2, btnW, btnH, 6);
-      txt.setColor('#ffffff');
+      drawGothicButton(bg, -btnW / 2, -btnH / 2, btnW, btnH, 'hover', 5);
+      txt.setColor('#fff9e8');
     });
 
     btnContainer.on('pointerout', () => {
@@ -713,10 +716,7 @@ export class PauseModal {
         btnSprite.setTexture('ui_pack_btn_wood');
       }
       bg.clear();
-      bg.fillStyle(0x141a24, 0.95);
-      bg.fillRoundedRect(-btnW / 2, -btnH / 2, btnW, btnH, 6);
-      bg.lineStyle(1.5, 0x4a5568, 0.85);
-      bg.strokeRoundedRect(-btnW / 2, -btnH / 2, btnW, btnH, 6);
+      drawGothicButton(bg, -btnW / 2, -btnH / 2, btnW, btnH, 'normal', 5);
       txt.setColor(color);
     });
 

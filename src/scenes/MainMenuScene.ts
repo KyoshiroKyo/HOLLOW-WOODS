@@ -6,6 +6,7 @@ import { AudioManager } from '../audio/AudioManager';
 import { SettingsManager } from '../systems/SettingsManager';
 import { SettingsUIHelper } from '../ui/SettingsUIHelper';
 import { KeycapBadgeHelper } from '../ui/KeycapBadgeHelper';
+import { GOTHIC_COLORS } from '../ui/GothicTheme';
 import { LeaderboardService } from '../services/LeaderboardService';
 import { QA_BUILD } from '../debug/DevSessionPolicy';
 import { prepareGameplayAssets, prepareGameplayScenes } from './GameplayStartup';
@@ -266,14 +267,15 @@ export class MainMenuScene extends Phaser.Scene {
       ? this.add.image(0, 0, baseKey).setDisplaySize(width, height)
       : this.add.rectangle(0, 0, width, height);
     const labelColor = enabled ? color : '#7d8578';
+    const focusRim = this.add.graphics();
     const main = HDTextHelper.createText(this, 0, 0, mainText, {
       fontSize: '16px',
       fontStyle: 'bold',
       color: labelColor,
-      stroke: '#080c09',
-      strokeThickness: 2,
-    }).setOrigin(0.5).setLetterSpacing(0.6);
-    btn.add([material, main]);
+      stroke: '#070a08',
+      strokeThickness: 2.5,
+    }).setOrigin(0.5).setLetterSpacing(0.7);
+    btn.add([material, focusRim, main]);
 
     let tooltipContainer: Phaser.GameObjects.Container | undefined;
     const showTooltip = () => {
@@ -314,7 +316,12 @@ export class MainMenuScene extends Phaser.Scene {
       } else {
         material.setFillStyle(shade, 0.9).setStrokeStyle(1, highlight ? 0xe0aa59 : 0x5f664e);
       }
-      main.setColor(highlight ? '#fff7df' : labelColor);
+      focusRim.clear();
+      if (enabled) {
+        focusRim.lineStyle(highlight ? 1.6 : 1, highlight ? GOTHIC_COLORS.bronzeGold : GOTHIC_COLORS.bronzeMuted, highlight ? 0.92 : 0.45);
+        focusRim.strokeRoundedRect(-width / 2 + 26, -height / 2 + 5, width - 52, height - 10, 4);
+      }
+      main.setColor(highlight ? '#fff9e6' : labelColor);
       btn.setScale(highlight ? 1.015 : 1.0);
     };
     const activate = () => {
