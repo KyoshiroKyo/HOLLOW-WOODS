@@ -89,7 +89,8 @@ export class SaveStorage {
     'quest_rune_fragment', 'quest_purification_key',
     'eqp_skull_fang_charm', 'eqp_abyssal_ward_charm',
     'relic_bronze_chime_shard', 'relic_oathkeeper_sigil',
-    'relic_soulfire_ember', 'relic_verdant_amber'
+    'relic_soulfire_ember', 'relic_verdant_amber',
+    'eqp_amber_ward_charm', 'food_amber_elixir'
   ]);
 
   public static getRawSaveData({ promoteLegacy = true } = {}): string | null {

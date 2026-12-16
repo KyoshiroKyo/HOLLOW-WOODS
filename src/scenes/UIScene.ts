@@ -63,6 +63,7 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
   private statCrestImg?: Phaser.GameObjects.Image;
   private statDayBadgeText?: Phaser.GameObjects.Text;
   private statDiamondDangerGfx?: Phaser.GameObjects.Graphics;
+  private activeBuffBadgeText?: Phaser.GameObjects.Text;
   private lastRenderedDayBadge: number = -1;
   private trailHealthHoldMs: number = 0;
   private lastHealthRatioForHold: number = 1;
@@ -473,6 +474,17 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
       strokeThickness: 1.5
     }).setOrigin(0.5, 0.5).setDepth(8053);
 
+    // HW-DEV05-Q5 (M14): Huy hiệu buff đang kích hoạt (Lời Thề Bất Diệt / Phản Kích) — chỉ hiện khi có buff
+    this.activeBuffBadgeText = HDTextHelper.createText(this, 84, 98, '', {
+      fontSize: '9px',
+      fontStyle: 'bold',
+      color: '#e5c8ff',
+      backgroundColor: '#1e132b',
+      padding: { x: 5, y: 2 },
+      stroke: '#08050d',
+      strokeThickness: 1.5
+    }).setOrigin(0, 0).setDepth(8053).setVisible(false);
+
     this.updateStatusBadges(0, 80);
 
     // 3. Khung bảng theo dõi nhiệm vụ Gothic gọn gàng góc trên phải (288px)
@@ -859,6 +871,7 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
       if (this.statCrestImg) { this.statCrestImg.destroy(); this.statCrestImg = undefined; }
       if (this.statDayBadgeText) { this.statDayBadgeText.destroy(); this.statDayBadgeText = undefined; }
       if (this.statDiamondDangerGfx) { this.statDiamondDangerGfx.destroy(); this.statDiamondDangerGfx = undefined; }
+      if (this.activeBuffBadgeText) { this.activeBuffBadgeText.destroy(); this.activeBuffBadgeText = undefined; }
       if (this.questDividerImg) { this.questDividerImg.destroy(); this.questDividerImg = undefined; }
       if (this.questDirectionText) { this.questDirectionText.destroy(); this.questDirectionText = undefined; }
       if (this.questToggleBtn) { this.questToggleBtn.destroy(); this.questToggleBtn = undefined as any; }
@@ -1302,11 +1315,24 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
       }
     }
 
-    // Cập nhật số Ngày trên huy hiệu hình thoi nhỏ góc dưới
+    // Cập nhật số Ngày trên huy hiệu hình thoi nhỏ góc dưới & huy hiệu Buff đang kích hoạt
     const curDay = this.playerState.dayCount ?? 1;
     if (this.statDayBadgeText && this.lastRenderedDayBadge !== curDay) {
       this.lastRenderedDayBadge = curDay;
       this.statDayBadgeText.setText(`${curDay}`);
+    }
+    if (this.activeBuffBadgeText && this.hudVisible) {
+      const gsRef = this.scene.get('GameScene') as unknown as { player?: { skills?: { oathMs: number }; counterWindowUntil?: number } } | null;
+      const oathMs = gsRef?.player?.skills?.oathMs ?? 0;
+      const counterMs = Math.max(0, (gsRef?.player?.counterWindowUntil ?? 0) - Date.now());
+      const parts: string[] = [];
+      if (oathMs > 0) parts.push(`✦ Lời Thề ${(oathMs / 1000).toFixed(1)}s`);
+      if (counterMs > 0) parts.push(`⚔ Phản Kích ${(counterMs / 1000).toFixed(1)}s`);
+      if (parts.length > 0) {
+        this.activeBuffBadgeText.setText(parts.join('  ·  ')).setVisible(true);
+      } else if (this.activeBuffBadgeText.visible) {
+        this.activeBuffBadgeText.setVisible(false);
+      }
     }
 
     if (this.healthValText && (this.lastCurH !== curH || this.lastMaxH !== maxH)) {
@@ -3545,6 +3571,7 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
     if (this.statCrestImg) this.statCrestImg.setVisible(visible);
     if (this.statDayBadgeText) this.statDayBadgeText.setVisible(visible);
     if (this.statDiamondDangerGfx) this.statDiamondDangerGfx.setVisible(visible);
+    if (this.activeBuffBadgeText && !visible) this.activeBuffBadgeText.setVisible(false);
     if (this.playerNameText) this.playerNameText.setVisible(visible);
     if (this.statBarsGraphics) this.statBarsGraphics.setVisible(visible);
     for (const iconImg of this.statIconImages) {

@@ -281,10 +281,13 @@ export interface HerbPlotData {
 // V1.4: Hệ thống 4 Ô Trang Bị Cá Nhân (BODY, FEET, BACK, CHARM)
 export type EquipmentSlot = 'body' | 'feet' | 'back' | 'charm';
 
+export type EquipmentRarity = 'common' | 'rare' | 'relic' | 'legacy';
+
 export interface EquipmentItemDef {
   id: string;
   name: string;
   slot: EquipmentSlot;
+  rarity?: EquipmentRarity;
   description: string;
   moistureRateMod?: number;      // Hệ số tăng độ ẩm (0.60 = giảm 40%)
   coldRateMod?: number;          // Hệ số nhiễm lạnh (0.60 = giảm 40%)
@@ -297,6 +300,13 @@ export interface EquipmentItemDef {
   detectEchoProximity?: boolean; // Rung báo hiệu khi gần Echo
   knockbackMultiplier?: number;  // Hệ số tăng lực đẩy lùi quái vật (1.10 = +10%)
   bossPanicImmunity?: boolean;   // Miễn nhiễm hoảng loạn khi bị Trùm Bóng Tối nhìn thấy
+  // HW-DEV05-Q5 (M9/M10): Thuộc tính RPG thống nhất
+  maxHpBonus?: number;
+  maxStaminaBonus?: number;
+  attackBonus?: number;
+  defenseBonus?: number;
+  poiseBonus?: number;
+  critBonus?: number;
 }
 
 // V1.4: Hệ thống Vũ Khí & Tự Vệ Sinh Tồn (Survival Defense)

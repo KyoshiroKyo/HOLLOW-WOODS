@@ -446,6 +446,26 @@
       "stackable": true,
       "maxStack": 10,
       "iconColor": "#f39c12"
+    },
+    {
+      "id": "eqp_amber_ward_charm",
+      "name": "Bùa Hổ Phách Cổ Thụ",
+      "category": "equipment",
+      "description": "Bùa hộ mệnh kết tinh từ Hổ Phách Cổ Thụ. +3 Công Kích, +10 Thể Lực, +5 Phá Giáp và giảm 20% tụt Tinh Thần.",
+      "stackable": false,
+      "maxStack": 1,
+      "iconColor": "#f39c12"
+    },
+    {
+      "id": "food_amber_elixir",
+      "name": "Dược Trà Hổ Phách",
+      "category": "consumable",
+      "description": "Trà cổ thụ ấm nóng pha cùng Hổ Phách Cổ Thụ. Hồi ngay +45 Sinh Lực và +30 Tinh Thần.",
+      "stackable": true,
+      "maxStack": 5,
+      "iconColor": "#f7b731",
+      "healAmount": 45,
+      "composureAmount": 30
     }
   ],
   "recipes": [
@@ -770,6 +790,42 @@
           "count": 2
         }
       ]
+    },
+    {
+      "id": "recipe_amber_ward_charm",
+      "name": "Chế Bùa Hổ Phách Cổ Thụ",
+      "category": "equipment",
+      "resultItemId": "eqp_amber_ward_charm",
+      "resultQuantity": 1,
+      "ingredients": [
+        {
+          "itemId": "relic_verdant_amber",
+          "quantity": 2
+        },
+        {
+          "itemId": "res_herbs",
+          "quantity": 2
+        }
+      ],
+      "description": "Rèn Bùa Hổ Phách Cổ Thụ tăng công kích, thể lực và phá giáp."
+    },
+    {
+      "id": "recipe_amber_elixir",
+      "name": "Sắc Dược Trà Hổ Phách",
+      "category": "consumable",
+      "resultItemId": "food_amber_elixir",
+      "resultQuantity": 1,
+      "ingredients": [
+        {
+          "itemId": "relic_verdant_amber",
+          "quantity": 1
+        },
+        {
+          "itemId": "res_herbs",
+          "quantity": 1
+        }
+      ],
+      "description": "Pha chế Dược Trà Hổ Phách hồi phục mạnh Sinh Lực và Tinh Thần."
     }
   ]
 }

@@ -35,6 +35,8 @@ import { FacingDirection, PlayerStats, type WeaponDef } from '../types';
 import { AudioManager } from '../audio/AudioManager';
 
 import { MeliodasSkills, arts, type Art } from '../systems/MeliodasSkills';
+import { MeliodasProgression } from '../systems/MeliodasProgression';
+import { SettingsManager } from '../systems/SettingsManager';
 
 type LocomotionGait = 'idle' | 'walk' | 'run';
 
@@ -194,6 +196,8 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
   private _isRolling: boolean = false;
   private _isTogglingWeapon: boolean = false;
   private _isInvulnerable: boolean = false;
+  public counterWindowUntil: number = 0;
+  private lastRollEndTime: number = 0;
   private _isWeaponDrawn: boolean = true;
   private _isHurt: boolean = false;
   private _isDead: boolean = false;
@@ -2207,10 +2211,25 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
       this.lunging = false;
     };
     if (art) {
-      this.skills.cue(this.scene,this.x,this.y,art,angle);
+      this.skills.cue(this.scene, this.x, this.y, art, angle);
       if (art.id === 'fang') {
         this.lunging = true;
-        this.setVelocity(dx * 230,dy * 230);
+        this.setVelocity(dx * 230, dy * 230);
+      } else if (art.id === 'shadow_step') {
+        // HW-DEV05-Q5 (M7): Ảnh Bộ — lướt ảnh bất tử ngắn kèm tàn ảnh
+        this.lunging = true;
+        this._isInvulnerable = true;
+        this.setVelocity(dx * 270, dy * 270);
+        const ghost = this.scene.add.sprite(this.x, this.y, this.texture.key, this.frame.name)
+          .setOrigin(this.originX, this.originY)
+          .setScale(this.scaleX, this.scaleY)
+          .setTint(0xffc86b)
+          .setAlpha(0.55)
+          .setDepth(this.depth - 1);
+        this.scene.tweens.add({ targets: ghost, alpha: 0, duration: 260, onComplete: () => ghost.destroy() });
+        this.scene.time.delayedCall(240, () => {
+          if (this.active && !this._isRolling) this._isInvulnerable = false;
+        });
       }
     }
     let impactTimer: Phaser.Time.TimerEvent | undefined;
@@ -2220,15 +2239,36 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
       if (struck) return;
       struck = true;
       AudioManager.getInstance().playAttackSwing();
+      const rpg = MeliodasProgression.getInstance().computeAttackMultiplier();
       if (art) {
         stopLunge();
-        this.skills.cue(this.scene,this.x,this.y,art,angle,true);
-        if (art.id === 'oath') this.skills.empower();
-        else this.emit('player_attack',{
-          skill:art.id, x:this.x+dx*art.reach, y:this.y+dy*art.reach,
-          radius:this.skills.getEffectiveRadius(art), reach:art.reach, facing, weapon, playerX:this.x, playerY:this.y,
-          damageMultiplier:this.skills.getEffectiveDamage(art), poiseDamage:this.skills.getEffectivePoise(art)
-        });
+        this.skills.cue(this.scene, this.x, this.y, art, angle, true);
+        if (art.id === 'oath') {
+          this.skills.empower();
+        } else {
+          const emitSkillHit = (dmgScale = 1.0) => {
+            this.emit('player_attack', {
+              skill: art.id, x: this.x + dx * art.reach, y: this.y + dy * art.reach,
+              radius: this.skills.getEffectiveRadius(art), reach: art.reach, facing, weapon, playerX: this.x, playerY: this.y,
+              damageMultiplier: +(this.skills.getEffectiveDamage(art) * rpg.mult * dmgScale).toFixed(3),
+              poiseDamage: this.skills.getEffectivePoise(art) + Math.round(rpg.poiseBonus * 0.5),
+              isCrit: rpg.isCrit,
+            });
+          };
+          emitSkillHit(1.0);
+          // Liên Hoàn Trảm: nhịp chém sóng kiếm thứ 2 sau 165ms (không khóa cứng boss)
+          if (art.id === 'flurry') {
+            this.scene.time.delayedCall(165, () => {
+              if (!this.active || this._isDead || this._isHurt) return;
+              this.skills.cue(this.scene, this.x, this.y, art, angle + 0.18, true);
+              emitSkillHit(0.95);
+            });
+          } else if (art.id === 'armor_pierce') {
+            if (SettingsManager.getInstance().isScreenShakeEnabled()) {
+              this.scene.cameras.main?.shake(110, 0.004);
+            }
+          }
+        }
       } else if (weaponArt) {
         const artCfg = BALANCE_CONFIG.combat.weaponArt;
         this.emit('player_attack', {
@@ -2309,14 +2349,25 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
       case 'down': y += reach; break;
     }
 
+    const nowMs = Date.now();
+    const rpg = MeliodasProgression.getInstance().computeAttackMultiplier();
+    const isCounter = nowMs <= this.counterWindowUntil;
+    if (isCounter) this.counterWindowUntil = 0;
+    const isDodgeAttack = !isCounter && !heavy && (nowMs - this.lastRollEndTime <= 340);
+    const tacticalMult = isCounter ? 1.45 : isDodgeAttack ? 1.18 : 1.0;
+    const tacticalPoise = isCounter ? 15 : isDodgeAttack ? 4 : 0;
+
     this.emit('player_attack', {
       x, y, reach, facing, weapon,
       radius: (weapon.radius || 42) + strikeCfg.radiusBonus,
       playerX: this.x,
       playerY: this.y,
       isHeavy: heavy,
-      poiseDamage: strikeCfg.poiseDamage,
-      damageMultiplier: strikeCfg.damageMultiplier * (this.skills.oathMs > 0 ? 1.15 : 1),
+      isCounter,
+      isDodgeAttack,
+      isCrit: rpg.isCrit,
+      poiseDamage: strikeCfg.poiseDamage + tacticalPoise + Math.round(rpg.poiseBonus * 0.4),
+      damageMultiplier: +(strikeCfg.damageMultiplier * (this.skills.oathMs > 0 ? 1.15 : 1) * rpg.mult * tacticalMult).toFixed(3),
       ...(heavy ? {} : { isLight: true }),
     });
   }
@@ -2400,6 +2451,7 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     this.clearDefenseTimer();
     this._isParrying = false;
     this._isInvulnerable = true;
+    this.counterWindowUntil = Date.now() + 1400; // HW-DEV05-Q5 (M5): Cửa sổ Phản Kích 1.4s sau Parry thành công
     this._actionLockTimestamp = 0;
     this.clearTint();
     // Thưởng Thể Lực & khung bất tử ngắn sau phản đòn chuẩn xác
@@ -2480,6 +2532,7 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     this.endDefenseAfter(rollCfg.durationMs, () => {
       this._isInvulnerable = false;
       this._isRolling = false;
+      this.lastRollEndTime = Date.now(); // HW-DEV05-Q5 (M5): Cho phép Dodge Attack trong 340ms sau né đòn
       if (this.body) this.setVelocity(0, 0);
     });
 

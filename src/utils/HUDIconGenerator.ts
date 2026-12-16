@@ -19,6 +19,10 @@ export const SKILL_ICON_OATH_RESOLVE = 'skill_icon_oath_resolve';
 export const SKILL_ICON_OATH_VIGIL = 'skill_icon_oath_vigil';
 export const SKILL_ICON_LOCKED = 'skill_icon_locked';
 export const SKILL_ICON_TREE_BTN = 'skill_icon_tree_btn';
+export const SKILL_ICON_SHADOW_STEP = 'skill_icon_shadow_step';
+export const SKILL_ICON_FLURRY = 'skill_icon_flurry';
+export const SKILL_ICON_ARMOR_PIERCE = 'skill_icon_armor_pierce';
+export const SKILL_ICON_CANON_SEAL = 'skill_icon_canon_seal';
 
 // UI Frame Caching Keys (V15-FIX-08)
 export const UI_TEX_QC_SLOT_HOVER = 'ui_tex_qc_slot_hover';
@@ -462,6 +466,79 @@ export class HUDIconGenerator {
       '................'
     ];
 
+    const SHADOW_STEP_GRID = [
+      '................',
+      '.........BB.....',
+      '........BGGW....',
+      '.......BGWW.....',
+      '.....B.BGG......',
+      '....BGBGG.......',
+      '...BGGW.........',
+      '..BGGW...B......',
+      '.BGG....BGB.....',
+      '.BG....BGGW.....',
+      '..B...BGG.......',
+      '.....BGG........',
+      '....BGB.........',
+      '...BB...........',
+      '................',
+      '................'
+    ];
+    const FLURRY_GRID = [
+      '................',
+      '......BBBB......',
+      '....BBGGGGWW....',
+      '...BGGWWWW..W...',
+      '..BGG...........',
+      '..BG...BBBB.....',
+      '..BG..BGGGGWW...',
+      '...B.BGGWWW..W..',
+      '....BGG.........',
+      '....BG..BBBB....',
+      '....BG.BGGGGWW..',
+      '.....BBGGWWW....',
+      '......BGG.......',
+      '.......BB.......',
+      '................',
+      '................'
+    ];
+    const ARMOR_PIERCE_GRID = [
+      '................',
+      '.......BB.......',
+      '......BWWB......',
+      '......BWWB......',
+      '.....BGGWGB.....',
+      '.....BGGWGB.....',
+      '....BGGWWGGB....',
+      '....BGGWWGGB....',
+      '..BBBBWWWWBBBB..',
+      '.BGGGGWWWWGGGGB.',
+      '..BB..BWWB..BB..',
+      '......BWWB......',
+      '.....BGGGGB.....',
+      '......BBBB......',
+      '................',
+      '................'
+    ];
+    const CANON_SEAL_GRID = [
+      '................',
+      '.....BBBBBB.....',
+      '...BBGGGGGGGB...',
+      '..BGG......GGB..',
+      '.BG...BBBB...GB.',
+      '.BG..BWWWWB..GB.',
+      '.BG..BW..WB..GB.',
+      '.BG....BWB...GB.',
+      '.BG....BWB...GB.',
+      '.BG..........GB.',
+      '.BG....BWB...GB.',
+      '..BGG......GGB..',
+      '...BBGGGGGGGB...',
+      '.....BBBBBB.....',
+      '................',
+      '................'
+    ];
+
     HUDIconGenerator.generateIconTexture(scene, SKILL_ICON_ROOT_OATH, ROOT_GRID, P_GOLD);
     HUDIconGenerator.generateIconTexture(scene, SKILL_ICON_FANG, FANG_GRID, P_GOLD);
     HUDIconGenerator.generateIconTexture(scene, SKILL_ICON_FANG_SWIFT, FANG_SWIFT_GRID, P_GOLD);
@@ -472,6 +549,10 @@ export class HUDIconGenerator {
     HUDIconGenerator.generateIconTexture(scene, SKILL_ICON_OATH, OATH_GRID, P_OATH);
     HUDIconGenerator.generateIconTexture(scene, SKILL_ICON_OATH_RESOLVE, OATH_RESOLVE_GRID, P_OATH);
     HUDIconGenerator.generateIconTexture(scene, SKILL_ICON_OATH_VIGIL, OATH_VIGIL_GRID, P_OATH);
+    HUDIconGenerator.generateIconTexture(scene, SKILL_ICON_SHADOW_STEP, SHADOW_STEP_GRID, P_GOLD);
+    HUDIconGenerator.generateIconTexture(scene, SKILL_ICON_FLURRY, FLURRY_GRID, P_TEAL);
+    HUDIconGenerator.generateIconTexture(scene, SKILL_ICON_ARMOR_PIERCE, ARMOR_PIERCE_GRID, P_OATH);
+    HUDIconGenerator.generateIconTexture(scene, SKILL_ICON_CANON_SEAL, CANON_SEAL_GRID, P_LOCK);
     HUDIconGenerator.generateIconTexture(scene, SKILL_ICON_LOCKED, LOCK_GRID, P_LOCK);
     HUDIconGenerator.generateIconTexture(scene, SKILL_ICON_TREE_BTN, TREE_BTN_GRID, P_GOLD);
   }

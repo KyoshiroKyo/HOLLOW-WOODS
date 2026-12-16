@@ -24,59 +24,88 @@ export class EquipmentSystem {
   private static instance: EquipmentSystem;
   private playerState: PlayerState;
 
-  // 1. Danh mục 4 trang bị chuyên biệt Canon Bellhollow
+  // 1. Danh mục trang bị chuyên biệt (Canon Bellhollow + Q5 RPG Attributes & Rarity)
   public static readonly EQUIPMENT_REGISTRY: Record<string, EquipmentItemDef> = {
     eqp_moss_cloak: {
       id: 'eqp_moss_cloak',
       name: 'Áo Choàng Rêu Lót Lông',
       slot: 'body',
-      description: 'Áo choàng may từ rêu rừng và sợi dai. Giảm 40% tích tụ Độ Ẩm và giữ ấm Thân Nhiệt, nhưng giảm 5% tốc độ chạy nước rút.',
+      rarity: 'common',
+      description: 'Áo choàng may từ rêu rừng và sợi dai. +12 Sinh Lực, +3 Phòng Thủ, giảm 40% Độ Ẩm & giữ ấm, nhưng giảm 5% tốc độ chạy.',
       moistureRateMod: 0.60,
       coldRateMod: 0.60,
-      sprintSpeedMod: 0.95
+      sprintSpeedMod: 0.95,
+      maxHpBonus: 12,
+      defenseBonus: 3
     },
     eqp_trail_boots: {
       id: 'eqp_trail_boots',
       name: 'Ủng Đi Rừng',
       slot: 'feet',
-      description: 'Ủng da đế gỗ bọc rễ dẻo. Giảm 30% tiếng bước chân và di chuyển vững chãi không bị chậm trên bùn lầy Silent Mire.',
+      rarity: 'common',
+      description: 'Ủng da đế gỗ bọc rễ dẻo. +8 Thể Lực, +3% Chí Mạng, giảm 30% tiếng bước chân và không bị chậm trên bùn Silent Mire.',
       noiseRadiusMod: 0.70,
       mireSlowImmunity: true,
-      sprintSpeedMod: 1.0
+      sprintSpeedMod: 1.0,
+      maxStaminaBonus: 8,
+      critBonus: 3
     },
     eqp_field_backpack: {
       id: 'eqp_field_backpack',
       name: 'Túi Hành Trang',
       slot: 'back',
-      description: 'Túi đeo lưng bện sợi mở rộng thêm 4 ô chứa đồ mang theo (8 -> 12 ô), nhưng tiêu hao thêm 15% Thể Lực khi chạy nhanh.',
+      rarity: 'common',
+      description: 'Túi đeo lưng bện sợi mở rộng thêm 4 ô chứa đồ (8 -> 12 ô) và +4 Phá Giáp, nhưng tăng 15% Thể Lực khi chạy nhanh.',
       extraInventorySlots: 4,
-      sprintStaminaDrainMod: 1.15
+      sprintStaminaDrainMod: 1.15,
+      poiseBonus: 4
     },
     eqp_bell_ward_charm: {
       id: 'eqp_bell_ward_charm',
       name: 'Bùa Chuông Cổ',
       slot: 'charm',
-      description: 'Bùa hộ mệnh chuông đồng ban tặng bởi Edda. Giảm 25% tốc độ tụt Bình Tâm trong bóng tối và rung báo hiệu khi gần Ký Ức.',
+      rarity: 'rare',
+      description: 'Bùa hộ mệnh chuông đồng ban tặng bởi Edda. Giảm 25% tụt Tinh Thần, +8 Sinh Lực và rung báo hiệu khi gần Ký Ức.',
       composureDrainMod: 0.75,
-      detectEchoProximity: true
+      detectEchoProximity: true,
+      maxHpBonus: 8,
+      defenseBonus: 2
     },
     eqp_skull_fang_charm: {
       id: 'eqp_skull_fang_charm',
       name: 'Bùa Nanh Xương Cổ',
       slot: 'charm',
-      description: 'Bùa hộ mệnh bện từ Nanh Xương Cổ phát sáng lân tinh. Giảm 20% tốc độ tụt Tinh Thần và tăng 10% sức đẩy lùi quái vật.',
+      rarity: 'rare',
+      description: 'Bùa hộ mệnh bện từ Nanh Xương Cổ. +4 Công Kích, +4% Chí Mạng, tăng 10% lực đẩy lùi và giảm 20% tụt Tinh Thần.',
       composureDrainMod: 0.80,
       detectEchoProximity: false,
-      knockbackMultiplier: 1.10
+      knockbackMultiplier: 1.10,
+      attackBonus: 4,
+      critBonus: 4
     },
     eqp_abyssal_ward_charm: {
       id: 'eqp_abyssal_ward_charm',
       name: 'Bùa Trừ Tà Vực Thẳm',
       slot: 'charm',
-      description: 'Bùa hộ mệnh thanh tẩy từ Tinh Chất Bóng Tối. Giảm 30% tốc độ tụt Tinh Thần và miễn nhiễm hoảng loạn khi bị Trùm Bóng Tối nhìn thấy.',
+      rarity: 'relic',
+      description: 'Bùa thanh tẩy từ Tinh Chất Bóng Tối. +15 Sinh Lực, +5 Phòng Thủ, giảm 30% tụt Tinh Thần và miễn nhiễm hoảng loạn trước Trùm Bóng Tối.',
       composureDrainMod: 0.70,
       detectEchoProximity: true,
-      bossPanicImmunity: true
+      bossPanicImmunity: true,
+      maxHpBonus: 15,
+      defenseBonus: 5
+    },
+    eqp_amber_ward_charm: {
+      id: 'eqp_amber_ward_charm',
+      name: 'Bùa Hổ Phách Cổ Thụ',
+      slot: 'charm',
+      rarity: 'relic',
+      description: 'Bùa kết tinh từ Hổ Phách Cổ Thụ (Q4). +3 Công Kích, +10 Thể Lực, +5 Phá Giáp và giảm 20% tụt Tinh Thần.',
+      composureDrainMod: 0.80,
+      detectEchoProximity: true,
+      attackBonus: 3,
+      maxStaminaBonus: 10,
+      poiseBonus: 5
     }
   };
 

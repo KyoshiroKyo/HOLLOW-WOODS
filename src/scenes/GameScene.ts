@@ -52,6 +52,7 @@ import { EchoSystem } from '../systems/EchoSystem';
 import { TheListener } from '../entities/TheListener';
 import { PuzzleSystem } from '../systems/PuzzleSystem';
 import { WorldExplorationSystem } from '../systems/WorldExplorationSystem';
+import { MeliodasProgression } from '../systems/MeliodasProgression';
 import { EndingSystem } from '../systems/EndingSystem';
 import { SaveManager, SaveData } from '../systems/SaveManager';
 import { SafeSpawnResolver } from '../systems/SafeSpawnResolver';
@@ -751,10 +752,28 @@ export class GameScene extends Phaser.Scene {
     this.echoSystem = new EchoSystem(this);
     this.puzzleSystem = new PuzzleSystem(this);
     this.worldExplorationSystem = new WorldExplorationSystem(this);
+    MeliodasProgression.getInstance().syncMaxStatsToPlayerState(false);
+    const onEquipmentChangedSync = () => {
+      MeliodasProgression.getInstance().syncMaxStatsToPlayerState(false);
+    };
+    this.playerState.on('equipment_changed', onEquipmentChangedSync);
+    const grantExplorationExp = (amount: number, reason: string) => {
+      const res = MeliodasProgression.getInstance().awardExp(amount);
+      if (res.leveledUp && this.uiScene) {
+        this.uiScene.showPopupMessage(`⭐ THĂNG CẤP! Cấp ${res.newLevel} (+5 HP · +3 TL · +2 Công · ${reason})`);
+      }
+    };
+    const onPuzzleSolvedExp = () => grantExplorationExp(75, 'Giải đố');
+    const onSecretFoundExp = () => grantExplorationExp(45, 'Khám phá bí mật');
+    this.events.on('exploration_puzzle_solved', onPuzzleSolvedExp);
+    this.events.on('secret_area_discovered', onSecretFoundExp);
     this.events.on('show_toast', (msg: string) => {
       if (this.uiScene && msg) this.uiScene.showPopupMessage(msg);
     });
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.playerState.off('equipment_changed', onEquipmentChangedSync);
+      this.events.off('exploration_puzzle_solved', onPuzzleSolvedExp);
+      this.events.off('secret_area_discovered', onSecretFoundExp);
       this.events.off('show_toast');
       this.worldExplorationSystem?.destroy();
       this.worldExplorationSystem = undefined;
