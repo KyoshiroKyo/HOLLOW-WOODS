@@ -384,14 +384,43 @@ export class TiledWorldMap {
     return true;
   }
 
+  private static getBiomeFoliageTint(zoneId: ZoneId): number {
+    switch (zoneId) {
+      case 'bellhollow':
+      case 'sanctuary_farm':
+        return 0xe2ead8; // Sanctuary: warm natural aged moss
+      case 'fog_crossing':
+      case 'outer_woods':
+      case 'crooked_path':
+        return 0xc2d0bc; // Threshold: somber misty olive
+      case 'deep_forest':
+      case 'sub_whispering_clearing':
+        return 0x8ea8a2; // Frontier Horror: cold twilight slate-pine
+      case 'silent_mire':
+      case 'ancient_rune_puzzle':
+      case 'broken_bell_shrine':
+        return 0x879da4; // Mire & Ruins: cold drowned-stone dusk
+      case 'sub_bell_workshop':
+      case 'sub_root_cellar':
+        return 0xc6ced2;
+      default:
+        return 0xffffff;
+    }
+  }
+
   renderScenery(
     scene: Phaser.Scene,
-    register: (image: Phaser.GameObjects.Image, radius: number) => void
+    register: (image: Phaser.GameObjects.Image, radius: number, propHeight: number) => void
   ): void {
+    const foliageTint = TiledWorldMap.getBiomeFoliageTint(this.id);
+    const foliageRe = /(tree|oak|ash|pine|willow|bush|shrub|canopy|hedge|foliage|plant)/i;
     for (const prop of this.scenery) {
-      const image = scene.add.image(prop.x, prop.y, textureKey(prop.image))
-        .setOrigin(0.5, 1).setDepth(prop.y).setDisplaySize(prop.width, prop.height).setName(prop.name);
-      register(image, Math.max(prop.width, prop.height));
+      const image = scene.add.image(Math.round(prop.x), Math.round(prop.y), textureKey(prop.image))
+        .setOrigin(0.5, 1).setDepth(Math.round(prop.y)).setDisplaySize(prop.width, prop.height).setName(prop.name);
+      if (foliageTint !== 0xffffff && (foliageRe.test(prop.name) || foliageRe.test(prop.image))) {
+        image.setTint(foliageTint);
+      }
+      register(image, Math.max(prop.width, prop.height), prop.height);
     }
   }
 
