@@ -118,7 +118,7 @@ export class JournalModal {
       tierDisplayName: 'Tầng 1 — Core World (Trung Tâm Làng)',
       canvasX: 175,
       canvasY: 140,
-      description: 'Ngôi làng trú ẩn an toàn của các cư dân còn sống sót. Nơi đặt Tháp Chuông Cổ, bàn chế tạo vật phẩm và nơi sinh sống của Bà Lão Edda cùng Thầy Thuốc Neris.',
+      description: 'Ngôi làng trú ẩn an toàn của những cư dân còn sống sót. Nơi đặt Tháp Chuông Cổ, lò rèn và bàn chế tạo, cũng là chốn nương náu của Edda cùng thảo dược sư Neris.',
       landmarks: [
         'Tháp Chuông Cổ Đại (The Great Bell)',
         'Bàn Chế Tạo Dụng Cụ & Thuốc [Phím I]',

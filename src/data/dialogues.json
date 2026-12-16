@@ -7,12 +7,12 @@
       "lines": [
         "Đứng lại! Đừng bước thêm một bước nào nữa!",
         "Ngươi... vạt áo ngươi còn vương hơi sương trắng! Ngươi vừa bước ra từ Màn Sương Quỷ dữ sao?!",
-        "Khu rừng Hollow Woods không bao giờ trả lại thứ gì nguyên vẹn! Mau đi gặp bà Edda tại Tháp Chuông trước khi tai ương giáng xuống làng ta!",
-        "Ta sẽ cho mở Cổng Đông sau khi ta nói xong. Hãy ghé Tháp Chuông gặp bà Edda nếu ngươi cần biết cách sống sót trong sương."
+        "Khu rừng Hollow Woods không bao giờ trả lại thứ gì nguyên vẹn! Mau đi gặp Edda tại Tháp Chuông trước khi tai ương giáng xuống làng ta!",
+        "Ta sẽ cho mở Cổng Đông sau khi ta nói xong. Hãy ghé Tháp Chuông gặp Edda nếu ngươi cần biết cách sống sót trong sương."
       ],
       "choices": [
         {
-          "text": "[Gật đầu] \"Ta vừa thoát khỏi sương trắng. Ta sẽ tìm đến Tháp Chuông gặp bà lão.\"",
+          "text": "[Gật đầu] \"Ta vừa thoát khỏi sương trắng. Ta sẽ tìm đến Tháp Chuông gặp Edda.\"",
           "responseLine": "Được! Ngươi còn tỉnh táo là phúc đức lắm rồi... Cầu mong tiếng chuông làng che chở cho ngươi.",
           "trustDelta": 2,
           "setFlag": "choice_garth_cooperative"
@@ -39,7 +39,7 @@
       "opensEastGate": true,
       "lines": [
         "Cổng Đông ta đã cho mở lối rồi, nhưng đừng vội bước vào sương mù tay không!",
-        "Hãy ghé Tháp Chuông ngay phía Đông Bắc quảng trường gặp bà Edda để khắc ghi Ba Quy Tắc Bằng Máu sống sót trong rừng!"
+        "Hãy ghé Tháp Chuông ngay phía Đông Bắc quảng trường gặp Edda để khắc ghi Ba Quy Tắc Bằng Máu sống sót trong rừng!"
       ]
     },
     "garth_reminder_gate_locked": {
@@ -47,7 +47,7 @@
       "portrait": "portrait_garth",
       "opensEastGate": true,
       "lines": [
-        "Bà Edda đã dặn rồi: Rừng ngoài kia nguy hiểm khôn lường. Ta sẽ báo người gác mở lối.",
+        "Edda đã dặn rồi: Rừng ngoài kia nguy hiểm khôn lường. Ta sẽ báo người gác mở lối.",
         "Ta sẽ cho mở Cổng Đông. Rừng ngoài kia nguy hiểm, hãy chuẩn bị Hương Trầm Tinh Thần và ghé Neris nếu cần chữa thương."
       ]
     },
@@ -212,7 +212,7 @@
       "speaker": "Edda – Người Giữ Chuông",
       "portrait": "portrait_edda",
       "lines": [
-        "(Bà Edda ngước nhìn đỉnh Tháp Chuông cổ kính, ánh mắt u hoài xa xăm)...",
+        "(Edda ngước nhìn đỉnh Tháp Chuông cổ kính, ánh mắt u hoài xa xăm)...",
         "Đó là đêm kinh hoàng nhất trong lịch sử Bellhollow... Màn Sương The Veil đen đặc tràn qua hàng rào làng, và những nhánh Mạch Rễ khổng lồ bò ngoằn ngoèo trồi lên bóp nghẹt giếng nước trung tâm.",
         "Dân làng gào khóc trong tuyệt vọng. Trước bờ vực diệt vong, vị Giữ Chuông tiền nhiệm đã trèo lên đỉnh tháp, gióng liên tiếp 7 hồi chuông cực đại vượt quá ngưỡng chịu đựng của khối đồng cổ.",
         "Tiếng ngân vang rền trời đất tạo nên làn sóng xung kích xua tan sương mù và chấn động đẩy lùi Mạch Rễ... Nhưng cái giá phải trả quá đắt: Đại Hồng Chung nứt toác làm đôi, và Lưỡi Chuông Đồng rơi xuống bị dòng bùn đen cuốn sâu vào Đầm Lầy.",
@@ -246,7 +246,7 @@
       ],
       "choices": [
         {
-          "text": "[Cảm tạ] \"Cảm ơn bà Edda! Chiếc bùa hộ mệnh này sẽ che chở cho tâm trí ta.\"",
+          "text": "[Cảm tạ] \"Cảm ơn Edda. Chiếc bùa đồng này sẽ giữ cho tâm trí ta tỉnh táo trong sương.\"",
           "responseLine": "Hãy đeo nó cẩn thận bên mình [Phím E / Túi đồ], hỡi người hộ vệ của Bellhollow!",
           "trustDelta": 3,
           "setFlag": "edda_rune_charm_granted"
@@ -264,7 +264,7 @@
       ]
     },
     "neris_intro": {
-      "speaker": "Neris – Người Chữa Thảo Mộc",
+      "speaker": "Neris – Thảo Dược Sư",
       "portrait": "portrait_neris",
       "opensEastGate": true,
       "lines": [
@@ -302,7 +302,7 @@
       "healPlayer": true
     },
     "neris_heal_locked": {
-      "speaker": "Neris – Người Chữa Thảo Mộc",
+      "speaker": "Neris – Thảo Dược Sư",
       "portrait": "portrait_neris",
       "opensEastGate": true,
       "lines": [
@@ -312,7 +312,7 @@
       "healPlayer": true
     },
     "neris_heal_open": {
-      "speaker": "Neris – Người Chữa Thảo Mộc",
+      "speaker": "Neris – Thảo Dược Sư",
       "portrait": "portrait_neris",
       "lines": [
         "Để ta phục hồi thể lực và làm dịu tinh thần cho ngươi... Cổng Đông đã mở rồi, khu rừng ngoài kia rất lạnh lẽo và tăm tối.",
@@ -336,7 +336,7 @@
       "healPlayer": true
     },
     "neris_fog_sickness_story": {
-      "speaker": "Neris – Người Chữa Thảo Mộc",
+      "speaker": "Neris – Thảo Dược Sư",
       "portrait": "portrait_neris",
       "lines": [
         "(Neris khuấy nhẹ nồi thuốc đang bốc làn khói thảo mộc xanh dịu, đôi mắt đượm buồn)...",
@@ -359,7 +359,7 @@
       ]
     },
     "neris_quest_root_flower": {
-      "speaker": "Neris – Người Chữa Thảo Mộc",
+      "speaker": "Neris – Thảo Dược Sư",
       "portrait": "portrait_neris",
       "lines": [
         "Dưới chòi nông cụ Nông Trại Trú Ẩn có một cửa sập dẫn xuống Hầm Rễ Cổ.",
@@ -383,7 +383,7 @@
       "onCompleteFlag": "quest_neris_flower_accepted"
     },
     "neris_root_flower_complete": {
-      "speaker": "Neris – Người Chữa Thảo Mộc",
+      "speaker": "Neris – Thảo Dược Sư",
       "portrait": "portrait_neris",
       "lines": [
         "(Neris nâng niu đóa hoa mạch rễ màu xanh ngọc trên tay, hương thơm dịu nhẹ lan tỏa khắp gian phòng)...",
@@ -404,7 +404,7 @@
       "healPlayer": true
     },
     "neris_heal": {
-      "speaker": "Neris – Người Chữa Thảo Mộc",
+      "speaker": "Neris – Thảo Dược Sư",
       "portrait": "portrait_neris",
       "lines": [
         "Để ta băng lại vết trầy xước cho ngươi... Hương thảo dược này sẽ giữ cho tâm trí ngươi không bị Màn Sương nuốt chửng.",
@@ -416,7 +416,7 @@
       "speaker": "Lữ Khách Rêu Phong",
       "portrait": "wayfarer_portrait",
       "lines": [
-        "Khối đồng nặng trịch hình đầu chim ưng... Đây chính là Lưỡi Chuông Đồng Cổ mà bà Edda nhắc đến!",
+        "Khối đồng nặng trịch hình đầu chim ưng... Đây chính là Lưỡi Chuông Đồng Cổ mà Edda nhắc đến!",
         "Một luồng hàn khí lạnh buốt chạy dọc sống lưng... Có thứ gì đó vừa mở mắt trong đầm lầy!",
         "Kẻ Lắng Nghe đang tới gần! Mình phải nấp vào thân cây rỗng hoặc ném mồi tiếng động để chạy thoát về làng!"
       ],
@@ -495,7 +495,7 @@
       "lines": [
         "Chào anh Lữ Khách! Anh vừa từ trong sương mù bước ra thật sao?!",
         "Em là Finn, người chuyển tin tức và chạy việc quanh quảng trường làng Bellhollow.",
-        "Bà Edda dặn đừng đi lang thang ra Cổng Đông khi trời tối, sương mù ngoài đó nuốt chửng mọi thanh âm đấy!"
+        "Edda dặn đừng đi lang thang ra Cổng Đông khi trời tối, sương mù ngoài đó nuốt chửng mọi thanh âm đấy!"
       ],
       "choices": [
         {
@@ -523,7 +523,7 @@
       "portrait": "portrait_finn",
       "lines": [
         "(Finn khẽ rút tờ giấy sờn mép ra, vuốt phẳng nếp gấp bằng đôi tay lem bụi than)...",
-        "Đây là quảng trường Bellhollow vào ngày hội chuông năm ngoái đấy anh ạ! Chú Bram đứng cạnh lò rèn đỏ rực, cô Neris treo đầy hoa cỏ trước hiên, còn bà Edda thì ngồi lau chuông đồng từ sáng sớm...",
+        "Đây là quảng trường Bellhollow vào ngày hội chuông năm ngoái đấy anh ạ! Chú Bram đứng cạnh lò rèn đỏ rực, cô Neris treo đầy hoa cỏ trước hiên, còn Edda thì ngồi lau chuông đồng từ sáng sớm...",
         "Em vẽ lại hết vì sợ nếu sương mù kéo dài thêm nữa, tụi nhỏ sau này sẽ quên mất tiếng cười dưới mái tháp chuông từng ấm áp thế nào."
       ],
       "onCompleteFlag": "finn_sketch_story_heard",
@@ -542,7 +542,7 @@
       "lines": [
         "(Finn kéo tay bạn lại gần bờ giếng đá cuội trung tâm, nói thì thào bí mật)...",
         "Anh cúi xuống lắng nghe xem! Dưới làn nước sâu thẳm có tiếng đập thình thịch... thình thịch...",
-        "Bà Edda bảo đó là nhịp thở của Trái Tim Mạch Rễ cắm sâu dưới lòng đất. Khi nào tiếng nước gợn sóng lục bục và lạnh buốt, đó là điềm báo quái vật The Listener đang áp sát hàng rào làng!",
+        "Edda bảo đó là nhịp thở của Trái Tim Mạch Rễ cắm sâu dưới lòng đất. Khi nào tiếng nước gợn sóng lục bục và lạnh buốt, đó là điềm báo quái vật The Listener đang áp sát hàng rào làng!",
         "Còn những đêm trăng sương, giếng nước lại phát ra tiếng chuông ngân nhỏ như tiếng reo của bầy chim... Em nghĩ quả chuông thiêng đang gọi người đến cứu nó đấy anh ạ!"
       ],
       "choices": [
@@ -600,7 +600,7 @@
       "onCompleteFlag": "quest_edda_memory_completed"
     },
     "neris_quest_cellar_tea": {
-      "speaker": "Neris – Người Chữa Thảo Mộc",
+      "speaker": "Neris – Thảo Dược Sư",
       "portrait": "portrait_neris",
       "lines": [
         "Tinh Thần của ngươi đang dao động... Sương mù rừng già luôn tìm cách len lỏi vào tâm trí kẻ lữ hành.",
@@ -611,7 +611,7 @@
       "nextQuestId": "SQ03_CELLAR_TEA"
     },
     "garth_quest_clearing_patrol": {
-      "speaker": "Garth – Người Tuần Tra",
+      "speaker": "Garth – Người Gác Cổng",
       "portrait": "portrait_garth",
       "lines": [
         "Dừng lại một chút, lữ khách. Tuyến đường tuần tra giữa Rừng Ngoại Vi và Rừng Sâu có một vùng đất trũng gọi là Khoảng Trống Thì Thầm.",
@@ -934,7 +934,9 @@
       "speaker": "Sir Vaelen — Kỵ Sĩ Trầm Mặc",
       "portrait": "portrait_campfire_knight",
       "lines": [
-        "Hỡi kỵ sĩ, hãy đặt thanh kiếm của ngươi xuống bên đốm lửa. Cầu mong ánh sáng che chở trái tim ngươi đêm nay, thứ tha cho những lầm lỡ đã qua, giữ vững niềm tin và soi lối con đường phía trước. Đừng sợ hãi chặng đường gian nan vẫn còn chờ đợi — hãy bước đi với lòng quả cảm, bởi ngươi không hề đơn độc. Nghỉ ngơi đi, người lữ khách... Audentes Fortuna Iuvat — Vận may luôn mỉm cười với kẻ quả cảm."
+        "Hỡi kỵ sĩ, hãy hạ thanh kiếm xuống bên ánh lửa này. Cầu mong ngọn lửa đêm nay sưởi ấm trái tim ngươi, thứ tha cho những lầm lỡ đã qua và soi rọi con đường phía trước.",
+        "Đừng chùn bước trước chặng đường gian nan còn đợi ngoài màn sương — hãy bước tới với lòng quả cảm, bởi ngươi không hề đơn độc.",
+        "Nghỉ ngơi đi, người lữ khách... Audentes Fortuna Iuvat — Vận may luôn mỉm cười với kẻ quả cảm."
       ],
       "onCompleteFlag": "vaelen_blessing_stage0_2_received"
     },
@@ -942,7 +944,9 @@
       "speaker": "Sir Vaelen — Kỵ Sĩ Trầm Mặc",
       "portrait": "portrait_campfire_knight",
       "lines": [
-        "Hỡi kỵ sĩ, hãy đặt thanh kiếm của ngươi xuống bên đốm lửa. Cầu mong ánh sáng che chở trái tim ngươi đêm nay, thứ tha cho những lầm lỡ đã qua, giữ vững niềm tin và soi lối con đường phía trước. Đừng sợ hãi chặng đường gian nan vẫn còn chờ đợi — hãy bước đi với lòng quả cảm, bởi ngươi không hề đơn độc. Nghỉ ngơi đi, người lữ khách... Audentes Fortuna Iuvat — Vận may luôn mỉm cười với kẻ quả cảm."
+        "Hỡi kỵ sĩ, hãy hạ thanh kiếm xuống bên ánh lửa này. Cầu mong ngọn lửa đêm nay sưởi ấm trái tim ngươi, thứ tha cho những lầm lỡ đã qua và soi rọi con đường phía trước.",
+        "Đừng chùn bước trước chặng đường gian nan còn đợi ngoài màn sương — hãy bước tới với lòng quả cảm, bởi ngươi không hề đơn độc.",
+        "Nghỉ ngơi đi, người lữ khách... Audentes Fortuna Iuvat — Vận may luôn mỉm cười với kẻ quả cảm."
       ],
       "onCompleteFlag": "vaelen_blessing_stage0_2_received"
     },
@@ -950,7 +954,9 @@
       "speaker": "Sir Vaelen — Kỵ Sĩ Trầm Mặc",
       "portrait": "portrait_campfire_knight",
       "lines": [
-        "Hỡi kỵ sĩ, hãy đặt thanh kiếm của ngươi xuống bên đốm lửa. Cầu mong ánh sáng che chở trái tim ngươi đêm nay, thứ tha cho những lầm lỡ đã qua, giữ vững niềm tin và soi lối con đường phía trước. Đừng sợ hãi chặng đường gian nan vẫn còn chờ đợi — hãy bước đi với lòng quả cảm, bởi ngươi không hề đơn độc. Nghỉ ngơi đi, người anh em. Ngày mai, chúng ta lại đứng dậy... Audentes Fortuna Iuvat — Vận may luôn mỉm cười với kẻ quả cảm."
+        "Hỡi kỵ sĩ, hãy hạ thanh kiếm xuống bên ánh lửa này. Cầu mong ngọn lửa đêm nay sưởi ấm trái tim ngươi, thứ tha cho những lầm lỡ đã qua và soi rọi con đường phía trước.",
+        "Đừng chùn bước trước chặng đường gian nan còn đợi ngoài màn sương — hãy bước tới với lòng quả cảm, bởi ngươi không hề đơn độc.",
+        "Nghỉ ngơi đi, người anh em. Ngày mai, chúng ta lại cùng đứng dậy... Audentes Fortuna Iuvat — Vận may luôn mỉm cười với kẻ quả cảm."
       ],
       "onCompleteFlag": "vaelen_blessing_stage3_received"
     },
@@ -965,8 +971,8 @@
       "speaker": "Garth – Người Gác Cổng",
       "portrait": "portrait_garth",
       "lines": [
-        "Trời đất ơi... The Nameless Wayfarer mà tôi từng nghi ngờ khi ngài bước ra từ màn sương... lại chính là Lord Meliodas Blackwood — The Wolf Lord trong truyền thuyết sao?!",
-        "Xin tha thứ cho sự lỗ mãng trước đây của tôi! Cổng làng Bellhollow từ nay sẽ luôn mở rộng cung nghênh bước chân ngài. Ngài chính là niềm hy vọng lớn nhất để xua tan màn sương The Veil này!"
+        "Không thể nào... Người lữ khách vô danh bước ra từ màn sương năm ấy... hóa ra chính là Lãnh chúa Meliodas Blackwood — Lang Chủ trong lời truyền tụng sao?",
+        "Xin ngài lượng thứ cho sự lỗ mãng khi trước của kẻ gác cổng này. Cổng làng Bellhollow từ nay luôn rộng mở đón bước chân ngài — ngài là hy vọng cuối cùng để xua tan màn sương The Veil."
       ]
     },
     "edda_black_knight_reverence": {
@@ -994,7 +1000,7 @@
       ]
     },
     "finn_black_knight_reverence": {
-      "speaker": "Finn – Cậu Bé Tinh Nghịch",
+      "speaker": "Finn – Cậu Bé Đưa Tin",
       "portrait": "portrait_finn",
       "lines": [
         "Oa! Anh Wayfarer... không phải, ngài chính là Lord Meliodas Blackwood — The Wolf Lord trong những câu chuyện mà chú Garth hay kể sao?! Tuyệt vời quá đi mất!",
@@ -1005,7 +1011,7 @@
       "speaker": "Garth – Người Gác Cổng",
       "portrait": "portrait_garth",
       "lines": [
-        "Cổng Đông đã mở rộng! Con đường phía trước dẫn qua Đường Mòn Quanh Co hướng thẳng về Đầm Lầy Tĩnh Lặng (E).",
+        "Cổng Đông đã mở rộng! Con đường phía trước dẫn qua Đường Mòn Quanh Co hướng thẳng về Đầm Lầy Tĩnh Lặng.",
         "Hãy thận trọng: Đầm lầy phía Đông nước độc ngập sâu và có Kẻ Lắng Nghe lởn vởn. Hãy lần theo dấu tích Lưỡi Chuông bị đánh cắp!"
       ]
     },
@@ -1013,7 +1019,7 @@
       "speaker": "Edda – Người Giữ Chuông",
       "portrait": "portrait_edda",
       "lines": [
-        "Lữ khách hãy hướng về phía Đông, tiến vào Đầm Lầy Tĩnh Lặng (E).",
+        "Lữ khách hãy hướng về phía Đông, tiến vào Đầm Lầy Tĩnh Lặng.",
         "Tiếng vọng của quả chuông cổ đang hướng về phía đầm lầy u tối. Hãy tìm kiếm dấu vết của Lưỡi Chuông Đồng bị cướp đoạt!"
       ],
       "choices": [
@@ -1034,8 +1040,8 @@
       "lines": [
         "(Sir Vaelen đón lấy chiếc Huy Hiệu Kỵ Sĩ Sa Ngã, tay run rẩy chạm vào vết nứt đen)... Huy hiệu này… dấu Hắc Lang đã nứt vì màn sương. Hãy kể cho ta nghe ngươi đã tìm thấy nó ở đâu.",
         "Đây chính là ấn chương của Đoàn Kỵ Sĩ Hắc Lang năm xưa... Nhìn dấu ấn này bên ngọn lửa, trong ta chợt dâng lên cảm giác quen thuộc khó tả. Nhưng trước hết, Phong Ấn Rễ Cổ ở đầm lầy chính là kết giới ngăn tà khí tràn vào Miếu Chuông.",
-        "Để phá vỡ phong ấn ấy và hạ thân cây làm cầu thông sang Miếu Chuông (C), ngươi cần 'Chìa Khóa Thanh Tẩy'. Nhưng chiếc chìa khóa gốc đã thất lạc khi xưởng rèn sụp đổ.",
-        "Hãy tiến về hướng Nam vào Xưởng Chuông Bỏ Hoang & Hầm Rễ Cổ (D). Ở đó có cất giữ 'Khuôn Đúc Đồng Cổ'. Sau khi tìm thấy khuôn đúc, hãy tiến lên Rừng Sâu tìm Mảnh Cổ Ngữ rồi mang về đây, ta sẽ luyện thành Chìa Khóa Thanh Tẩy cho ngươi!"
+        "Để phá vỡ phong ấn ấy và hạ thân cây làm cầu thông sang Miếu Chuông, ngươi cần 'Chìa Khóa Thanh Tẩy'. Nhưng chiếc chìa khóa gốc đã thất lạc khi xưởng rèn sụp đổ.",
+        "Hãy tiến về hướng Nam vào Xưởng Chuông Bỏ Hoang & Hầm Rễ Cổ. Ở đó có cất giữ 'Khuôn Đúc Đồng Cổ'. Sau khi tìm thấy khuôn đúc, hãy tiến lên Rừng Sâu tìm Mảnh Cổ Ngữ rồi mang về đây, ta sẽ luyện thành Chìa Khóa Thanh Tẩy cho ngươi!"
       ],
       "onCompleteFlag": "vaelen_mold_quest_assigned",
       "nextQuestId": "Q05_SOLVE_MIRE"
@@ -1044,7 +1050,7 @@
       "speaker": "Sir Vaelen — Kỵ Sĩ Trầm Mặc",
       "portrait": "portrait_campfire_knight",
       "lines": [
-        "Hãy tìm 'Khuôn Đúc Đồng Cổ' tại Xưởng Chuông Bỏ Hoang (D) ở rìa Nam Rừng Ngoài, sau đó tiến sâu lên Rừng Sâu (F) để tìm 'Mảnh Cổ Ngữ Khai Mở'.",
+        "Hãy tìm 'Khuôn Đúc Đồng Cổ' tại Xưởng Chuông Bỏ Hoang ở rìa Nam Rừng Ngoài, sau đó tiến sâu lên Rừng Sâu để tìm 'Mảnh Cổ Ngữ Khai Mở'.",
         "Khi thu thập đủ cả 2 cổ vật, hãy mang về đây bên đốm lửa ấm này để ta hợp nhất thành Chìa Khóa Thanh Tẩy cho ngươi!"
       ]
     },
@@ -1052,10 +1058,10 @@
       "speaker": "Sir Vaelen — Kỵ Sĩ Trầm Mặc",
       "portrait": "portrait_campfire_knight",
       "lines": [
-        "Tuyệt vời lắm, người lữ khách! Ngươi đã mang về cả 'Khuôn Đúc Đồng Cổ' từ Xưởng Chuông (D) lẫn 'Mảnh Cổ Ngữ Khai Mở' từ Rừng Sâu (F)!",
+        "Tuyệt vời lắm, người lữ khách! Ngươi đã mang về cả 'Khuôn Đúc Đồng Cổ' từ Xưởng Chuông lẫn 'Mảnh Cổ Ngữ Khai Mở' từ Rừng Sâu!",
         "(Sir Vaelen đặt khuôn đúc và mảnh cổ ngữ vào giữa ngọn lửa trại rực hồng, rút thanh gươm đọc vang lời thề hiệp sĩ cổ xưa)...",
         "Ngọn lửa thanh tẩy đã tôi luyện nên 'Chìa Khóa Thanh Tẩy'! Hãy đón nhận lấy bảo vật này.",
-        "Bây giờ, hãy quay lại bờ Đông Đầm Lầy Tĩnh Lặng (E). Tiến lại gần gốc cây bị trói buộc bởi Phong Ấn Rễ Cổ và nhấn [E] để tra chìa khóa vào. Thân cây cổ thụ sẽ hạ xuống làm cầu nối thông sang Miếu Chuông Phế Tích (C)!"
+        "Bây giờ, hãy quay lại bờ Đông Đầm Lầy Tĩnh Lặng. Tiến lại gần gốc cây bị trói buộc bởi Phong Ấn Rễ Cổ và nhấn [E] để tra chìa khóa vào. Thân cây cổ thụ sẽ hạ xuống làm cầu nối thông sang Miếu Chuông Phế Tích!"
       ],
       "rewardItem": "quest_purification_key",
       "rewardCount": 1,
@@ -1065,8 +1071,8 @@
       "speaker": "Sir Vaelen — Kỵ Sĩ Trầm Mặc",
       "portrait": "portrait_campfire_knight",
       "lines": [
-        "Ngươi đã có 'Chìa Khóa Thanh Tẩy' trong tay rồi! Hãy mau quay lại Đầm Lầy Tĩnh Lặng (E) về phía Đông.",
-        "Cắm chìa khóa vào Phong Ấn Rễ Cổ để hạ thân cây làm cầu bước sang Miếu Chuông Phế Tích (C). Trận chiến cuối cùng đang chờ đợi ngươi ở đó!"
+        "Ngươi đã có 'Chìa Khóa Thanh Tẩy' trong tay rồi! Hãy mau quay lại Đầm Lầy Tĩnh Lặng về phía Đông.",
+        "Cắm chìa khóa vào Phong Ấn Rễ Cổ để hạ thân cây làm cầu bước sang Miếu Chuông Phế Tích. Trận chiến cuối cùng đang chờ đợi ngươi ở đó!"
       ]
     },
     "bram_help_forge_purification_key": {
@@ -1075,7 +1081,7 @@
       "lines": [
         "Khuôn Đúc Đồng Cổ và Mảnh Cổ Ngữ Khai Mở sao?! Đưa cho tôi nào! Lò rèn này thừa sức nung chảy và đúc ra Chìa Khóa Thanh Tẩy cho ngài!",
         "(Bram quai búa rền vang trên đe thép, ngọn lửa lò rèn bùng lên ánh vàng rực rỡ)...",
-        "Xong rồi! 'Chìa Khóa Thanh Tẩy' đây! Mau mang nó tới Đầm Lầy Tĩnh Lặng (E) để mở đường sang Miếu Chuông!"
+        "Xong rồi! 'Chìa Khóa Thanh Tẩy' đây! Mau mang nó tới Đầm Lầy Tĩnh Lặng để mở đường sang Miếu Chuông!"
       ],
       "rewardItem": "quest_purification_key",
       "rewardCount": 1,

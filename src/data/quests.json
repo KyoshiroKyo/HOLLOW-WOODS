@@ -21,18 +21,18 @@
       "targetZoneName": "Đầm Lầy Tĩnh Lặng (Silent Mire)",
       "directionHint": "Đông / Đông Nam",
       "giver": "Garth & Edda (Làng Bellhollow)",
-      "description": "Tại Làng Bellhollow, Garth và bà Edda giao nhiệm vụ tiến về hướng Đông vào Đầm Lầy Tĩnh Lặng để lần theo tung tích Lưỡi Chuông Đồng Cổ.",
-      "hudHint": "Tiến về phía Đông băng qua Đường Mòn Quanh Co vào Đầm Lầy Tĩnh Lặng (E).",
+      "description": "Tại Làng Bellhollow, Garth và Edda giao nhiệm vụ tiến về hướng Đông vào Đầm Lầy Tĩnh Lặng để lần theo tung tích Lưỡi Chuông Đồng Cổ.",
+      "hudHint": "Tiến về phía Đông băng qua Đường Mòn Quanh Co vào Đầm Lầy Tĩnh Lặng.",
       "requiredItem": null,
       "tasks": [
         {
           "id": "t1",
-          "text": "Nhận chỉ dẫn từ bà Edda và Garth tại Làng Bellhollow (A)",
+          "text": "Nhận chỉ dẫn từ Edda và Garth tại Làng Bellhollow",
           "done": true
         },
         {
           "id": "t2",
-          "text": "Băng qua Đường Mòn Quanh Co hướng về phía Đông để vào Đầm Lầy Tĩnh Lặng (E)",
+          "text": "Băng qua Đường Mòn Quanh Co hướng về phía Đông để vào Đầm Lầy Tĩnh Lặng",
           "done": false
         }
       ]
@@ -50,17 +50,17 @@
       "directionHint": "Tây (Rìa Rừng Ngoài)",
       "giver": "Phong Ấn Rễ Cổ (Đầm Lầy)",
       "description": "Lối cầu dẫn sang Miếu Chuông bị khóa bởi Phong Ấn Rễ Cổ. Thu giữ Huy Hiệu Kỵ Sĩ Sa Ngã tại đầm lầy và mang về phía Tây hỏi Sir Vaelen tại Trạm Lửa Rừng Tĩnh Lặng.",
-      "hudHint": "Mang Huy Hiệu Kỵ Sĩ Sa Ngã quay lại hướng Tây gặp Sir Vaelen tại Trạm Lửa Rừng Tĩnh Lặng (B).",
+      "hudHint": "Mang Huy Hiệu Kỵ Sĩ Sa Ngã quay lại hướng Tây gặp Sir Vaelen tại Trạm Lửa Rừng Tĩnh Lặng.",
       "requiredItem": "quest_corrupted_crest",
       "tasks": [
         {
           "id": "t1",
-          "text": "Khảo sát Cầu Phong Ấn Rễ Cổ tại mép Đông Đầm Lầy Tĩnh Lặng (E)",
+          "text": "Khảo sát Cầu Phong Ấn Rễ Cổ tại mép Đông Đầm Lầy Tĩnh Lặng",
           "done": false
         },
         {
           "id": "t2",
-          "text": "Thu thập Huy Hiệu Kỵ Sĩ Sa Ngã và mang về hỏi Sir Vaelen ở Trạm Lửa (B)",
+          "text": "Thu thập Huy Hiệu Kỵ Sĩ Sa Ngã và mang về hỏi Sir Vaelen ở Trạm Lửa",
           "done": false
         }
       ]
@@ -77,8 +77,8 @@
       "targetZoneName": "Xưởng Chuông Bỏ Hoang & Hầm Rễ Cổ",
       "directionHint": "Nam (Rìa Nam Rừng Ngoài)",
       "giver": "Sir Vaelen (Trạm Lửa)",
-      "description": "Sir Vaelen giải mã huy hiệu và chỉ dẫn người chơi tới Xưởng Chuông Bỏ Hoang & Hầm Rễ Cổ (D) ở rìa Nam Rừng Ngoài để tìm Khuôn Đúc Đồng Cổ.",
-      "hudHint": "Tiến về hướng Nam Rừng Ngoài vào Xưởng Chuông Bỏ Hoang (D) tìm Khuôn Đúc Đồng Cổ.",
+      "description": "Sir Vaelen giải mã huy hiệu và chỉ lối cho lữ khách tới Xưởng Chuông Bỏ Hoang & Hầm Rễ Cổ ở rìa Nam Rừng Ngoài để tìm Khuôn Đúc Đồng Cổ.",
+      "hudHint": "Tiến về hướng Nam Rừng Ngoài vào Xưởng Chuông Bỏ Hoang tìm Khuôn Đúc Đồng Cổ.",
       "requiredItem": "item_bell_mold",
       "tasks": [
         {
@@ -88,7 +88,7 @@
         },
         {
           "id": "t2",
-          "text": "Tìm kiếm trên bàn thợ tại Xưởng Chuông Bỏ Hoang (D) để nhặt Khuôn Đúc Đồng Cổ",
+          "text": "Tìm kiếm trên bàn thợ tại Xưởng Chuông Bỏ Hoang để nhặt Khuôn Đúc Đồng Cổ",
           "done": false
         }
       ]
@@ -105,13 +105,13 @@
       "targetZoneName": "Rừng Sâu & Khu Cổ Ngữ (Deep Forest)",
       "directionHint": "Bắc / Đông Bắc (Rừng Sâu)",
       "giver": "Ghi chú Xưởng Chuông",
-      "description": "Sau khi lấy được Khuôn Đúc tại (D), manh mối dẫn người chơi tiến sâu vào Rừng Sâu & Khu Cổ Ngữ (F) để thu thập Mảnh Cổ Ngữ Khai Mở.",
-      "hudHint": "Tiến lên hướng Bắc vào Rừng Sâu (F) để thu thập Mảnh Cổ Ngữ Khai Mở.",
+      "description": "Sau khi thu hồi Khuôn Đúc Đồng Cổ tại Xưởng Chuông, manh mối dẫn lữ khách tiến sâu vào Rừng Sâu & Khu Cổ Ngữ để thu thập Mảnh Cổ Ngữ Khai Mở.",
+      "hudHint": "Tiến lên hướng Bắc vào Rừng Sâu để thu thập Mảnh Cổ Ngữ Khai Mở.",
       "requiredItem": "quest_rune_fragment",
       "tasks": [
         {
           "id": "t1",
-          "text": "Tiến vào Rừng Sâu (F) theo hướng Bắc, tránh né Kẻ Lắng Nghe",
+          "text": "Tiến vào Rừng Sâu theo hướng Bắc, tránh né Kẻ Lắng Nghe",
           "done": false
         },
         {
@@ -130,11 +130,11 @@
       "route": "F -> B/A",
       "fromZone": "deep_forest",
       "targetZone": "outer_woods",
-      "targetZoneName": "Trạm Lửa Sir Vaelen (B) hoặc Lò Rèn Bram (A)",
+      "targetZoneName": "Trạm Lửa Sir Vaelen hoặc Lò Rèn Bram",
       "directionHint": "Tây Nam (Trạm Lửa B / Làng A)",
       "giver": "Sir Vaelen & Bram",
       "description": "Người chơi mang đủ 2 vật phẩm nhiệm vụ (Khuôn Đúc + Mảnh Cổ Ngữ) về gặp Sir Vaelen (hoặc lò rèn Bram) để ghép thành Chìa Khóa Thanh Tẩy.",
-      "hudHint": "Mang đủ 2 vật phẩm về gặp Sir Vaelen tại Trạm Lửa (B) để ghép Chìa Khóa Thanh Tẩy.",
+      "hudHint": "Mang đủ 2 vật phẩm về gặp Sir Vaelen tại Trạm Lửa để ghép Chìa Khóa Thanh Tẩy.",
       "requiredItem": "quest_purification_key",
       "tasks": [
         {
@@ -161,13 +161,13 @@
       "targetZoneName": "Đầm Lầy Tĩnh Lặng — Cầu Phong Ấn (Silent Mire)",
       "directionHint": "Đông (Quay lại Đầm Lầy)",
       "giver": "Sir Vaelen",
-      "description": "Quay trở lại Đầm Lầy Tĩnh Lặng (E), dùng Chìa Khóa Thanh Tẩy tương tác [E] để phá bỏ Phong Ấn Rễ Cổ và hạ thân cây làm cầu thông sang Miếu Chuông Phế Tích (C).",
-      "hudHint": "Quay lại phía Đông Đầm Lầy Tĩnh Lặng (E), nhấn [E] dùng Chìa Khóa Thanh Tẩy hạ cầu cây sang Miếu Chuông (C).",
+      "description": "Quay trở lại Đầm Lầy Tĩnh Lặng, dùng Chìa Khóa Thanh Tẩy tương tác [E] để phá bỏ Phong Ấn Rễ Cổ và hạ thân cây làm cầu thông sang Miếu Chuông Phế Tích.",
+      "hudHint": "Quay lại phía Đông Đầm Lầy Tĩnh Lặng, nhấn [E] dùng Chìa Khóa Thanh Tẩy hạ cầu cây sang Miếu Chuông.",
       "requiredItem": "quest_purification_key",
       "tasks": [
         {
           "id": "t1",
-          "text": "Quay lại vị trí Cầu Cây Phong Ấn ở bờ Đông Đầm Lầy Tĩnh Lặng (E)",
+          "text": "Quay lại vị trí Cầu Cây Phong Ấn ở bờ Đông Đầm Lầy Tĩnh Lặng",
           "done": false
         },
         {
@@ -189,8 +189,8 @@
       "targetZoneName": "Miếu Chuông Phế Tích (The Broken Bell Shrine)",
       "directionHint": "Đông Bắc (Qua Cầu Cây)",
       "giver": "Đại Hồng Chung",
-      "description": "Tiến vào Miếu Chuông Phế Tích (C), phá 3 Trụ Phong Ấn, hạ gục Kẻ Nuốt Tiếng Chuông và rung chuông kích hoạt Ending.",
-      "hudHint": "Tiến qua cầu vào Miếu Chuông (C), tiêu diệt Trùm Kẻ Nuốt Tiếng Chuông và rung chuông!",
+      "description": "Tiến vào Miếu Chuông Phế Tích, phá 3 Trụ Phong Ấn, hạ gục Kẻ Nuốt Tiếng Chuông và gióng lên hồi chuông định đoạt số phận khu rừng.",
+      "hudHint": "Tiến qua cầu vào Miếu Chuông, hạ gục Kẻ Nuốt Tiếng Chuông và gióng lên hồi chuông thanh tẩy.",
       "requiredItem": "quest_bronze_clapper",
       "tasks": [
         {
