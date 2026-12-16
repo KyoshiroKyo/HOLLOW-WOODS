@@ -971,9 +971,14 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
     // Lắng nghe phím số [1]..[8], [Q], [F] và tập trung hóa toàn bộ toggle UI ([C], [I], [Tab], [J], [B], [N], [M], [ESC])
     if (this.input.keyboard) {
       const numKeyNames = ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT'];
+      const isInputBlockedByOverlay = () => Boolean(
+        this.isAnyModalOpen ||
+        this.isDialogueActive ||
+        this.cinematicPilot?.isActive()
+      );
       for (let i = 0; i < 8; i++) {
         this.input.keyboard.on(`keydown-${numKeyNames[i]}`, (event: KeyboardEvent) => {
-          if (this.isAnyModalOpen || event.repeat) return;
+          if (isInputBlockedByOverlay() || event.repeat) return;
           // The physical shortcuts for poultice and oil already consume one item
           // through GameScene, which also plays the use-item animation.
           if (i < 2) this.selectQuickSlot(i);
@@ -981,11 +986,11 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
         });
       }
       this.input.keyboard.on('keydown-Q', (event: KeyboardEvent) => {
-        if (this.isAnyModalOpen || event.repeat) return;
+        if (isInputBlockedByOverlay() || event.repeat) return;
         this.selectQuickSlot(3);
       });
       this.input.keyboard.on('keydown-F', (event: KeyboardEvent) => {
-        if (this.isAnyModalOpen || event.repeat) return;
+        if (isInputBlockedByOverlay() || event.repeat) return;
         this.selectQuickSlot(4);
       });
 
@@ -1007,6 +1012,12 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
         if (BlackKnightPlayer.isTextInputOrComposing(event)) return;
         const code = BlackKnightPlayer.resolvePhysicalCode(event);
         if (!code) return;
+
+        // HW-DEV05-Q6 (M1): Khi đang gõ tìm kiếm trong CraftingModal, không để phím chữ mở modal khác
+        const isCraftingSearchActive = Boolean(this.craftingModal && this.craftingModal.isOpen && this.craftingModal.searchQuery.length > 0);
+        if (isCraftingSearchActive && code !== 'Escape' && code !== 'Tab') {
+          return;
+        }
 
         if (code === 'KeyC' || code === 'KeyI' || code === 'Tab') {
           seenShortcutEvents.add(event);
@@ -3697,6 +3708,7 @@ export class UIScene extends Phaser.Scene implements IDialogueView {
       this.focusGameCanvas();
       if (resumeAfterReading) gameScene?.player?.resumeHeldMovementAfterReading();
       else gameScene?.player?.resetAllInputState();
+      gameScene?.player?.suppressCombatInput?.(320);
     }
   }
 

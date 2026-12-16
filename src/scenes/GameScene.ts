@@ -667,7 +667,7 @@ export class GameScene extends Phaser.Scene {
     };
     this.dialogueSystem.onDialogueEnd = () => {
       if (this.player) {
-        this.player.endCinematicInputShield(450);
+        this.player.endCinematicInputShield(1200);
       }
       if (this.uiScene) {
         this.uiScene.setDialogueActive(false);
@@ -5050,20 +5050,18 @@ export class GameScene extends Phaser.Scene {
   public applyCameraBoundsForZone(zoneId: ZoneId): void {
     const zoneBounds = this.worldBuilder.getZone(zoneId)?.bounds;
     if (zoneBounds) {
-      // The starter regions share one continuous ground plane and one camera clamp.
-      const starterZone = zoneId === 'fog_crossing' || zoneId === 'bellhollow' ||
-        zoneId === 'sanctuary_farm' || zoneId === 'outer_woods';
+      // HW-DEV05-Q6 (M1): Khóa camera bám sát đúng biên vùng hiện tại (trừ 2 tiểu khu lồng nhau),
+      // chấm dứt tình trạng lộ khoảng đen trống ở Tây Bellhollow và cắt xén vùng mở rộng Q4 (Fog Crossing / Outer Woods).
       const parentZone = zoneId === 'ancient_rune_puzzle' ? 'silent_mire'
         : zoneId === 'sub_whispering_clearing' ? 'deep_forest' : zoneId;
-      const cameraBounds = starterZone ? { x: 0, y: -200, width: 1600, height: 1240 }
-        : this.worldBuilder.getZone(parentZone)?.bounds ?? zoneBounds;
+      const cameraBounds = this.worldBuilder.getZone(parentZone)?.bounds ?? zoneBounds;
       this.cameraSystem.setWorldBounds(cameraBounds);
       const top = Math.min(-250, zoneBounds.y - 60);
       const bottom = Math.max(1150, zoneBounds.y + zoneBounds.height + 60);
       if (zoneId === 'forgotten_sanctum') {
         this.physics.world.setBounds(zoneBounds.x, zoneBounds.y, zoneBounds.width, zoneBounds.height);
       } else {
-        this.physics.world.setBounds(0, top, 5200, bottom - top);
+        this.physics.world.setBounds(-256, top, 5600, bottom - top);
       }
     }
 

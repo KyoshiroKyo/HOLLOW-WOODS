@@ -1008,7 +1008,7 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
 
   public endCinematicInputShield(suppressMs: number = 650): void {
     this.cinematicInputShieldActive = false;
-    this.postCinematicSuppressUntil = Date.now() + suppressMs;
+    this.postCinematicSuppressUntil = Math.max(this.postCinematicSuppressUntil, Date.now() + suppressMs);
     for (const c of this.rawHeldPhysicalCodes) {
       this.heldCodesDuringCinematicExit.add(c);
     }
@@ -1020,6 +1020,14 @@ export class BlackKnightPlayer extends Phaser.Physics.Arcade.Sprite {
     }
     this.resetAllInputState();
     this.forceIdleSync();
+  }
+
+  /**
+   * HW-DEV05-Q6 (M1): Khóa tạm thời hành động chiến đấu/kỹ năng sau khi đóng modal để tránh click/phím rò rỉ.
+   */
+  public suppressCombatInput(durationMs: number = 320): void {
+    this.postCinematicSuppressUntil = Math.max(this.postCinematicSuppressUntil, Date.now() + durationMs);
+    this.pendingOneShotActions.clear();
   }
 
   private static isCombatOrDialogueSuppressCode(code: string): boolean {

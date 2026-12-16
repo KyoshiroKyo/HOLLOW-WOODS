@@ -846,17 +846,19 @@ export class NPCEntity extends Phaser.GameObjects.Container {
     if (!this.whisperContainer) {
       this.whisperContainer = this.scene.add.container(this.x, this.y - this.headOffsetY - yClearance);
       this.whisperContainer.setDepth(5010);
+      // HW-DEV05-Q6 (M1): Bù hệ số zoom camera (~2.1x) để bong bóng thoại NPC gọn gàng, không che nửa màn hình
+      this.whisperContainer.setScale(0.54);
       this.whisperBg = this.scene.add.graphics();
       this.whisperText = HDTextHelper.createText(this.scene, 0, 0, '', {
         fontFamily: "'Palatino Linotype', 'Book Antiqua', Georgia, 'Hollow Woods UI', serif",
-        fontSize: '10.5px',
+        fontSize: '11.5px',
         fontStyle: 'italic',
         color: '#f0e6d2',
         align: 'center',
-        wordWrap: { width: 210, useAdvancedWrap: true },
+        wordWrap: { width: 220, useAdvancedWrap: true },
         stroke: '#080605',
-        strokeThickness: 2,
-      }).setOrigin(0.5, 0.5);
+        strokeThickness: 2.2,
+      }).setOrigin(0.5, 0.5).setResolution(3);
       this.whisperContainer.add([this.whisperBg, this.whisperText]);
     }
 
