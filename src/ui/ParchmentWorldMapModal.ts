@@ -17,6 +17,7 @@ import * as Phaser from 'phaser';
 import sanctum from '../data/forgottenSanctum.json';
 import { PlayerState } from '../state/PlayerState';
 import { HDTextHelper } from '../utils/HDTextHelper';
+import { GOTHIC_COLORS } from './GothicTheme';
 import { AudioManager } from '../audio/AudioManager';
 import { QuestSystem } from '../systems/QuestSystem';
 
@@ -77,15 +78,25 @@ export class ParchmentWorldMapModal {
     }
 
     this.parchmentBg = this.scene.add.graphics();
+    // Khung sắt rèn & đồng cổ Gothic bọc ngoài bìa giấy da cổ (HW-DEV05-UIUX-01 M3)
+    this.parchmentBg.fillStyle(GOTHIC_COLORS.bgPanel, 0.98);
+    this.parchmentBg.fillRoundedRect(px - 6, py - 6, pw + 12, ph + 12, 12);
+    this.parchmentBg.lineStyle(2, GOTHIC_COLORS.bronze, 0.92);
+    this.parchmentBg.strokeRoundedRect(px - 6, py - 6, pw + 12, ph + 12, 12);
     // Nền giấy da ngả vàng nâu cũ kỹ
     this.parchmentBg.fillStyle(0xd9c29e, 1);
-    this.parchmentBg.fillRoundedRect(px, py, pw, ph, 10);
+    this.parchmentBg.fillRoundedRect(px, py, pw, ph, 8);
     // Viền cháy xém / viền mực sẫm
-    this.parchmentBg.lineStyle(4, 0x3d2714, 0.95);
-    this.parchmentBg.strokeRoundedRect(px, py, pw, ph, 10);
+    this.parchmentBg.lineStyle(3, 0x3d2714, 0.95);
+    this.parchmentBg.strokeRoundedRect(px, py, pw, ph, 8);
     // Chỉ viền đôi phong cách cổ
-    this.parchmentBg.lineStyle(1.5, 0x8a623a, 0.7);
-    this.parchmentBg.strokeRoundedRect(px + 4, py + 4, pw - 8, ph - 8, 8);
+    this.parchmentBg.lineStyle(1.5, 0x8a623a, 0.72);
+    this.parchmentBg.strokeRoundedRect(px + 4, py + 4, pw - 8, ph - 8, 6);
+    // Đinh tán đồng 4 góc bìa
+    this.parchmentBg.fillStyle(GOTHIC_COLORS.bronzeBright, 0.95);
+    for (const [cx, cy] of [[px + 10, py + 10], [px + pw - 10, py + 10], [px + 10, py + ph - 10], [px + pw - 10, py + ph - 10]]) {
+      this.parchmentBg.fillCircle(cx, cy, 3);
+    }
 
     // Lưới hoa văn kinh tuyến vĩ tuyến mờ nhạt trên giấy da
     this.parchmentBg.lineStyle(1, 0xbaa17e, 0.35);

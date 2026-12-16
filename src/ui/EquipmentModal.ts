@@ -21,6 +21,7 @@ import { AudioManager } from '../audio/AudioManager';
 import { HDTextHelper } from '../utils/HDTextHelper';
 import { ItemTooltipHelper } from './ItemTooltipHelper';
 import { ItemIconHelper } from '../utils/ItemIconHelper';
+import { GOTHIC_COLORS, drawGothicPanel } from './GothicTheme';
 
 export class EquipmentModal {
   private scene: Phaser.Scene;
@@ -106,19 +107,18 @@ export class EquipmentModal {
     }
 
     const frame = this.scene.add.graphics();
-    frame.fillStyle(0x18110b, 0.96);
-    frame.fillRoundedRect(modalX, modalY, modalW, modalH, 10);
-    frame.lineStyle(2, 0x6e5233, 0.95);
-    frame.strokeRoundedRect(modalX, modalY, modalW, modalH, 10);
-    frame.lineStyle(1, 0x9c774b, 0.45);
-    frame.strokeRoundedRect(modalX + 4, modalY + 4, modalW - 8, modalH - 8, 8);
-
-    // 4 Đinh tán đồng thau ở góc
-    frame.fillStyle(0xb89058, 0.95);
-    frame.fillRect(modalX + 5, modalY + 5, 5, 5);
-    frame.fillRect(modalX + modalW - 10, modalY + 5, 5, 5);
-    frame.fillRect(modalX + 5, modalY + modalH - 10, 5, 5);
-    frame.fillRect(modalX + modalW - 10, modalY + modalH - 10, 5, 5);
+    drawGothicPanel(frame, modalX, modalY, modalW, modalH, {
+      fillColor: GOTHIC_COLORS.bgPanel,
+      fillAlpha: 0.97,
+      borderColor: GOTHIC_COLORS.bronze,
+      radius: 10,
+      rivets: true,
+      topAccent: false
+    });
+    frame.fillStyle(GOTHIC_COLORS.bgPanelElevated, 0.96);
+    frame.fillRoundedRect(modalX + 4, modalY + 4, modalW - 8, 42, { tl: 7, tr: 7, bl: 0, br: 0 });
+    frame.lineStyle(1, GOTHIC_COLORS.bronze, 0.6);
+    frame.lineBetween(modalX + 14, modalY + 47, modalX + modalW - 14, modalY + 47);
 
     // Đường gân chia 2 cột chính
     frame.lineStyle(1, 0x3d3024, 0.7);

@@ -26,6 +26,7 @@ import { AudioManager } from '../audio/AudioManager';
 import { ItemIconHelper } from '../utils/ItemIconHelper';
 import { HDTextHelper } from '../utils/HDTextHelper';
 import { ItemTooltipHelper } from './ItemTooltipHelper';
+import { GOTHIC_COLORS, GOTHIC_TEXT, drawGothicPanel, drawGothicButton } from './GothicTheme';
 
 export interface RecipeRowRef {
   recipe: CraftingRecipe;
@@ -347,21 +348,16 @@ export class CraftingModal {
       this.sidePanelContainer.add(bookBg);
     }
 
-    // 2. Khung bảng gỗ sẫm viền đồng chạm khắc trung cổ (Carved Wood Frame)
+    // 2. Khung bảng sắt rèn Gothic viền đồng chạm khắc (HW-DEV05-UIUX-01 M3)
     const frame = this.scene.add.graphics();
-    frame.fillStyle(0x140e09, 0.98);
-    frame.fillRoundedRect(panelX, panelY, panelW, panelH, 8);
-    frame.lineStyle(2, 0x6e5233, 1);
-    frame.strokeRoundedRect(panelX, panelY, panelW, panelH, 8);
-    frame.lineStyle(1, 0x8c6d46, 0.6);
-    frame.strokeRoundedRect(panelX + 4, panelY + 4, panelW - 8, panelH - 8, 6);
-
-    // 4 góc nẹp đồng cổ nạm đinh
-    frame.fillStyle(0xb89058, 1);
-    frame.fillRect(panelX + 4, panelY + 4, 4, 4);
-    frame.fillRect(panelX + panelW - 8, panelY + 4, 4, 4);
-    frame.fillRect(panelX + 4, panelY + panelH - 8, 4, 4);
-    frame.fillRect(panelX + panelW - 8, panelY + panelH - 8, 4, 4);
+    drawGothicPanel(frame, panelX, panelY, panelW, panelH, {
+      fillColor: GOTHIC_COLORS.bgPanel,
+      fillAlpha: 0.98,
+      borderColor: GOTHIC_COLORS.bronze,
+      radius: 8,
+      rivets: true,
+      topAccent: true
+    });
     this.sidePanelContainer.add(frame);
 
     // =========================================================================
@@ -441,25 +437,22 @@ export class CraftingModal {
 
     this.sidePanelContainer.add([this.favoriteBtnBg, this.favoriteBtnText, favZone]);
 
-    // 2. Hộp tìm kiếm / Lọc nhanh theo tên vật phẩm (Search Bar - Don't Starve Together "Everything" Style)
+    // 2. Hộp tìm kiếm / Lọc nhanh nền sắt rèn trầm Gothic (HW-DEV05-UIUX-01 M3)
     const searchX = x + 124;
     const searchW = 280;
     const searchH = 26;
 
     const searchBg = this.scene.add.graphics();
-    searchBg.fillStyle(0x1a120b, 0.95);
+    searchBg.fillStyle(GOTHIC_COLORS.bgInset, 0.98);
     searchBg.fillRoundedRect(searchX, topBarY, searchW, searchH, 4);
-    searchBg.lineStyle(1.2, 0x5c4224, 0.9);
+    searchBg.lineStyle(1.3, GOTHIC_COLORS.bronze, 0.88);
     searchBg.strokeRoundedRect(searchX, topBarY, searchW, searchH, 4);
-    // Nền giấy da sáng ấm bên trong chuẩn DST "Everything"
-    searchBg.fillStyle(0xede4d1, 0.98);
-    searchBg.fillRoundedRect(searchX + 2, topBarY + 2, searchW - 4, searchH - 4, 3);
-    searchBg.lineStyle(0.8, 0x8c6d3b, 0.45);
+    searchBg.lineStyle(0.8, GOTHIC_COLORS.ironMid, 0.6);
     searchBg.strokeRoundedRect(searchX + 2, topBarY + 2, searchW - 4, searchH - 4, 3);
 
     this.searchInputText = HDTextHelper.createText(this.scene, searchX + 10, topBarY + 6, '🔍 Nhập tên tìm kiếm...', {
       fontSize: '11px',
-      color: '#7f8c8d'
+      color: GOTHIC_TEXT.muted
     });
 
     // Nút [✕] Xóa lọc tìm kiếm
@@ -532,10 +525,10 @@ export class CraftingModal {
   private updateSearchDisplay(): void {
     if (this.searchQuery && this.searchQuery.length > 0) {
       this.searchInputText.setText(`🔍 ${this.searchQuery}|`);
-      this.searchInputText.setColor('#faebd7');
+      this.searchInputText.setColor(GOTHIC_TEXT.ivory);
     } else {
       this.searchInputText.setText('🔍 Nhập tên tìm kiếm...');
-      this.searchInputText.setColor('#7f8c8d');
+      this.searchInputText.setColor(GOTHIC_TEXT.muted);
     }
   }
 
@@ -979,15 +972,15 @@ export class CraftingModal {
 
       const bGfx = this.scene.add.graphics();
       if (isEnough) {
-        bGfx.fillStyle(0x27ae60, 0.9);
-        bGfx.fillRoundedRect(badgeX, 0, badgeW, badgeH, 3);
-        bGfx.lineStyle(1.2, 0x2ecc71, 0.95);
-        bGfx.strokeRoundedRect(badgeX, 0, badgeW, badgeH, 3);
+        bGfx.fillStyle(GOTHIC_COLORS.successDark, 0.96);
+        bGfx.fillRoundedRect(badgeX, 0, badgeW, badgeH, 4);
+        bGfx.lineStyle(1.3, GOTHIC_COLORS.success, 0.95);
+        bGfx.strokeRoundedRect(badgeX, 0, badgeW, badgeH, 4);
       } else {
-        bGfx.fillStyle(0x78281f, 0.92);
-        bGfx.fillRoundedRect(badgeX, 0, badgeW, badgeH, 3);
-        bGfx.lineStyle(1.2, 0xc0392b, 0.95);
-        bGfx.strokeRoundedRect(badgeX, 0, badgeW, badgeH, 3);
+        bGfx.fillStyle(GOTHIC_COLORS.dangerDark, 0.96);
+        bGfx.fillRoundedRect(badgeX, 0, badgeW, badgeH, 4);
+        bGfx.lineStyle(1.3, GOTHIC_COLORS.danger, 0.95);
+        bGfx.strokeRoundedRect(badgeX, 0, badgeW, badgeH, 4);
       }
 
       const ingInfo = this.getIngredientInfo(ing.itemId);
@@ -995,13 +988,13 @@ export class CraftingModal {
       const nameTxt = HDTextHelper.createText(this.scene, badgeX + 23, 4, ingInfo.shortName, {
         fontSize: '8.5px',
         fontStyle: 'bold',
-        color: '#ffffff'
+        color: GOTHIC_TEXT.ivory
       }).setOrigin(0, 0);
 
-      const countTxt = HDTextHelper.createText(this.scene, badgeX + 23, 17, `${has}/${ing.count}`, {
+      const countTxt = HDTextHelper.createText(this.scene, badgeX + 23, 17, `${isEnough ? '✔' : '✖'} ${has}/${ing.count}`, {
         fontSize: '9.5px',
         fontStyle: 'bold',
-        color: isEnough ? '#ffffff' : '#ffd4d4'
+        color: isEnough ? GOTHIC_TEXT.success : GOTHIC_TEXT.danger
       }).setOrigin(0, 0);
 
       this.detailIngredientsContainer.add([bGfx, ingIcon, nameTxt, countTxt]);
@@ -1018,17 +1011,16 @@ export class CraftingModal {
 
     this.detailCraftBtnBg.clear();
     if (!isLocked && canCraft) {
-      this.detailCraftBtnBg.fillStyle(0x27ae60, 1.0);
+      this.detailCraftBtnBg.fillStyle(GOTHIC_COLORS.successDark, 1.0);
       this.detailCraftBtnBg.fillRoundedRect(btnX, btnY, btnW, btnH, 5);
-      this.detailCraftBtnBg.lineStyle(1.5, 0x82e0aa, 0.95);
+      this.detailCraftBtnBg.fillStyle(GOTHIC_COLORS.success, 0.25);
+      this.detailCraftBtnBg.fillRoundedRect(btnX + 1, btnY + 1, btnW - 2, 13, 4);
+      this.detailCraftBtnBg.lineStyle(1.6, GOTHIC_COLORS.success, 0.98);
       this.detailCraftBtnBg.strokeRoundedRect(btnX, btnY, btnW, btnH, 5);
-      this.detailCraftBtnText.setText('🔨 Chế Tạo').setColor('#ffffff');
+      this.detailCraftBtnText.setText('🔨 Chế Tạo').setColor(GOTHIC_TEXT.success);
     } else {
-      this.detailCraftBtnBg.fillStyle(0x3d352e, 0.9);
-      this.detailCraftBtnBg.fillRoundedRect(btnX, btnY, btnW, btnH, 5);
-      this.detailCraftBtnBg.lineStyle(1, 0x5a4d3f, 0.7);
-      this.detailCraftBtnBg.strokeRoundedRect(btnX, btnY, btnW, btnH, 5);
-      this.detailCraftBtnText.setText(isLocked ? 'Đang Khóa' : 'Thiếu Đồ').setColor('#a0aec0');
+      drawGothicButton(this.detailCraftBtnBg, btnX, btnY, btnW, btnH, 'disabled', 5);
+      this.detailCraftBtnText.setText(isLocked ? '🔒 Đang Khóa' : 'Thiếu Đồ').setColor(GOTHIC_TEXT.dim);
     }
   }
 

@@ -32,6 +32,7 @@ import { AudioManager } from '../audio/AudioManager';
 import { QuestSystem } from '../systems/QuestSystem';
 import { WorldExplorationSystem } from '../systems/WorldExplorationSystem';
 import { ItemTooltipHelper } from './ItemTooltipHelper';
+import { GOTHIC_COLORS, GOTHIC_TEXT, drawGothicPanel, drawGothicButton } from './GothicTheme';
 import { projectLoreEntryForDisplay } from '../systems/IdentityRevealResolver';
 import {
   PORTRAIT_SKULL_WOLF,
@@ -74,6 +75,7 @@ export class JournalModal {
   private tabLoreBtn!: Phaser.GameObjects.Text;
   private tabBestiaryBtn!: Phaser.GameObjects.Text;
   private tabMapBtn!: Phaser.GameObjects.Text;
+  private tabPillGfx?: Phaser.GameObjects.Graphics;
 
   private questFilter: 'all' | 'main' | 'side' = 'all';
   private selectedBestiarySpecies: string = 'crow';
@@ -429,24 +431,21 @@ export class JournalModal {
     }
 
     const book = this.scene.add.graphics();
-    book.fillStyle(0x151310, 0.98); // Nền giấy da cổ tối
-    book.fillRoundedRect(modalX, modalY, modalW, modalH, 10);
-    book.lineStyle(2, 0xa08149, 1);
-    book.strokeRoundedRect(modalX, modalY, modalW, modalH, 10);
-    book.lineStyle(1, 0x4a3c22, 0.8);
-    book.strokeRoundedRect(modalX + 4, modalY + 4, modalW - 8, modalH - 8, 8);
+    drawGothicPanel(book, modalX, modalY, modalW, modalH, {
+      fillColor: GOTHIC_COLORS.bgPanel,
+      fillAlpha: 0.98,
+      borderColor: GOTHIC_COLORS.bronze,
+      radius: 10,
+      rivets: true,
+      topAccent: false
+    });
+    // Thanh tiêu đề sắt rèn nổi & đường chỉ đồng phân tách
+    book.fillStyle(GOTHIC_COLORS.bgPanelElevated, 0.98);
+    book.fillRoundedRect(modalX + 4, modalY + 4, modalW - 8, 42, { tl: 7, tr: 7, bl: 0, br: 0 });
+    book.lineStyle(1, GOTHIC_COLORS.bronze, 0.65);
+    book.lineBetween(modalX + 14, modalY + 47, modalX + modalW - 14, modalY + 47);
 
-    // Đinh tán nẹp đồng 4 góc (Tarnished Brass Rivets)
-    const rivetPositions = [
-      { x: modalX + 10, y: modalY + 10 },
-      { x: modalX + modalW - 10, y: modalY + 10 },
-      { x: modalX + 10, y: modalY + modalH - 10 },
-      { x: modalX + modalW - 10, y: modalY + modalH - 10 }
-    ];
-    book.fillStyle(0xd4af37, 0.9);
-    for (const r of rivetPositions) {
-      book.fillCircle(r.x, r.y, 2.5);
-    }
+    this.tabPillGfx = this.scene.add.graphics();
 
     // Tiêu đề chính
     // V15-48: Tiêu đề Sổ Tay Lữ Khách [J] gọn gàng, cách xa các thẻ Tab điều hướng
@@ -555,6 +554,7 @@ export class JournalModal {
       overlay,
       ...(bookSprite ? [bookSprite] : []),
       book,
+      ...(this.tabPillGfx ? [this.tabPillGfx] : []),
       title,
       closeBtnContainer,
       this.tabQuestBtn,
@@ -676,11 +676,33 @@ export class JournalModal {
     const modalX = (1280 - modalW) / 2; // 220
     const modalY = (720 - modalH) / 2;  // 100
 
-    // Cập nhật màu sắc 4 Tab
-    this.tabQuestBtn.setColor(this.currentTab === 'quest' ? '#f39c12' : '#7f8c8d');
-    this.tabLoreBtn.setColor(this.currentTab === 'lore' ? '#f39c12' : '#7f8c8d');
-    this.tabBestiaryBtn.setColor(this.currentTab === 'bestiary' ? '#f39c12' : '#7f8c8d');
-    this.tabMapBtn.setColor(this.currentTab === 'map' ? '#f39c12' : '#7f8c8d');
+    // Cập nhật màu sắc & viền thẻ 4 Tab theo GothicTheme (HW-DEV05-UIUX-01 M3)
+    const tabsMeta: Array<{ id: JournalTab; btn: Phaser.GameObjects.Text }> = [
+      { id: 'quest', btn: this.tabQuestBtn },
+      { id: 'lore', btn: this.tabLoreBtn },
+      { id: 'bestiary', btn: this.tabBestiaryBtn },
+      { id: 'map', btn: this.tabMapBtn },
+    ];
+    if (this.tabPillGfx) {
+      this.tabPillGfx.clear();
+      for (const t of tabsMeta) {
+        const isActive = this.currentTab === t.id;
+        t.btn.setColor(isActive ? GOTHIC_TEXT.gold : GOTHIC_TEXT.muted);
+        const tw = Math.ceil(t.btn.width) + 14;
+        const tx = t.btn.x - 7;
+        const ty = t.btn.y - 4;
+        drawGothicButton(this.tabPillGfx, tx, ty, tw, 24, isActive ? 'active' : 'normal', 4);
+        if (isActive) {
+          this.tabPillGfx.fillStyle(GOTHIC_COLORS.bronzeGold, 0.95);
+          this.tabPillGfx.fillRect(tx + 4, ty + 22, tw - 8, 2);
+        }
+      }
+    } else {
+      this.tabQuestBtn.setColor(this.currentTab === 'quest' ? GOTHIC_TEXT.gold : GOTHIC_TEXT.muted);
+      this.tabLoreBtn.setColor(this.currentTab === 'lore' ? GOTHIC_TEXT.gold : GOTHIC_TEXT.muted);
+      this.tabBestiaryBtn.setColor(this.currentTab === 'bestiary' ? GOTHIC_TEXT.gold : GOTHIC_TEXT.muted);
+      this.tabMapBtn.setColor(this.currentTab === 'map' ? GOTHIC_TEXT.gold : GOTHIC_TEXT.muted);
+    }
 
     if (this.currentTab === 'quest') {
       this.renderQuestTab(modalX, modalY, modalW, modalH);

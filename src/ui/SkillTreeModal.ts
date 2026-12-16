@@ -4,6 +4,7 @@ import { MeliodasProgression, type EnhanceCategory } from '../systems/MeliodasPr
 import { EquipmentSystem } from '../systems/EquipmentSystem';
 import { PlayerState } from '../state/PlayerState';
 import { HDTextHelper } from '../utils/HDTextHelper';
+import { GOTHIC_COLORS, drawGothicPanel } from './GothicTheme';
 import { HUDIconGenerator, SKILL_ICON_LOCKED } from '../utils/HUDIconGenerator';
 import { AudioManager } from '../audio/AudioManager';
 import type { BlackKnightPlayer } from '../entities/BlackKnightPlayer';
@@ -82,15 +83,17 @@ export class SkillTreeModal {
     const H = 580;
 
     const bg = this.scene.add.graphics();
-    bg.fillStyle(0x0c0f15, 0.97);
-    bg.fillRoundedRect(-W / 2, -H / 2, W, H, 10);
-    bg.fillStyle(0x19140e, 0.98);
-    bg.fillRoundedRect(-W / 2 + 2, -H / 2 + 2, W - 4, 60, { tl: 9, tr: 9, bl: 0, br: 0 });
-    bg.lineStyle(2, 0xc99a45, 0.92);
-    bg.strokeRoundedRect(-W / 2, -H / 2, W, H, 10);
-    bg.lineStyle(1, 0x6b532d, 0.5);
-    bg.strokeRoundedRect(-W / 2 + 4, -H / 2 + 4, W - 8, H - 8, 8);
-    bg.lineStyle(1, 0xa47f3d, 0.65);
+    drawGothicPanel(bg, -W / 2, -H / 2, W, H, {
+      fillColor: GOTHIC_COLORS.bgPanel,
+      fillAlpha: 0.98,
+      borderColor: GOTHIC_COLORS.bronze,
+      radius: 10,
+      rivets: true,
+      topAccent: false
+    });
+    bg.fillStyle(GOTHIC_COLORS.bgPanelElevated, 0.98);
+    bg.fillRoundedRect(-W / 2 + 4, -H / 2 + 4, W - 8, 58, { tl: 7, tr: 7, bl: 0, br: 0 });
+    bg.lineStyle(1, GOTHIC_COLORS.bronze, 0.65);
     bg.lineBetween(-W / 2 + 14, -H / 2 + 62, W / 2 - 14, -H / 2 + 62);
     this.container.add(bg);
 
@@ -155,13 +158,13 @@ export class SkillTreeModal {
     // === TAB 1: SKILLS TREE ===
     this.skillsTabContainer = this.scene.add.container(0, 0);
     const treeBg = this.scene.add.graphics();
-    treeBg.fillStyle(0x080b10, 0.92);
+    treeBg.fillStyle(GOTHIC_COLORS.bgInset, 0.94);
     treeBg.fillRoundedRect(-W / 2 + 16, -H / 2 + 72, 574, H - 88, 7);
-    treeBg.lineStyle(1, 0x5c4829, 0.65);
+    treeBg.lineStyle(1, GOTHIC_COLORS.bronzeMuted, 0.72);
     treeBg.strokeRoundedRect(-W / 2 + 16, -H / 2 + 72, 574, H - 88, 7);
-    treeBg.fillStyle(0x11141c, 0.95);
+    treeBg.fillStyle(GOTHIC_COLORS.bgPanelElevated, 0.96);
     treeBg.fillRoundedRect(W / 2 - 354, -H / 2 + 72, 338, H - 88, 7);
-    treeBg.lineStyle(1.2, 0x8f6f39, 0.75);
+    treeBg.lineStyle(1.2, GOTHIC_COLORS.bronze, 0.82);
     treeBg.strokeRoundedRect(W / 2 - 354, -H / 2 + 72, 338, H - 88, 7);
     this.skillsTabContainer.add(treeBg);
 
