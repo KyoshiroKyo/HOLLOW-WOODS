@@ -6,27 +6,36 @@ dist/
 .env.*
 .env.local
 
-# Release bundles & Package outputs (Large zip/tar)
+# Raw Pixel Art source library (READ-ONLY on disk, excluded from GitHub)
+Pixel_Art/
+
+# Release bundles, References & Package outputs
 release/
 Release_Archive/
+reference/
 
 # Backups & Archives
 Backups/
 _unused_assets_archive/
 backup_*/
 staging/
-reference/backups/
 
-# Compressed archives everywhere
-*.rar
-*.zip
-*.7z
-*.tar.gz
-*.tar
-
-# Temporary scripts & Scratch files
+# Temporary scripts, Scratch & QA Test Reports
 scratch/
 scripts/temp/
+playwright-report/
+test-results/
+
+# Compressed archives, heavy binaries, videos & logs
+*.zip
+*.7z
+*.rar
+*.tar.gz
+*.tar
+*.exe
+*.avi
+*.mp4
+*.webm
 *.log
 *.bak
 *.tmp
@@ -41,8 +50,3 @@ desktop.ini
 # Sound effects raw library (Large audio files)
 Sound_Effects/
 Sound_Effects/_extracted_dialogue/
-
-# Pixel Art raw tools
-Pixel_Art/*.zip
-Pixel_Art/*.rar
-Pixel_Art/idlecraft-windows.zip
